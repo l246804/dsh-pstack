@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import { createScope } from "@deepseek-ai/dsh-scope";
+import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
 import PstackHomeService from "../../src/index.ts";
 import ToolsService from "@deepseek-ai/dsh-tools";
@@ -14,7 +15,7 @@ import type { PotetoMaintenanceService } from "../../src/poteto/maintenance-serv
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Poteto service lifecycle", () => {
-  it("restores native tools when the plugin unloads and can restrict them after reloading", async () => {
+  it("toggles one workflow prompt and restores native tools across plugin reloads", async () => {
     mkdirSync(".tmp", { recursive: true });
     const home = mkdtempSync(join(".tmp", "poteto-lifecycle-"));
     vi.stubEnv("DSH_HOME", home);
@@ -23,10 +24,15 @@ describe("Poteto service lifecycle", () => {
     await host.await();
     const hostCtx = host.ctx;
     try {
-      hostCtx.provide("systemPrompt", { tools: () => () => {}, section: () => () => {} });
-      new ToolsService(hostCtx);
+      hostCtx.provide("sessionProjections", { register: async () => () => {} });
+      await hostCtx.plugin(SystemPrompt, { includeHarnessIdentity: false }).await();
+      await hostCtx.plugin(ToolsService).await();
+      hostCtx.get("tools")!.setExecutor({
+        describe: () => ({ schemas: [] }),
+        execute: async () => ({ results: [], additionalContexts: [], concluded: false }),
+      });
       for (const name of ["subagent", "subagent_fork", "workflow"]) {
-        hostCtx.tools.register({
+        hostCtx.get("tools")!.register({
           name,
           description: "Lifecycle fixture",
           parameters: { type: "object", properties: {} },
@@ -36,13 +42,20 @@ describe("Poteto service lifecycle", () => {
       }
       const agent = { session: { id: "lifecycle-session", header: {} } } as Agent;
       const scope = createScope(hostCtx, agent);
-      Object.assign(agent, { ctx: scope.ctx });
+      await scope.ctx
+        .inject(["tools"], (ctx) => {
+          Object.assign(agent, { ctx });
+        })
+        .await();
+      const child = { session: { id: "child-session", header: { origin: "subagent" } } } as Agent;
+      const childScope = createScope(hostCtx, child);
+      Object.assign(child, { ctx: childScope.ctx });
       hostCtx.provide("agents", { list: () => [agent], get: () => agent });
+      const skillContent = "# Poteto mode\n\nFollow every required step.";
       hostCtx.provide("skills", {
-        get: async () => ({ name: "poteto-mode", provider: "fixture", content: "Workflow" }),
+        get: async () => ({ name: "poteto-mode", provider: "fixture", content: skillContent }),
       });
       hostCtx.provide("sessionPersistence", { list: async () => [] });
-      hostCtx.provide("sessionProjections", { register: async () => () => {} });
       let enabled = true;
       hostCtx.provide("storageDomain", {
         open: async () => ({
@@ -63,22 +76,42 @@ describe("Poteto service lifecycle", () => {
         ["subagent", "subagent_fork", "workflow"].filter((name) =>
           agent.ctx.tools.get(name, agent),
         );
+      const prompt = async (target = agent): Promise<string> => {
+        const assembly = await hostCtx
+          .get("systemPrompt")!
+          .assemble({ agent: target, scope: target });
+        return assembly.sections
+          .map(({ text }) => text)
+          .join("\n")
+          .trim();
+      };
       expect(visible()).toEqual(["subagent", "subagent_fork", "workflow"]);
+      expect(await prompt()).toBe("");
       for (let reload = 0; reload < 2; reload += 1) {
         const plugin = hostCtx.plugin(PotetoModeService);
         await plugin.await();
         const service: PotetoModeService = hostCtx.get("pstackPotetoMode");
         const maintenance = hostCtx.get("pstackPotetoMaintenance") as PotetoMaintenanceService;
         expect(await maintenance.scanLegacySessions()).toEqual({ sessions: [], failures: [] });
+        const enabledPrompt = await prompt();
+        expect(enabledPrompt.match(/Poteto workflow is /g)).toHaveLength(1);
+        expect(enabledPrompt).toContain("non-negotiables");
+        expect(enabledPrompt).toContain("Do not rely on earlier summaries");
+        expect(enabledPrompt).toContain(skillContent);
+        expect(await prompt(child)).toBe("");
         expect(visible()).toEqual(["workflow"]);
         await service.setEnabled(agent.session.id, false);
+        expect(await prompt()).toBe("");
         expect(visible()).toEqual(["subagent", "subagent_fork", "workflow"]);
         await service.setEnabled(agent.session.id, true);
+        expect(await prompt()).toBe(enabledPrompt);
         expect(visible()).toEqual(["workflow"]);
         await plugin.dispose();
+        expect(await prompt()).toBe("");
         expect(hostCtx.get("pstackPotetoMaintenance")).toBeUndefined();
         expect(visible()).toEqual(["subagent", "subagent_fork", "workflow"]);
       }
+      await childScope.dispose();
       await scope.dispose();
     } finally {
       await host.dispose();
