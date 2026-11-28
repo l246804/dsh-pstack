@@ -67,7 +67,7 @@ For `proposed`, a pending anchor is normal; report the record as pending. When a
 | `commit:SHA` | `git merge-base --is-ancestor SHA <base>` | Exit 0: continue below; exit 1: C; otherwise: unverified |
 | Any value | Command unavailable, authentication fails, or object cannot be read | Unverified |
 
-For a landed PR or ancestral commit, list its paths with `gh pr view N --json files --jq '.files[].path'` or `git show --pretty=format: --name-only SHA`. `Verified` requires a path matching `Scope` and at least one path outside `<dir>`; otherwise report C with the path evidence.
+For a landed PR or ancestral commit, list its paths with `gh pr view N --json files --jq '.files[].path'` or `git show --pretty=format: --name-only SHA`. Apply [historical implementation paths](../decision-write/references/scope.md#historical-implementation-paths): `Verified` requires a direct or evidenced mapped scope match and a path outside the decision directory at the implementation revision. Include any rename evidence. Unavailable or unresolved evidence is unverified; a completed check that fails either requirement is C.
 
 Before reporting a commit as lost, read [Recover a rewritten commit](references/recover-commit.md) and attempt patch-identity recovery while its object remains available.
 

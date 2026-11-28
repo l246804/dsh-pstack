@@ -14,7 +14,7 @@ gh pr list --state merged --search "<记录标题或范围关键词>" --json num
 
 没有 `Scope` 时，用记录标题或关键词检索提交主题与 PR 标题。从记录的 `Date` 开始；追溯性记录也用 `--until` 形式检查 `Date` 之前最近触及 `Scope` 的提交。`gh` 不可用时只检索提交，并报告已跳过 PR 查找。
 
-保留改动路径与 `Scope` 相交、且至少有一个 `<dir>` 之外路径的候选；只含决策记录的改动不是实现。只有一个明确候选时，用它的 `PR #N` 或 `commit:SHA`。多个候选时列出日期、标题、路径并询问选哪个。没有候选时走下面的回退。
+保留改动路径与 `Scope` 相交、且至少有一个在当时决策目录之外路径的候选。模块发生迁移时应用[历史实现路径](scope.zh.md#历史实现路径)；只含决策记录的改动不是实现。只有一个明确候选时，用它的 `PR #N` 或 `commit:SHA`。多个候选时列出日期、标题、路径并询问选哪个。没有候选时走下面的回退。
 
 ## 仅记录提交的回退
 
@@ -44,6 +44,6 @@ git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null ||
 | `PR #N` | `gh pr view N --json state,files` | `state` 为 `MERGED`，且改动实现该决策 |
 | `commit:SHA` | `git merge-base --is-ancestor SHA <base>` | 退出码为 0，且改动实现该决策 |
 
-用 `gh pr view N --json files --jq '.files[].path'` 或 `git show --pretty=format: --name-only SHA` 列出候选路径。真实实现与 `Scope` 相交，且至少有一个 `<dir>` 之外的路径；仅记录锚点需要经确认的例外。将这些路径交给范围检查。
+用 `gh pr view N --json files --jq '.files[].path'` 或 `git show --pretty=format: --name-only SHA` 列出候选路径。按[历史实现路径](scope.zh.md#历史实现路径)检查范围覆盖及记录之外路径的要求。仅记录锚点需要经确认的例外。将路径及重命名证据交给范围检查。
 
 撰写模式中，改动未落地、校验失败、`gh` 不可用或 `<base>` 无法解析时，新记录保持 `proposed` + `-`，并报告证据或尝试过的 ref。落地模式中停止并报告，不编辑记录。基线无法解析也会阻止相对基线的范围检查；此时使用调用方提供的路径，或报告该证据不可用。既有 `accepted` 记录校验失败时不得降级；回到主技能的停下报告规则处理断裂锚点。仅更新 `Review` 时不读取本参考。

@@ -14,7 +14,7 @@ gh pr list --state merged --search "<record title or scope keyword>" --json numb
 
 If `Scope` is absent, search commit subjects and PR titles for the record's title or keywords. Start at its `Date`; for a retrospective record, also inspect recent commits before `Date` that touch `Scope` with the `--until` form. If `gh` is unavailable, search commits and report that PR discovery was skipped.
 
-Keep candidates whose changed paths intersect `Scope` and include at least one path outside `<dir>`; a change containing only decision records is not an implementation. Use one clearly matching candidate's `PR #N` or `commit:SHA`. If several match, list their dates, titles, and paths and ask which one. If none matches, use the fallback below.
+Keep candidates whose changed paths intersect `Scope` and include at least one path outside the decision directory at that revision. Apply [historical implementation paths](scope.md#historical-implementation-paths) when the module has moved; a change containing only decision records is not an implementation. Use one clearly matching candidate's `PR #N` or `commit:SHA`. If several match, list their dates, titles, and paths and ask which one. If none matches, use the fallback below.
 
 ## Record-only fallback
 
@@ -44,6 +44,6 @@ Verify every proposed `Implemented-by` value:
 | `PR #N` | `gh pr view N --json state,files` | `state` is `MERGED` and the change implements the decision |
 | `commit:SHA` | `git merge-base --is-ancestor SHA <base>` | Exit code 0 and the change implements the decision |
 
-List candidate paths with `gh pr view N --json files --jq '.files[].path'` or `git show --pretty=format: --name-only SHA`. A real implementation intersects `Scope` and includes a path outside `<dir>`; a record-only anchor needs the confirmed exception. Return these paths to the scope check.
+List candidate paths with `gh pr view N --json files --jq '.files[].path'` or `git show --pretty=format: --name-only SHA`. Apply [historical implementation paths](scope.md#historical-implementation-paths) to check scope coverage and the non-record path requirement. A record-only anchor needs the confirmed exception. Return the paths and any rename evidence to the scope check.
 
 In Draft, unlanded work, failed verification, unavailable `gh`, or an unresolved `<base>` leaves a new record `proposed` + `-`; report the evidence or attempted refs. In Land, stop and report without editing. An unresolved base also blocks base-relative scope checks; use caller-supplied paths or report that evidence as unavailable. Never demote an existing `accepted` record on failed verification; return its broken anchor to the main skill's stop-and-report rule. A Review-only update skips this reference.

@@ -67,7 +67,7 @@ A、B、B′ 和 D 只用于非 `superseded` 记录；C 和 E 按下方说明执
 | `commit:SHA` | `git merge-base --is-ancestor SHA <base>` | 退出码 0：继续下方检查；1：C；其他：未核验 |
 | 任意值 | 命令不可用、认证失败或对象无法读取 | 未核验 |
 
-对已合并 PR 或祖先提交，用 `gh pr view N --json files --jq '.files[].path'` 或 `git show --pretty=format: --name-only SHA` 列出路径。“已核验”要求至少一个路径匹配 `Scope`，且至少一个路径在 `<dir>` 之外；否则附路径证据报告 C。
+对已合并 PR 或祖先提交，用 `gh pr view N --json files --jq '.files[].path'` 或 `git show --pretty=format: --name-only SHA` 列出路径。应用[历史实现路径](../decision-write/references/scope.zh.md#历史实现路径)：“已核验”要求直接或经有证据的映射命中范围，且至少一个路径在实现当时的决策目录之外。附上重命名证据。证据不可用或关系无法判定时归为未核验；已完成检查却不满足任一要求时报告 C。
 
 报告提交丢失前，读取[恢复被改写的提交](references/recover-commit.zh.md)；只要其对象仍可用，就尝试恢复 patch 标识。
 

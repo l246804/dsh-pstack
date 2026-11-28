@@ -11,12 +11,12 @@
     "decision-audit": {
       "source": "./skills/authored",
       "sourceType": "local",
-      "computedHash": "9ac0700321ec0c2dc742ee08c3d17d363d196f65c96ea93c7865809a8c2c29cf"
+      "computedHash": "ec7dd5b4b611980984feed8343744f7d1931490cab5de44d8f3e87a15619055f"
     },
     "decision-write": {
       "source": "./skills/authored",
       "sourceType": "local",
-      "computedHash": "b504aa065cd42c6225a119da78630594d347321f5ee02b44aaef95d52c55d593"
+      "computedHash": "2049fafb555b231b8a113db9079aff1ae6a5603055b4eb56446c5032f2434224"
     },
     "docs-drift": {
       "source": "./skills/authored",
@@ -26,7 +26,7 @@
     "setup-project-docs": {
       "source": "./skills/authored",
       "sourceType": "local",
-      "computedHash": "e6c1d80f545cadbeaf9cee4026e34e579a673a3bac27d7c6eaf2e20f79697665"
+      "computedHash": "88440f43a699d73452604aeb101f053d81ca901e83fba89952972407571bb928"
     },
     "writing-for-agents": {
       "source": "mattpocock/skills",

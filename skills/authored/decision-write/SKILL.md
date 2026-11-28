@@ -32,6 +32,8 @@ Use the selected directory, follow its naming convention, and read its `AGENTS.m
 
 A path or directory rename is not a new decision. Leave `Background`, `Decision`, `Alternatives`, and `Consequences` in an existing record unchanged. Keep its original `Implemented-by`. Update only the `Scope` and links used for routing. When readers need an old-to-new path map, add one migration or boundary record. Mark the old record `superseded` only when the decision itself changed. For an authorized rename, update and verify those paths directly; skip choice discovery and the Draft approval gate.
 
+Verify the retained anchor against the updated scope using [historical implementation paths](references/scope.md#historical-implementation-paths), and report the rename evidence.
+
 ## 1. Establish the choice
 
 Obtain all three from the change and discussion; ask only about missing items and wait:
@@ -103,21 +105,23 @@ When a new draft replaces an old record, set the old record to `superseded` in t
 
 ## 5. Check scope covers the change
 
-Use [Match Scope paths](references/scope.md) for every glob/path check, including anchor discovery in Land. Use caller-supplied `scope` paths when present. For Land with a verified implementing change, list its paths with:
+Use [Match Scope paths](references/scope.md) for every glob/path check, including its historical-path procedure for implementation evidence. The confirmed record-only fallback skips this check and reports the exception. Caller-supplied `scope` paths take precedence for this coverage check; they do not replace anchor verification.
+
+Otherwise, for Land with a verified implementation, or Draft that only clarifies an already implemented decision's body or relationships, use the implementation paths verified in step 4:
 
 ```bash
 gh pr view N --json files --jq '.files[].path'
 git show --pretty=format: --name-only SHA
 ```
 
-For the confirmed record-only fallback, skip this check and report the exception. For every other mode, collect base-relative commits and uncommitted changes:
+For a Draft that introduces or changes the decision, use the corresponding current work; an older anchor does not prove the new choice. Collect base-relative commits and uncommitted changes:
 
 ```bash
 git diff --name-only "$(git merge-base HEAD <base>)"..HEAD
 git status --porcelain=v1 --untracked-files=all
 ```
 
-Decode `git status` paths, including the destination of a rename. Require each new or updated record to match at least one selected path to a `Scope` glob. When none matches, ask whether to widen the glob or omit the record. Record matched paths for the report.
+Decode `git status` paths, including the destination of a rename. Require each new or updated record to match at least one selected path to a `Scope` glob. When none matches, report the missing coverage and resolve the intended scope with the user; keep record-only maintenance tied to the implementation rather than adding the record's own path to make it pass. Report which evidence set was used and its matched paths.
 
 ## 6. Draft approval gate
 
