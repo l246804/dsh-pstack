@@ -4,6 +4,7 @@ import { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import { createScope } from "@deepseek-ai/dsh-scope";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
+import type { SectionAdmissions } from "@deepseek-ai/dsh-system-prompt/src/projection.ts";
 import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
 import PstackHomeService from "../../src/index.ts";
 import ToolsService from "@deepseek-ai/dsh-tools";
@@ -24,7 +25,14 @@ describe("Poteto service lifecycle", () => {
     await host.await();
     const hostCtx = host.ctx;
     try {
-      hostCtx.provide("sessionProjections", { register: async () => () => {} });
+      let committedSections: SectionAdmissions = {
+        sections: [],
+        complete: false,
+        needsRebuild: false,
+      };
+      hostCtx.provide("sessionProjections", {
+        register: async () => ({ stateOf: () => committedSections }),
+      });
       await hostCtx.plugin(SystemPrompt, { includeHarnessIdentity: false }).await();
       await hostCtx.plugin(ToolsService).await();
       hostCtx.get("tools")!.setExecutor({
@@ -41,6 +49,7 @@ describe("Poteto service lifecycle", () => {
         });
       }
       const agent = { session: { id: "lifecycle-session", header: {} } } as Agent;
+      Object.assign(agent.session, { surface: { nodes: [] } });
       const scope = createScope(hostCtx, agent);
       await scope.ctx
         .inject(["tools"], (ctx) => {
@@ -85,6 +94,20 @@ describe("Poteto service lifecycle", () => {
           .join("\n")
           .trim();
       };
+      const replacementText = async (name: string) => {
+        const assembly = await hostCtx
+          .get("systemPrompt")!
+          .assemble({ agent, scope: agent, session: agent.session });
+        return assembly
+          .systemUpdates(false)
+          .flatMap(({ message }) =>
+            (message.source.sections ?? []).flatMap((section) =>
+              section.name === name && section.state === "active"
+                ? [message.content[section.contentIndex]]
+                : [],
+            ),
+          );
+      };
       expect(visible()).toEqual(["subagent", "subagent_fork", "workflow"]);
       expect(await prompt()).toBe("");
       for (let reload = 0; reload < 2; reload += 1) {
@@ -99,9 +122,37 @@ describe("Poteto service lifecycle", () => {
         expect(enabledPrompt).toContain("Do not rely on earlier summaries");
         expect(enabledPrompt).toContain(skillContent);
         expect(await prompt(child)).toBe("");
+        expect(await replacementText("pstack:poteto-contract")).toEqual([]);
+        committedSections = {
+          sections: [
+            { name: "pstack:poteto-contract", order: 0, text: "Poteto workflow is active." },
+            { name: "pstack:poteto-workflow", order: 10, text: "Previous workflow instructions." },
+          ],
+          complete: false,
+          needsRebuild: false,
+        };
+        expect(await replacementText("pstack:poteto-contract")).toEqual([
+          { type: "text", text: "" },
+        ]);
         expect(visible()).toEqual(["workflow"]);
         await service.setEnabled(agent.session.id, false);
         expect(await prompt()).toBe("");
+        expect(await replacementText("pstack:poteto-contract")).toEqual([
+          { type: "text", text: "" },
+        ]);
+        expect(await replacementText("pstack:poteto-workflow")).toEqual([
+          { type: "text", text: "" },
+        ]);
+        committedSections = {
+          ...committedSections,
+          sections: committedSections.sections.map((section) => ({
+            ...section,
+            order: 0,
+            text: "",
+          })),
+        };
+        expect(await replacementText("pstack:poteto-contract")).toEqual([]);
+        expect(await replacementText("pstack:poteto-workflow")).toEqual([]);
         expect(visible()).toEqual(["subagent", "subagent_fork", "workflow"]);
         await service.setEnabled(agent.session.id, true);
         expect(await prompt()).toBe(enabledPrompt);
@@ -110,6 +161,7 @@ describe("Poteto service lifecycle", () => {
         expect(await prompt()).toBe("");
         expect(hostCtx.get("pstackPotetoMaintenance")).toBeUndefined();
         expect(visible()).toEqual(["subagent", "subagent_fork", "workflow"]);
+        committedSections = { sections: [], complete: false, needsRebuild: false };
       }
       await childScope.dispose();
       await scope.dispose();
