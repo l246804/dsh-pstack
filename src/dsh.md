@@ -20,7 +20,7 @@ Use only tools visible in the current session, even when a name appears here. Wh
 | `Task` | `pstack_subagent` replaces `Task`; call it once per child in one message. Use its tool schema for arguments and §Models for route selection. |
 | `AskQuestion` | `ask_user_question` accepts a batch of questions with options and free input. Only a live root agent has a human answerer; a delegated child keeps questions in its result. Use plain text when the tool is absent. |
 | Open a todolist | `todo_write` replaces the whole list and has no `skipped` status. Keep a skipped step visible in `content` as `skip: <reason> - <step>` and mark it `completed`. |
-| Run another pstack skill (`/name` or "the **name** skill") | Use native `skill` for catalog skills; a user `/name` gesture injects the skill directly. For a skill hidden by `disable-model-invocation: true`, read its `SKILL.md` at the invoking reference or the skill directory registered in `cordis.patch.yml`; `<pstack>/skills/<name>/SKILL.md` applies only to upstream pstack skills. Built-in help is `poteto-help`. |
+| Run another pstack skill (`/name` or "the **name** skill") | Use native `skill` for catalog skills; a user `/name` gesture injects the skill directly. For an upstream pstack skill hidden by `disable-model-invocation: true`, read `<pstack>/skills/<name>/SKILL.md`. Built-in help is `poteto-help`. |
 | `Grep`, `Glob` | `grep` and `glob` are native; use `bash` with `rg` only when neither exists. |
 
 ## Subagent fields
