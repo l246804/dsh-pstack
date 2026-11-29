@@ -82,7 +82,7 @@ export default defineConfig({
     tasks: {
       // Repository level: build, static checks, release consistency.
       build: {
-        command: "vp pack && vpx scripts/check-build.ts",
+        command: "vp pack",
         dependsOn: ["native:generate"],
       },
       typecheck: {

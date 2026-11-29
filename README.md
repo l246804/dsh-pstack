@@ -52,7 +52,7 @@ See [Port verification](#-port-verification) for results from real DSH Web sessi
 ## 🚀 Quick start
 
 > [!IMPORTANT]
-> **When installing a published release, choose your DSH version using the [compatibility table](#compatibility).** The current development branch requires DSH `>=0.2.3-alpha.2` and Node.js `>=24.22.3`; its requirements may be ahead of the latest release.
+> Requires DSH `>=0.2.3-alpha.2` and Node.js `>=24.22.3`. See [Compatibility](#compatibility) for each release's supported DSH range.
 
 1. **Install the plugin.**
 
