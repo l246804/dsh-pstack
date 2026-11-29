@@ -49,8 +49,7 @@ describe("maintenance scripts", () => {
     git("config", "commit.gpgsign", "false");
     git("config", "tag.gpgsign", "false");
     git("config", "core.hooksPath", "/dev/null");
-    mkdirSync(join(root, "changes"));
-    const notes = join(root, "changes", "RELEASE.md");
+    const notes = join(root, "RELEASE.md");
     writeFileSync(notes, "Prepared notes\n");
     writeFileSync(join(root, "bump.config.json"), "{}\n");
     writeFileSync(
@@ -89,7 +88,7 @@ describe("maintenance scripts", () => {
     expect(existsSync(notes)).toBe(!tagged);
     const remoteHead = git("--git-dir", remote, "rev-parse", "refs/heads/main");
     expect(remoteHead).toBe(pushed ? git("rev-parse", "HEAD") : before);
-    if (tagged) expect(git("show", "v1.0.1:changes/RELEASE.md")).toBe("Prepared notes");
+    if (tagged) expect(git("show", "v1.0.1:RELEASE.md")).toBe("Prepared notes");
     else expect(readFileSync(notes, "utf8")).toBe("Prepared notes\n");
   });
 
@@ -99,8 +98,7 @@ describe("maintenance scripts", () => {
       const root = fixture(`release-${flag.replaceAll("-", "")}`, "release.sh");
       const bin = join(root, "bin");
       mkdirSync(bin);
-      mkdirSync(join(root, "changes"));
-      const notes = join(root, "changes", "RELEASE.md");
+      const notes = join(root, "RELEASE.md");
       writeFileSync(notes, "Prepared notes\n");
       executable(join(bin, "bumpp"), 'printf "bumpp %s\\n" "$*"');
       executable(join(bin, "git"), 'echo "git must not run" >&2; exit 99');

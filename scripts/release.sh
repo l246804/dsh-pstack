@@ -12,9 +12,9 @@ for arg in "$@"; do
   esac
 done
 
-NOTES="changes/RELEASE.md"
+NOTES="RELEASE.md"
 if [ ! -f "$NOTES" ]; then
-  echo "error: $NOTES not found. Author this release's notes first (see changes/AGENTS.md)." >&2
+  echo "error: $NOTES not found. Author this release's notes first (see docs/release-notes.md)." >&2
   exit 1
 fi
 if ! git ls-files --error-unmatch "$NOTES" >/dev/null 2>&1; then
@@ -44,7 +44,7 @@ if git diff --quiet -- "$NOTES"; then
   exit 0
 fi
 git add -- "$NOTES"
-git commit --no-verify -m "chore(release): remove released changes notes" -- "$NOTES"
+git commit --no-verify -m "chore(release): remove released notes" -- "$NOTES"
 if [ "$pushed_head" = "$release_head" ]; then
   git push
 fi
