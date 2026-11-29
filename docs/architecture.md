@@ -134,7 +134,7 @@ native/pstack/ + src/dsh.md
 
 ## 验证分层
 
-`vp run ci` 是项目的统一验证入口，包含静态检查、根项目与 playground 的类型检查、自动化测试和构建。构建在实际模块图上检查 Host 提供的依赖未被打包、Client 未引入 Node 内置模块；`vp run native:generate:check` 检查生成树漂移。`native/tests/` 校验钉定、生成转换和缺口枚举；`playground/tests/` 校验场景契约和集成行为；`playground:gap-lock` 检查 confirmed 缺口与场景覆盖、描述指纹。真实运行与结果判定遵循 `playground/AGENTS.md`，按需运行，不随发布版本变化强制重跑。
+`vp run ci` 是项目的统一验证入口，包含静态检查、根项目与 playground 的类型检查、自动化测试和构建。依赖外部化由构建配置的 `neverBundle` 控制，Client 构建额外检查产物未引入 Node 内置模块；`vp run native:generate:check` 检查生成树漂移。`native/tests/` 校验钉定、生成转换和缺口枚举；`playground/tests/` 校验场景契约和集成行为；`playground:gap-lock` 检查 confirmed 缺口与场景覆盖、描述指纹。真实运行与结果判定遵循 `playground/AGENTS.md`，按需运行，不随发布版本变化强制重跑。
 
 ## 事实来源
 
