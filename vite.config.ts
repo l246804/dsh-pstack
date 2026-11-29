@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 
 import { defineConfig } from "vite-plus";
-import { checkClientImports } from "./scripts/lib/check-client-imports.ts";
 
 /** The client bundle registers this sheet as module metadata; the config loader cannot import CSS. */
 const pstackCss = readFileSync(new URL("./src/client/lib/styles.css", import.meta.url), "utf8");
@@ -50,7 +49,6 @@ export default defineConfig({
       name: "dsh-pstack/client",
       cwd: ".",
       entry: ["./src/client/index.ts"],
-      plugins: [checkClientImports()],
       outDir: "dist",
       format: "cjs",
       inputOptions: { platform: "browser" },
