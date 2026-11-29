@@ -590,6 +590,46 @@
       "gaps": []
     },
     {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/BranchFold/report.md",
+      "gaps": []
+    },
+    {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/Clean/report.md",
+      "gaps": []
+    },
+    {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/CustomAxiom/report.md",
+      "gaps": []
+    },
+    {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/EquationArms/report.md",
+      "gaps": []
+    },
+    {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/ErrorTactic/report.md",
+      "gaps": []
+    },
+    {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/InlineSubproof/report.md",
+      "gaps": []
+    },
+    {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/Mutual/report.md",
+      "gaps": []
+    },
+    {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/NativeDecide/report.md",
+      "gaps": []
+    },
+    {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/TermMode/report.md",
+      "gaps": []
+    },
+    {
+      "path": "pstack/skills/statechart/scripts/test/lean-corpus/WithSorry/report.md",
+      "gaps": []
+    },
+    {
       "path": "pstack/skills/swarm/SKILL.md",
       "gaps": ["subagent-model-routing"]
     },
