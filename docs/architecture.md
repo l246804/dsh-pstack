@@ -93,6 +93,8 @@ Client 页面
   → $DSH_HOME/pstack/models.json
 ```
 
+单行保存只发现请求涉及的 provider/model；全部保存通过 `saveMany` 共用一次路由发现，随后逐行读取最新文件、写入并返回各行结果。发现结果只在当前请求内复用。
+
 `roles/role-wire.ts` 是 Host 与 Client 共享的传输契约；各功能描述符由 `shared/remote.ts` 聚合，根入口统一注册 Host face，Client 挂载同一集合。Client 使用共享类型、清单和描述符，不直接访问文件系统或 Host 的 LLM 服务。
 
 委派链路不再读取角色文件。调用方在委派前按需读取同一份角色文件，自己决定传哪个模型：
@@ -132,7 +134,7 @@ native/pstack/ + src/dsh.md
 
 ## 验证分层
 
-`vp check` 与 `vp test` 覆盖静态检查和自动化测试；`vp run native:generate:check` 检查生成树漂移。`native/tests/` 校验钉定、生成转换和缺口枚举；`playground/tests/` 校验场景契约和集成行为；`playground:gap-lock` 检查 confirmed 缺口与场景覆盖、描述指纹。真实运行与结果判定遵循 `playground/AGENTS.md`，按需运行，不随发布版本变化强制重跑。
+`vp run ci` 是提交前与 PR 的统一验证入口，包含静态检查、根项目与 playground 的类型检查、自动化测试和构建。构建在实际模块图上检查 Host 提供的依赖未被打包、Client 未引入 Node 内置模块，并核对导出入口、技能资源和适配答案与来源一致；`vp run native:generate:check` 检查生成树漂移。`native/tests/` 校验钉定、生成转换和缺口枚举；`playground/tests/` 校验场景契约和集成行为；`playground:gap-lock` 检查 confirmed 缺口与场景覆盖、描述指纹。真实运行与结果判定遵循 `playground/AGENTS.md`，按需运行，不随发布版本变化强制重跑。
 
 ## 事实来源
 

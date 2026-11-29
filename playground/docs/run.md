@@ -48,4 +48,4 @@ Agent 客户端交互验证使用独立的 `playground:ui:open`，连续操作�
 
 ## 修改后的检查
 
-按根目录要求运行 `vp check`、`vp test`，并运行 `vp run typecheck` 与 `vp run playground:typecheck`。场景集合、runner 和结果文档按各自改动验证；真实模型运行由用户按需触发。
+提交前运行 `vp run ci`，与 PR 检查使用同一入口，包含根项目与 playground 的类型检查。场景集合、runner 和结果文档按各自改动验证；真实模型运行由用户按需触发。

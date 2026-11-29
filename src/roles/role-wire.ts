@@ -65,6 +65,12 @@ export function parseSaveRoleRequest(value: unknown): SaveRoleRequest {
   };
 }
 
+/** Parse a batch using the same row contract as a single save. */
+export function parseSaveRoleRequests(value: unknown): SaveRoleRequest[] {
+  if (!Array.isArray(value)) throw new WireTypeError("requests", "an array");
+  return value.map(parseSaveRoleRequest);
+}
+
 function parseRoleFileIssue(value: unknown, path: string): RoleFileIssueView {
   const record = parseRecord(value, path);
   if (typeof record["message"] !== "string") {
@@ -150,6 +156,12 @@ function parseSnapshotResult(value: unknown): SaveRoleResult {
 
 /** Parse one role-save result returned by the Host. */
 export const parseSaveRoleResult = parseSnapshotResult;
+
+/** Batch results correspond to requests in order, including refused rows. */
+export function parseSaveRoleResults(value: unknown): SaveRoleResult[] {
+  if (!Array.isArray(value)) throw new WireTypeError("results", "an array");
+  return value.map(parseSaveRoleResult);
+}
 
 /** Parse one budget-apply result returned by the Host. */
 export const parseBudgetApplyResult = parseSnapshotResult;

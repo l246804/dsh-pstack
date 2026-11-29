@@ -10,7 +10,6 @@ interface Manifest {
 }
 
 const manifest = JSON.parse(readFileSync("package.json", "utf8")) as Manifest;
-const config = readFileSync("vite.config.ts", "utf8");
 const client = readFileSync("src/client/index.ts", "utf8");
 
 describe("Harness contract ownership", () => {
@@ -25,11 +24,6 @@ describe("Harness contract ownership", () => {
       expect(manifest.peerDependencies?.[name]).toBeUndefined();
       expect(manifest.dsh?.client?.inject).not.toContain(name);
     }
-  });
-
-  it("keeps DSH runtime packages external for both Host and Client bundles", () => {
-    expect(config).toContain("const dshProvided = /^@deepseek-ai\\//;");
-    expect((config.match(/neverBundle/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });
 
   it("declares DSH dependencies the way official plugins do", () => {

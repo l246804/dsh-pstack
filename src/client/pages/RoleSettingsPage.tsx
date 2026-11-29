@@ -40,6 +40,7 @@ export interface RoleSettingsApi {
   status(): Promise<RoleFileSnapshot>;
   catalogue(signal?: AbortSignal): Promise<CatalogueResult>;
   save(request: SaveRoleRequest, signal?: AbortSignal): Promise<SaveRoleResult>;
+  saveMany(requests: readonly SaveRoleRequest[], signal?: AbortSignal): Promise<SaveRoleResult[]>;
   budget(request: BudgetApplyRequest, signal?: AbortSignal): Promise<BudgetApplyResult>;
 }
 
@@ -231,90 +232,60 @@ export function RoleSettingsView(props: {
     );
   };
 
-  const saveRole = async (key: string): Promise<boolean> => {
-    const draft = drafts[key];
-    if (draft === undefined) return true;
-    setDrafts((current) => {
-      const currentDraft = current[key];
-      if (currentDraft === undefined) return current;
-      return {
-        ...current,
-        [key]: { ...currentDraft, busy: true, message: undefined },
-      };
+  const saveRoles = async (keys: readonly string[]): Promise<{ saved: number; failed: number }> => {
+    const requests = keys.map((key): SaveRoleRequest => {
+      const role = snapshot.roles.find((entry) => entry.key === key)!;
+      const draft = draftFor(role);
+      return { key, routes: isClearDraft(draft, role) ? [] : draft.routes };
     });
+    setDrafts((current) => {
+      const next = { ...current };
+      for (const key of keys) next[key] = { ...current[key]!, busy: true, message: undefined };
+      return next;
+    });
+    let results: SaveRoleResult[];
     try {
-      const result = await api.save(
-        {
-          key,
-          routes: isClearDraft(
-            draft,
-            snapshot.roles.find((role) => role.key === key),
-          )
-            ? []
-            : draft.routes,
-        },
-        abortRef.current?.signal,
-      );
+      results =
+        requests.length === 1
+          ? [await api.save(requests[0]!, abortRef.current?.signal)]
+          : await api.saveMany(requests, abortRef.current?.signal);
+    } catch (reason) {
+      results = requests.map(() => ({ ok: false, reason: messageOf(reason) }));
+    }
+    let saved = 0;
+    results.forEach((result, index) => {
+      const key = keys[index]!;
       if (result.ok) {
-        const savedRole = result.snapshot.roles.find((entry) => entry.key === key);
+        saved += 1;
         setSnapshot(result.snapshot);
-        setDrafts((current) => {
-          const currentDraft = current[key];
-          if (currentDraft === undefined) return current;
+      }
+      setDrafts((current) => {
+        const draft = current[key]!;
+        if (!result.ok) {
           return {
             ...current,
             [key]: {
-              ...currentDraft,
-              routes: draft.routes,
-              baseline: savedRole?.routes ?? draft.routes,
-              cleared: false,
+              ...draft,
               busy: false,
-              message: { tone: "success", text: common("saved") },
+              message: { tone: "error", text: t("saveRejected", { reason: result.reason }) },
             },
           };
-        });
-        return true;
-      }
-      setDrafts((current) => {
-        const currentDraft = current[key];
-        if (currentDraft === undefined) return current;
+        }
+        const role = result.snapshot.roles.find((entry) => entry.key === key)!;
         return {
           ...current,
-          [key]: {
-            ...currentDraft,
-            busy: false,
-            message: { tone: "error", text: t("saveRejected", { reason: result.reason }) },
-          },
+          [key]: { ...draftOf(role), message: { tone: "success", text: common("saved") } },
         };
       });
-      return false;
-    } catch (reason) {
-      setDrafts((current) => {
-        const currentDraft = current[key];
-        if (currentDraft === undefined) return current;
-        return {
-          ...current,
-          [key]: {
-            ...currentDraft,
-            busy: false,
-            message: { tone: "error", text: t("saveRejected", { reason: messageOf(reason) }) },
-          },
-        };
-      });
-      return false;
-    }
+    });
+    return { saved, failed: results.length - saved };
   };
 
   const saveAll = async (): Promise<void> => {
     if (dirtyCount === 0 || bulkBusy !== undefined || anyBusy || anyIncomplete || anyInvalid)
       return;
     setBulkBusy("save");
-    let saved = 0;
-    let failed = 0;
-    for (const key of dirtyKeys) {
-      if (await saveRole(key)) saved += 1;
-      else failed += 1;
-    }
+    const { saved, failed } = await saveRoles(dirtyKeys);
     setBulkBusy(undefined);
     showToast(
       failed === 0
@@ -482,7 +453,7 @@ export function RoleSettingsView(props: {
             disabled={!snapshot.canSave || bulkBusy !== undefined || anyBusy || loading}
             onRoutesChange={(routes) => updateRoutes(role.key, routes)}
             onClear={() => clearRole(role.key)}
-            onSave={() => void saveRole(role.key)}
+            onSave={() => void saveRoles([role.key])}
             onReset={() => resetRole(role.key)}
           />
         ))}
