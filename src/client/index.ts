@@ -195,6 +195,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       status: async () => unwrap(await pstack.status()),
       catalogue: async (signal) => unwrap(await pstack.catalogue(signal)),
       save: async (request, signal) => unwrap(await pstack.save(request, signal)),
+      saveMany: async (requests, signal) => unwrap(await pstack.saveMany(requests, signal)),
       budget: async (request, signal) => unwrap(await pstack.budget(request, signal)),
     };
     const translations = {

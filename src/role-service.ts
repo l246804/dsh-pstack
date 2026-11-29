@@ -12,6 +12,7 @@ import { readRoleConfiguration } from "./roles/role-store.ts";
 import {
   saveBudgetConfiguration,
   saveRoleConfiguration,
+  saveRoleConfigurations,
   snapshotFromConfiguration,
 } from "./roles/role-editor.ts";
 import { ROLES_SERVICE } from "./roles/role-remote.ts";
@@ -44,6 +45,15 @@ export class PstackRolesService extends TypertRemoteService {
   async save(request: SaveRoleRequest, signal: AbortSignal): Promise<SaveRoleResult> {
     signal.throwIfAborted();
     return saveRoleConfiguration(roleFilePath(), request, this.llm, signal);
+  }
+
+  /** Save a batch with shared route discovery and per-row outcomes. */
+  async saveMany(
+    requests: readonly SaveRoleRequest[],
+    signal: AbortSignal,
+  ): Promise<SaveRoleResult[]> {
+    signal.throwIfAborted();
+    return saveRoleConfigurations(roleFilePath(), requests, this.llm, signal);
   }
 
   /** Apply a global budget target and return the reloaded snapshot. */

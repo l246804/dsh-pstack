@@ -17,6 +17,7 @@ describe("pstack role Remote contribution", () => {
       "pstackRoles/status",
       "pstackRoles/catalogue",
       "pstackRoles/save",
+      "pstackRoles/saveMany",
       "pstackRoles/budget",
       "pstackPotetoMode/status",
       "pstackPotetoMode/setEnabled",
@@ -36,11 +37,12 @@ describe("pstack role Remote contribution", () => {
     }
   });
 
-  it("declares status, catalogue, save, and budget with strict result decoders", () => {
+  it("declares every role operation with strict result decoders", () => {
     expect(pstackRolesRemote.descriptors.map((descriptor) => descriptor.method)).toEqual([
       "status",
       "catalogue",
       "save",
+      "saveMany",
       "budget",
     ]);
     for (const descriptor of pstackRolesRemote.descriptors) {
@@ -60,6 +62,40 @@ describe("pstack role Remote contribution", () => {
         .create()
         .parse({ request: { key: 42, routes: [] } }),
     ).toThrow("request.key");
+  });
+
+  it("validates batch rows and forwards them with cancellation", async () => {
+    const method = pstackRolesRemote.methods["pstackRoles/saveMany"]!;
+    const requests = [{ key: "bug-fix", routes: [] }];
+    expect(method.input().create().parse({ requests })).toEqual({ requests });
+    expect(() => method.input().create().parse({ requests: {} })).toThrow("requests");
+    expect(() =>
+      method
+        .input()
+        .create()
+        .parse({ requests: [{ key: "bug-fix", routes: [{}] }] }),
+    ).toThrow("request.routes");
+    const signal = new AbortController().signal;
+    const calls: unknown[][] = [];
+    const results = [{ ok: false, reason: "unknown model" }];
+    const remote = {
+      pstackRoles: {
+        saveMany: async (...args: unknown[]) => {
+          calls.push(args);
+          return { ok: true, value: results };
+        },
+      },
+    } as unknown as TypertClientRemote;
+    await expect(method.invoke(remote, { requests }, signal)).resolves.toEqual({
+      ok: true,
+      value: results,
+    });
+    expect(calls).toEqual([[requests, signal]]);
+    if (method.result.mode !== "strict") throw new Error("expected a strict codec");
+    expect(method.result.create().parse(results)).toEqual(results);
+    expect(
+      () => method.result.mode === "strict" && method.result.create().parse([{ ok: true }]),
+    ).toThrow("snapshot");
   });
 
   it("decodes named input and forwards the request and signal", async () => {

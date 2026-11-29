@@ -16,7 +16,9 @@ import {
   parseCatalogueResult,
   parseRoleFileSnapshot,
   parseSaveRoleRequest,
+  parseSaveRoleRequests,
   parseSaveRoleResult,
+  parseSaveRoleResults,
   type BudgetApplyResult,
   type RoleFileSnapshot,
   type SaveRoleRequest,
@@ -49,6 +51,16 @@ const saveMethod = directMethod<{ request: SaveRoleRequest }, SaveRoleResult>(RO
   cancellation: true,
 });
 
+const saveManyMethod = directMethod<{ requests: readonly SaveRoleRequest[] }, SaveRoleResult[]>(
+  ROLES_SERVICE,
+  {
+    method: "saveMany",
+    parameters: [parameter("requests", "PstackSaveRoleRequests", parseSaveRoleRequests)],
+    result: codec("PstackSaveRoleResults", parseSaveRoleResults),
+    cancellation: true,
+  },
+);
+
 const budgetMethod = directMethod<{ request: BudgetApplyRequest }, BudgetApplyResult>(
   ROLES_SERVICE,
   {
@@ -65,6 +77,10 @@ export interface PstackRolesNamespace {
     status(): Promise<RemoteResult<RoleFileSnapshot>>;
     catalogue(signal?: AbortSignal): Promise<RemoteResult<CatalogueResult>>;
     save(request: SaveRoleRequest, signal?: AbortSignal): Promise<RemoteResult<SaveRoleResult>>;
+    saveMany(
+      requests: readonly SaveRoleRequest[],
+      signal?: AbortSignal,
+    ): Promise<RemoteResult<SaveRoleResult[]>>;
     budget(
       request: BudgetApplyRequest,
       signal?: AbortSignal,
@@ -75,11 +91,12 @@ export interface PstackRolesNamespace {
 /** Mountable contribution shared by Host registration and Client `$mount`. */
 export const pstackRolesRemote: TypertRemoteInfo = {
   package: REMOTE_PACKAGE,
-  descriptors: [statusMethod, catalogueMethod, saveMethod, budgetMethod],
+  descriptors: [statusMethod, catalogueMethod, saveMethod, saveManyMethod, budgetMethod],
   methods: {
     [`${ROLES_SERVICE}/status`]: statusMethod,
     [`${ROLES_SERVICE}/catalogue`]: catalogueMethod,
     [`${ROLES_SERVICE}/save`]: saveMethod,
+    [`${ROLES_SERVICE}/saveMany`]: saveManyMethod,
     [`${ROLES_SERVICE}/budget`]: budgetMethod,
   },
 };

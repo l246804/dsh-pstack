@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 
 import type { LlmRuntime } from "@deepseek-ai/dsh-llm";
 
-import { collectCatalogue } from "../models.ts";
+import { collectCatalogue, collectRouteCatalogue, type CatalogueResult } from "../models.ts";
 import { describeError } from "../lib/errors.ts";
 import { isBudgetRowBlocked, planBudget, type BudgetApplyRequest } from "./budget.ts";
 import { ROLE_MANIFEST, findRole } from "./role-manifest.ts";
@@ -172,29 +172,56 @@ export async function saveRoleConfiguration(
   llm: LlmRuntime,
   signal: AbortSignal,
 ): Promise<SaveRoleResult> {
+  const results = await saveRoleConfigurations(path, [request], llm, signal);
+  return results[0]!;
+}
+
+/** Save rows in request order, with one discovery pass and a result for each row. */
+export async function saveRoleConfigurations(
+  path: string,
+  requests: readonly SaveRoleRequest[],
+  llm: LlmRuntime,
+  signal: AbortSignal,
+): Promise<SaveRoleResult[]> {
   signal.throwIfAborted();
+  if (requests.length === 0) return [];
   const initial = readRoleConfiguration(path);
   if (initial.status === "unreadable") {
-    return { ok: false, reason: `the role file is unreadable: ${initial.reason}` };
+    return requests.map(() => ({
+      ok: false,
+      reason: `the role file is unreadable: ${initial.reason}`,
+    }));
   }
 
-  let validation: ReturnType<typeof validateSaveRequest>;
-  if (request.routes.length === 0 || request.routes.every((route) => route.kind === "inherit")) {
-    validation = validateSaveRequest(request, EMPTY_CATALOGUE);
-  } else {
-    let catalogue: Awaited<ReturnType<typeof collectCatalogue>>;
-    try {
-      catalogue = await collectCatalogue(llm, undefined, signal);
-    } catch (error) {
-      signal.throwIfAborted();
-      return {
-        ok: false,
-        reason: `the model catalogue could not be loaded: ${describeError(error)}`,
-      };
-    }
+  let catalogue: CatalogueResult = EMPTY_CATALOGUE;
+  let discoveryError: string | undefined;
+  try {
+    catalogue = await collectRouteCatalogue(
+      llm,
+      requests.flatMap((request) => request.routes.filter((route) => route.kind === "route")),
+      signal,
+    );
+  } catch (error) {
     signal.throwIfAborted();
-    validation = validateSaveRequest(request, catalogue);
+    discoveryError = `the model catalogue could not be loaded: ${describeError(error)}`;
   }
+  signal.throwIfAborted();
+
+  // All asynchronous discovery finishes before writing; each row reads the latest file.
+  return requests.map((request) => {
+    if (discoveryError !== undefined && request.routes.some((route) => route.kind === "route")) {
+      return { ok: false, reason: discoveryError };
+    }
+    return saveRoleFromCatalogue(path, request, catalogue);
+  });
+}
+
+function saveRoleFromCatalogue(
+  path: string,
+  request: SaveRoleRequest,
+  catalogue: CatalogueResult,
+): SaveRoleResult {
+  const validation = validateSaveRequest(request, catalogue);
   if (!validation.ok) return validation;
   const key = validation.key;
   const nextRoutes = validation.routes;

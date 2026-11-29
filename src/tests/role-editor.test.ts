@@ -10,6 +10,7 @@ import { ROLE_MANIFEST } from "../roles/role-manifest.ts";
 import {
   saveBudgetConfiguration,
   saveRoleConfiguration,
+  saveRoleConfigurations,
   snapshotFromConfiguration,
   validateSaveRequest,
 } from "../roles/role-editor.ts";
@@ -150,6 +151,113 @@ const unavailable = {
 } as unknown as LlmRuntime;
 
 describe("role editor", () => {
+  it("discovers only the routes being saved and shares lookups across a batch", async () => {
+    const path = pathOf(tempHome({ budget: "large (xhigh)", roles: { "perf-issue": ["auto"] } }));
+    const calls: string[] = [];
+    const scoped = llmFixture({
+      listProviders: () => [
+        { id: "cpa", name: "CPA" },
+        { id: "unrelated", name: "Unrelated" },
+      ],
+      listModels: async (provider: string) => {
+        calls.push(`models:${provider}`);
+        return [
+          { provider, id: "model-a", name: "A" },
+          { provider, id: "unused", name: "Unused" },
+        ];
+      },
+      resolveModelInfo: async (provider: string, model: string) => {
+        calls.push(`info:${provider}/${model}`);
+        return { provider, id: model, name: model, reasoning: { efforts: [{ id: "high" }] } };
+      },
+    });
+    const requests = ["bug-fix", "feature, refactoring"].map((key) => ({
+      key,
+      routes: [{ kind: "route" as const, provider: "cpa", model: "model-a", effort: "high" }],
+    }));
+    const results = await saveRoleConfigurations(
+      path,
+      requests,
+      scoped,
+      new AbortController().signal,
+    );
+    expect(results.map((result) => result.ok)).toEqual([true, true]);
+    expect(calls).toEqual(["models:cpa", "info:cpa/model-a"]);
+    expect(readDoc(path)).toMatchObject({
+      budget: "large (xhigh)",
+      roles: {
+        "perf-issue": ["auto"],
+        "bug-fix": ["cpa/model-a [high]"],
+        "feature, refactoring": ["cpa/model-a [high]"],
+      },
+    });
+    await saveRoleConfiguration(path, requests[0]!, scoped, new AbortController().signal);
+    expect(calls).toEqual(["models:cpa", "info:cpa/model-a", "models:cpa", "info:cpa/model-a"]);
+  });
+
+  it("preserves refused rows while saving valid rows from the same batch", async () => {
+    const path = pathOf(tempHome({ roles: { "bug-fix": ["cpa/model-a [low]"] } }));
+    const results = await saveRoleConfigurations(
+      path,
+      [
+        { key: "bug-fix", routes: [{ kind: "route", provider: "cpa", model: "missing" }] },
+        {
+          key: "feature, refactoring",
+          routes: [{ kind: "route", provider: "cpa", model: "model-b" }],
+        },
+      ],
+      llm,
+      new AbortController().signal,
+    );
+    expect(results.map((result) => result.ok)).toEqual([false, true]);
+    expect(readDoc(path).roles).toEqual({
+      "bug-fix": ["cpa/model-a [low]"],
+      "feature, refactoring": ["cpa/model-b"],
+    });
+  });
+
+  it("still saves inherit and deletion rows when batch model discovery fails", async () => {
+    const path = pathOf(tempHome({ roles: { "bug-fix": ["cpa/model-a [low]"] } }));
+    const results = await saveRoleConfigurations(
+      path,
+      [
+        { key: "bug-fix", routes: [] },
+        { key: "perf-issue", routes: [{ kind: "inherit", alias: "auto" }] },
+        {
+          key: "feature, refactoring",
+          routes: [{ kind: "route", provider: "cpa", model: "model-a" }],
+        },
+      ],
+      unavailable,
+      new AbortController().signal,
+    );
+    expect(results.map((result) => result.ok)).toEqual([true, true, false]);
+    expect(readDoc(path).roles).toEqual({ "perf-issue": ["auto"] });
+  });
+
+  it("does not write any batch row when discovery is cancelled", async () => {
+    const path = pathOf(tempHome({ roles: { "bug-fix": ["cpa/model-a [low]"] } }));
+    const original = readFileSync(path, "utf8");
+    const controller = new AbortController();
+    await expect(
+      saveRoleConfigurations(
+        path,
+        [
+          { key: "bug-fix", routes: [] },
+          { key: "perf-issue", routes: [{ kind: "route", provider: "cpa", model: "model-a" }] },
+        ],
+        llmFixture({
+          listModels: async () => {
+            controller.abort();
+            return [];
+          },
+        }),
+        controller.signal,
+      ),
+    ).rejects.toThrow();
+    expect(readFileSync(path, "utf8")).toBe(original);
+  });
+
   it("saves a valid route beyond the former model directory limit", async () => {
     const path = pathOf(tempHome(undefined));
     const result = await saveRoleConfiguration(
