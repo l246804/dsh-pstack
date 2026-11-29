@@ -6,10 +6,10 @@ import {
   StateDot,
   Switch as PrimitiveSwitch,
   Tag,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 export { PrimitiveButton as Button, PrimitiveSwitch as Switch };
-export { SegmentedTabs } from "@deepseek-ai/dsh-client-ui-primitives";
+export { SegmentedTabs } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly label: string;

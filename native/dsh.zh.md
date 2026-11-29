@@ -2,7 +2,11 @@
 
 pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表格映射技能中的每个 Cursor 名称。`<pstack>` 指包含 `skills/` 和 `docs/` 的文件夹。
 
-只使用当前会话里实际可见的工具，即使某个名称出现在本文件里。映射到的工具或可选能力不可用时，按对应行的回退处理。步骤需要 Cursor-only 能力时，写一行 `Skipped in DeepSeek Harness: <step>. <reason>.`，然后继续。后续步骤需要被跳过步骤的产物时，留占位符并在这行里点名。
+按 DSH 提供的入口调用表中的工具：
+
+- 工具列表中有该名称：直接调用。
+- 通过其他工具提供：按该工具的说明调用对应能力。
+- 没有可用入口：按对应行的说明替代或跳过。
 
 ## 工具
 
@@ -12,7 +16,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | `AskQuestion` | `ask_user_question` 向用户提问；子代理把问题留在结果里，由父代理询问。工具不存在时用纯文本提问。 |
 | Open a todolist | `todo_write` 替换整个列表，且没有 `skipped` 状态。把跳过的步骤保留为 `skip: <reason> - <step>` 并把状态标为 `completed`。 |
 | Run another pstack skill (`/name` or "the **name** skill") | `skill` 按精确名称加载目录中的技能。带 `disable-model-invocation: true` 的技能对 `skill` 隐藏，所以用 `read` 读取 `<pstack>/skills/<name>/SKILL.md`；用户 `/name` 手势会直接注入技能，不要再调用 `skill`。 |
-| `Grep`, `Glob` | `grep` 和 `glob` 是原生工具，直接调用，`grep` 使用 ripgrep 语法。只有会话两者都没有时，才用 `bash` 运行 `rg`。 |
+| `Grep`, `Glob` | `grep` 和 `glob` 是原生工具，`grep` 使用 ripgrep 语法。只有会话两者都没有时，才用 `bash` 运行 `rg`。 |
 
 ## 子代理字段
 
@@ -61,7 +65,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 ## Cursor-only features
 
-表格列出每个 Cursor-only 能力及其处理方式。跳过的步骤不算通过。不要停止、提问或重试。
+跳过步骤时，写明 `Skipped in DeepSeek Harness: <step>. <reason>.`，然后继续，不追问或重试。后续步骤需要缺失的产物时，保留占位符，并在这条说明中点名。跳过不算通过。
 
 | Cursor | DeepSeek Harness |
 | --- | --- |

@@ -11,7 +11,7 @@
 
   <p>
     <a href="https://npmx.dev/package/dsh-pstack"><img src="https://img.shields.io/npm/v/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="npm version" /></a>
-    <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/dsh-%3E%3D0.2.3--alpha.2-1f6feb?style=flat-square" alt="dsh >=0.2.3-alpha.2" /></a>
+    <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/dsh-%3E%3D0.2.3--alpha.3-1f6feb?style=flat-square" alt="dsh >=0.2.3-alpha.3" /></a>
     <a href="https://github.com/cursor/plugins/tree/main/pstack"><img src="https://img.shields.io/badge/pstack-0.15.48-d97706?style=flat-square" alt="pstack 0.15.48" /></a>
     <a href="https://github.com/l246804/dsh-pstack/blob/main/LICENSE"><img src="https://img.shields.io/github/license/l246804/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="license" /></a>
     <a href="https://dshopen.org/plugins/dsh-pstack/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-pstack.json%3Flang%3Den&style=flat-square" alt="Open Plugin Market" /></a>
@@ -42,7 +42,7 @@
 `dsh-pstack` brings [pstack](https://github.com/cursor/plugins/tree/main/pstack)'s planning, implementation, review, and verification workflows to [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH), with the upstream skills, playbooks, and reference documents included.
 
 - **Start from a task.** Use `/poteto-mode` for the full workflow, or choose a skill for a specific job.
-- **Choose models by role.** Set each role's provider, model, and reasoning effort, or inherit the parent Session's route.
+- **Choose models by role.** Set each role's provider, model, and reasoning effort, or use the parent Session's model.
 - **Coordinate subagents.** Delegate implementation, read-only research, and review; optionally use Agent Teams to track shared work.
 
 See [Port verification](#-port-verification) for results from real DSH Web sessions and the [runtime mapping](./src/dsh.md) for how Cursor capabilities map to DSH.
@@ -52,7 +52,7 @@ See [Port verification](#-port-verification) for results from real DSH Web sessi
 ## 🚀 Quick start
 
 > [!IMPORTANT]
-> Requires DSH `>=0.2.3-alpha.2` and Node.js `>=24.22.3`. See [Compatibility](#compatibility) for each release's supported DSH range.
+> Requires DSH `>=0.2.3-alpha.3` and Node.js `>=24.22.3`. See [Compatibility](#compatibility) for each release's supported DSH range.
 
 1. **Install the plugin.**
 
@@ -62,7 +62,7 @@ See [Port verification](#-port-verification) for results from real DSH Web sessi
 
    You can also install it from the **Plugins** page in Web or Desktop.
 
-2. **Restart the profile or open a new Session.**
+2. **Open a new Session.** Restart DSH first if the installation reports that a restart is required.
 
 3. **Start a task.** Invoke `/poteto-mode` and describe what you want to build or fix. Use `/poteto-help` to explore the workflows.
 
@@ -129,7 +129,7 @@ Assign **Toggle Poteto workflow** in **Settings → General → Shortcuts** to t
 
 In **Role models**, choose a provider, model, and reasoning effort for each role, then save the changed row or use **Save all**. **Adjust budget** lets you preview and apply reasoning levels across roles.
 
-You can also run `/setup-pstack` in a Session to discover available models and configure roles. Both paths save to `$DSH_HOME/pstack/models.json`; an unconfigured role inherits the parent route.
+You can also run `/setup-pstack` in a Session to discover available models and configure roles. Both paths save to `$DSH_HOME/pstack/models.json`; an unconfigured role uses the parent Session's model and reasoning effort.
 
 <details>
 <summary>View role model settings</summary>
@@ -148,8 +148,8 @@ The agent uses these tools during workflows; you can start with the [commands ab
 
 | Tool | Function |
 |---|---|
-| `pstack_subagent` | Starts one subagent per call. Optionally selects an `agent_preset` or overrides the model route with `provider`, `model`, and `reasoning_effort`. |
-| `pstack_interrupt` | Stops a pstack child's current turn by its name from `list_agents` or its Session id. Built-in presets disable the native `interrupt_agent`, so this is the interruption path. |
+| `pstack_subagent` | Starts a subagent with the selected preset, model, and reasoning effort. |
+| `pstack_interrupt` | Stops a pstack subagent's current turn. |
 | `pstack_models` | Lists the providers, models, and reasoning efforts this deployment serves. |
 | `pstack_roles` | Reports each role's configured routes, with the available reasoning efforts and defaults for each route. |
 
@@ -167,23 +167,21 @@ The package ships three child presets for delegation. You do not need to switch 
 
 These skills extend pstack with authoring, project-maintenance, and evidence-gathering workflows.
 
-| Skill | Source | Use it to |
-|---|---|---|
-| `writing-for-agents` | `vendored` | Write or review a skill, `AGENTS.md`, `CLAUDE.md`, or another agent-facing document, including the `create-skill` use case. |
-| `retro` | `vendored` | Review a coding session's environment for improvements to navigation, checks, conventions, tools, and information access. |
-| `deslop` | `vendored` | Clean unnecessary comments, defensive code, casts, and nesting from a diff without changing behavior. |
-| `control-ui` | `vendored` | Drive a local Web, IDE, or Electron interface and capture visual or accessibility evidence. |
-| `control-cli` | `vendored` | Drive an interactive CLI or TUI and capture terminal transcripts or performance evidence. |
-| `decision-write` | `authored` | Record a design choice, its rationale, and its implementation evidence through a traceable lifecycle. |
-| `decision-audit` | `authored` | Check decision-record status, scope, implementation anchors, and supersession as design history grows. |
-| `setup-project-docs` | `authored` | Establish architecture, glossary, decision conventions, and pointers for a project's documentation. |
-| `docs-drift` | `authored` | Audit maintained documentation and repair approved drift, redundancy, and unsupported claims. |
-
-[`skills/skills-lock.json`](./skills/skills-lock.json) records the sources and hashes of vendored skills.
+| Skill | Use it to |
+|---|---|
+| `writing-for-agents` | Write or review skills and agent instructions such as `AGENTS.md` and `CLAUDE.md`. |
+| `retro` | Review a coding session's environment for improvements to navigation, checks, conventions, tools, and information access. |
+| `deslop` | Clean unnecessary comments, defensive code, casts, and nesting from a diff without changing behavior. |
+| `control-ui` | Drive a local Web, IDE, or Electron interface and capture visual or accessibility evidence. |
+| `control-cli` | Drive an interactive CLI or TUI and capture terminal transcripts or performance evidence. |
+| `decision-write` | Record a design choice, its rationale, and its implementation evidence through a traceable lifecycle. |
+| `decision-audit` | Check decision-record status, scope, implementation anchors, and supersession as design history grows. |
+| `setup-project-docs` | Establish architecture, glossary, decision conventions, and pointers for a project's documentation. |
+| `docs-drift` | Audit maintained documentation and repair approved drift, redundancy, and unsupported claims. |
 
 ## 🔌 Optional DSH plugins
 
-These plugins are optional. In the configuration dialog's **Recommended plugins** tab, **Enable all** enables only the **Recommended** group (worktrees/PRs and Session history). Enable the other capabilities individually as needed.
+Enable these capabilities as needed in **Configure → Recommended plugins**. **Enable all** applies only to the **Recommended** group: worktrees/PRs and Session history.
 
 <details>
 <summary>View recommended plugin settings</summary>
@@ -192,40 +190,32 @@ These plugins are optional. In the configuration dialog's **Recommended plugins*
 
 </details>
 
-| Use case | Plugin | What it provides and its boundaries |
+| Use case | Plugin | Capability |
 |---|---|---|
-| Worktrees and GitHub PRs | `@deepseek-ai/dsh-experimental-forge-bundle` | Local worktrees and GitHub PR workflows. GitHub status requires a logged-in `gh`. Without this plugin, use `gh` and `git worktree add` through `bash`. |
-| Session history | `@deepseek-ai/dsh-experimental-session-search` | Read-only history and event inspection. It matches Sessions by exact `cwd`. Whether it includes subagent transcripts is unconfirmed. |
-| Desktop verification | `@deepseek-ai/dsh-cua-bundle` | macOS desktop control in PTC desktop-control sessions. Windows support is incomplete. |
+| Worktrees and GitHub PRs | `@deepseek-ai/dsh-experimental-forge-bundle` | Worktree tools and a panel for pull requests, checks, and diffs. GitHub status requires a logged-in `gh`. |
+| Session history | `@deepseek-ai/dsh-experimental-session-search` | Search and read past sessions, including subagents, whose working directory exactly matches the current Session. |
+| Desktop verification | `@deepseek-ai/dsh-cua-bundle` | Desktop control in macOS and native Windows PTC sessions; available actions depend on the platform. |
 | Persistent terminals | `@deepseek-ai/dsh-experimental-terminal-bundle` | Persistent shell and REPL sessions for CLI and TUI verification. |
-| Autonomous loops | `@deepseek-ai/dsh-experimental-ralph-bundle` | A foreground loop that starts a fresh child each round, rather than a persistent Session loop or event watcher. |
+| Autonomous loops | `@deepseek-ai/dsh-experimental-ralph-bundle` | Runs a foreground loop, starting a fresh subagent each round. |
 
-You can also enable packages through **Plugins → Add plugin**, then restart the profile when required. All listed packages ship with DSH as optional bundles. `@deepseek-ai/dsh-cua-bundle` runs on macOS only. See each plugin or skill's help for additional runtime requirements.
-
-Steps that depend on a disabled plugin report skipped or blocked, never passed. See the [DSH adaptation guide](./src/dsh.md) for setup and fallbacks.
+These optional bundles ship with DSH. You can also enable them through **Plugins → Add plugin**; follow any restart prompt. See each plugin's help for runtime requirements and the [DSH adaptation guide](./src/dsh.md) for unavailable capabilities.
 
 ## 🧪 Port verification
 
-The [validation results](./playground/results/README.md) show the latest observed behavior, handling decisions, and screenshots for each tested scenario. They distinguish the native DSH baseline from the adapted plugin. Mechanical checks and observed behavior are assessed separately; full run records remain local.
-
-Validation uses real DSH Web sessions. Scenarios are revisited when their behavior or criteria change; a version bump alone does not imply a full rerun. See the [run guide](./playground/docs/run.md) to reproduce a scenario and the [scenario rules](./playground/docs/scenarios.md) for gap coverage and regression checks.
+The [validation results](./playground/results/README.md) compare native DSH with the adapted plugin using real Web sessions. Each scenario records its latest test date, conclusion, and screenshots; a new release does not imply every scenario was rerun. See the [run guide](./playground/docs/run.md) to reproduce a scenario.
 
 <a id="limitations"></a>
 
-## ⚠️ Remaining gaps
+## ⚠️ Adaptation boundaries
 
-These limits remain even with every optional plugin that can run alongside pstack enabled.
+The main differences from running pstack in Cursor are listed below.
 
-| Area | Limitation |
+| Area | Behavior in DSH |
 |---|---|
-| Cursor platform services | No Automations, Cursor webhooks, `SendToUser`, cloud agents, or persistent cloud Projects. |
+| Cursor cloud services | Cursor Automations, webhooks, `SendToUser`, cloud agents, and persistent Projects are unavailable. Worktrees and local scheduling cover local tasks; steps requiring Cursor's cloud services are skipped. |
 | Bugbot | Cannot start, configure, or wait for Bugbot. You can still handle existing Bugbot comments as PR reviews. |
-| PR orchestration | No model-side change-request tool or shared PR tracking board and ledger. `watch-pr` still provides stack verdicts. |
-| Event-driven loops | No forge event subscription. Local goals, schedules, and watchers are not equivalent. |
-| Diagram rendering | No built-in renderer. Charts return Mermaid text. Render an image with your own tools when needed. |
-| Media evidence | No built-in video rendering, recording, or frame-level verification. A project-owned renderer works when it produces a checkable file. Otherwise use external recording or FFmpeg. |
-| Desktop coverage | Computer use is limited to macOS PTC desktop-control sessions. Windows support is incomplete. |
-| MCP discovery | No automatic evidence-category discovery. Configure and identify MCP tools explicitly. |
+| PR workflows | The agent uses `gh` and Git commands. The optional forge plugin provides worktree tools and a PR panel. |
+| Diagrams and media | Standard DSH displays images and SVG inline; Mermaid remains text, and audio/video appears as file cards. Use project tools or external renderers to produce files. See the [video playback results](./playground/results/inline-video-playback/result.md). |
 
 ## ❓ FAQ
 
@@ -237,16 +227,9 @@ Set the language to Chinese in **Settings → General → Language**, then resta
 </details>
 
 <details>
-<summary><strong>Some rendering needs a plugin</strong></summary>
-
-Native DSH renders images and SVG inline. A Mermaid diagram returns as text, and audio or video shows as a file card. Optional rendering plugins can extend this; see the [inline video validation](./playground/results/inline-video-playback/result.md) for the tested behavior.
-
-</details>
-
-<details>
 <summary><strong>The model sometimes picks the wrong tool or path</strong></summary>
 
-Model choice is probabilistic. The adapter wording and tool boundaries reduce how often it happens and how long recovery takes, but they cannot remove it. A retry usually resolves it. When it repeats, file a model behavior report with the retry result and the frequency.
+Retry the step. If the behavior repeats, file a model behavior report with the command or prompt, retry results, and frequency. The adapter can reduce these mistakes but cannot guarantee that the model always follows it.
 
 </details>
 
@@ -301,7 +284,7 @@ Setup, the pull request check, commit and localization rules, and the merge requ
 - [cursor-team-kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit), the source of the vendored `deslop`, `control-ui`, and `control-cli` skills.
 - [mattpocock/skills](https://github.com/mattpocock/skills), the source of the vendored `writing-for-agents` and `retro` skills.
 
-This project is a community port, not an official Cursor or DeepSeek release.
+Source revisions for bundled third-party skills are recorded in [`skills/skills-lock.json`](./skills/skills-lock.json). This project is a community port, not an official Cursor or DeepSeek release.
 
 ## ☕ Sponsorship
 

@@ -1,14 +1,7 @@
 /** Nested budget modal for the role settings page: preview a plan and apply it to the role file. */
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactElement,
-  type RefObject,
-} from "react";
-import { Modal } from "@deepseek-ai/dsh-client-ui-primitives";
+import { useCallback, useMemo, useState, type ReactElement } from "react";
+import { Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import type { CatalogueResult } from "../../models.ts";
 import {
@@ -42,8 +35,6 @@ export interface BudgetDialogProps {
   readonly onApplied: (snapshot: RoleFileSnapshot) => void;
   readonly onClose: () => void;
   readonly signal?: AbortSignal;
-  /** The control that opened the dialog, focused again when it closes. */
-  readonly triggerRef?: RefObject<HTMLElement | null>;
 }
 
 /** Optional tier labels, keyed by the raw tier; an unknown tier falls back to its name. */
@@ -67,8 +58,7 @@ function tierLabel(tier: string, t: PstackTranslations["roles"]): string {
 }
 
 export function BudgetDialog(props: BudgetDialogProps): ReactElement | null {
-  const { snapshot, catalogue, translations, onApply, onApplied, onClose, signal, triggerRef } =
-    props;
+  const { snapshot, catalogue, translations, onApply, onApplied, onClose, signal } = props;
   const t = translations.roles;
   const providers = catalogue.providers;
   const usableProviders = providers.filter(providerIsUsable);
@@ -88,12 +78,6 @@ export function BudgetDialog(props: BudgetDialogProps): ReactElement | null {
   const requestClose = useCallback((): void => {
     if (!busy) onClose();
   }, [busy, onClose]);
-
-  useEffect(() => {
-    return () => {
-      triggerRef?.current?.focus();
-    };
-  }, [triggerRef]);
 
   const request: BudgetApplyRequest = {
     tier,

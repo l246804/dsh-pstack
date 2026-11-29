@@ -35,7 +35,7 @@ const en = {
   recommendedSessionSearchDescription: "Search earlier sessions and inspect their events.",
   recommendedCuaTitle: "Desktop verification",
   recommendedCuaDescription:
-    "Control the desktop in macOS PTC sessions. Windows support is incomplete.",
+    "Control the desktop in macOS and native Windows PTC sessions. Available actions depend on the platform.",
   recommendedTerminalTitle: "Persistent terminals",
   recommendedTerminalDescription: "Keep PTY terminals alive for CLI and TUI verification.",
   recommendedRalphTitle: "Ralph loop",
@@ -74,7 +74,7 @@ const zh = {
   recommendedSessionSearchTitle: "会话搜索",
   recommendedSessionSearchDescription: "搜索历史会话并检查其中的事件。",
   recommendedCuaTitle: "桌面验证",
-  recommendedCuaDescription: "在 macOS PTC Session 中控制桌面；Windows 支持不完整。",
+  recommendedCuaDescription: "在 macOS 和原生 Windows 的 PTC 会话中控制桌面；可用动作取决于平台。",
   recommendedTerminalTitle: "持久终端",
   recommendedTerminalDescription: "保留 PTY 终端，用于 CLI 和 TUI 验证。",
   recommendedRalphTitle: "Ralph 循环",

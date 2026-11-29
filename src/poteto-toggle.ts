@@ -55,8 +55,7 @@ export class PotetoModeService extends TypertRemoteService {
     "pstackHome",
   ];
 
-  private readonly lifts = new WeakMap<Agent, Array<() => void>>();
-  private readonly appliedTools = new WeakMap<Agent, Set<string>>();
+  private readonly lifts = new WeakMap<Agent, () => void>();
   private readonly restricting = new WeakSet<Agent>();
   private readonly seededDefaults = new WeakSet<Agent>();
   private defaultEnabled = false;
@@ -285,27 +284,12 @@ export class PotetoModeService extends TypertRemoteService {
     }
   }
 
-  /** Deny every native delegation tool currently registered for the Agent, once each. */
+  /** Deny replaced tools before registration and inside program tool registries. */
   private ensureNativeToolsRestricted(agent: Agent): void {
-    if (this.restricting.has(agent)) return;
-    const applied = this.appliedTools.get(agent) ?? new Set<string>();
-    const missing = NATIVE_DELEGATION_TOOLS.filter(
-      (name) => !applied.has(name) && agent.ctx.tools.get(name, agent) !== undefined,
-    );
-    if (missing.length === 0) {
-      this.appliedTools.set(agent, applied);
-      return;
-    }
+    if (this.lifts.has(agent) || this.restricting.has(agent)) return;
     this.restricting.add(agent);
     try {
-      const lift = agent.ctx.tools.restrict({ deny: missing });
-      const lifts = this.lifts.get(agent) ?? [];
-      lifts.push(lift);
-      this.lifts.set(agent, lifts);
-      for (const name of missing) applied.add(name);
-      this.appliedTools.set(agent, applied);
-    } catch {
-      // A name raced out of the registry between the lookup and the restrict; retry on the next tools/change.
+      this.lifts.set(agent, agent.ctx.tools.restrict({ deny: NATIVE_DELEGATION_TOOLS }));
     } finally {
       this.restricting.delete(agent);
     }
@@ -319,9 +303,8 @@ export class PotetoModeService extends TypertRemoteService {
   }
 
   private clearNativeToolsRestriction(agent: Agent): void {
-    for (const lift of this.lifts.get(agent) ?? []) lift();
+    this.lifts.get(agent)?.();
     this.lifts.delete(agent);
-    this.appliedTools.delete(agent);
   }
 }
 

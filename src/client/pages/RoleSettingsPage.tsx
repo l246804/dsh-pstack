@@ -60,7 +60,6 @@ export function RoleSettingsView(props: {
   const [bulkBusy, setBulkBusy] = useState<"save" | undefined>();
   const [budgetOpen, setBudgetOpen] = useState(false);
   const abortRef = useRef<AbortController | undefined>(undefined);
-  const budgetTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const discard = useDiscardConfirm({
     title: t("discardTitle"),
@@ -391,7 +390,6 @@ export function RoleSettingsView(props: {
         <Button
           variant="outline"
           size="sm"
-          ref={budgetTriggerRef}
           disabled={
             !snapshot.canSave ||
             catalogue === undefined ||
@@ -417,7 +415,6 @@ export function RoleSettingsView(props: {
           onApplied={onBudgetApplied}
           onClose={() => setBudgetOpen(false)}
           signal={abortRef.current?.signal}
-          triggerRef={budgetTriggerRef}
         />
       ) : null}
       {snapshot.reason === undefined ? null : (

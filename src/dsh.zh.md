@@ -2,7 +2,11 @@
 
 pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表格映射技能里的每个 Cursor 名称。`<pstack>` 指已安装的 `dsh-pstack` 包中存放 `skills/` 和 `docs/` 的目录。
 
-只使用当前会话实际可见的工具，即使某个名称出现在文件里。映射的工具或可选能力不可用时，按该行的 fallback 处理。步骤需要 Cursor-only 能力时，写一行 `Skipped in DeepSeek Harness: <step>. <reason>.`，然后继续。后续步骤需要被跳过步骤的产物时，留占位符并在这行里点名。
+按 DSH 提供的入口调用表中的工具：
+
+- 工具列表中有该名称：直接调用。
+- 通过其他工具提供：按该工具的说明调用对应能力。
+- 没有可用入口：按对应行的说明替代或跳过。
 
 ## Plugin tools
 
@@ -90,7 +94,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 ## Cursor-only features
 
-表格列出每个 Cursor-only 能力及其处理方式。跳过的步骤不算通过。不要停止、提问或重试。
+跳过步骤时，写明 `Skipped in DeepSeek Harness: <step>. <reason>.`，然后继续，不追问或重试。后续步骤需要缺失的产物时，保留占位符，并在这条说明中点名。跳过不算通过。
 
 | Cursor | DeepSeek Harness |
 | --- | --- |

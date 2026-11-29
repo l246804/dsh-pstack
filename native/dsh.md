@@ -2,7 +2,11 @@
 
 pstack skills use Cursor names. In DeepSeek Harness, map each Cursor name from the skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`.
 
-Use only tools visible in the current session, even when a name appears here. When a mapped tool or optional capability is unavailable, follow that row's fallback. When a step needs a Cursor-only capability, write `Skipped in DeepSeek Harness: <step>. <reason>.`, then continue. If a later step needs what the skipped step made, leave a placeholder and name it in the line.
+Use the calling interface DSH provides for each mapped tool:
+
+- Listed as a tool: call it directly.
+- Exposed through another tool: follow that tool's instructions to invoke the mapped capability.
+- No available calling interface: follow the replacement or skip instructions in that row.
 
 ## Tools
 
@@ -12,7 +16,7 @@ Use only tools visible in the current session, even when a name appears here. Wh
 | `AskQuestion` | `ask_user_question` asks the user; a live child keeps questions in its result for the parent to ask. Use plain text when the tool is absent. |
 | Open a todolist | `todo_write` replaces the whole list and has no `skipped` status. Keep a skipped step visible as `skip: <reason> - <step>` and mark it `completed`. |
 | Run another pstack skill (`/name` or "the **name** skill") | `skill` loads a catalog skill by exact name. A skill with `disable-model-invocation: true` is hidden from `skill`, so `read` `<pstack>/skills/<name>/SKILL.md`; a user `/name` gesture injects the skill directly, so do not call `skill` again. |
-| `Grep`, `Glob` | `grep` and `glob` are native tools; call them directly, with ripgrep syntax for `grep`. Use `bash` with `rg` only when the session has neither. |
+| `Grep`, `Glob` | `grep` and `glob` are native tools; use ripgrep syntax for `grep`. Use `bash` with `rg` only when the session has neither. |
 
 ## Subagent fields
 
@@ -61,7 +65,7 @@ Done when the file parses as version 2, every configured role has route or inher
 
 ## Cursor-only features
 
-The table lists each Cursor-only capability and how to handle it. A skipped step is not a passed step. Do not stop, ask, or retry.
+For a skipped step, write `Skipped in DeepSeek Harness: <step>. <reason>.` and continue without asking or retrying. If a later step needs the missing output, leave a placeholder and name it in that notice. A skipped step is not a passed step.
 
 | Cursor | DeepSeek Harness |
 | --- | --- |

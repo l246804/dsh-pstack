@@ -1,7 +1,7 @@
 /** Status badge shown in the session header while poteto workflow is on. */
 
 import type { ReactElement } from "react";
-import { IconSparkleRegular, Tag } from "@deepseek-ai/dsh-client-ui-primitives";
+import { IconSparkleRegular, Tag } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import { usePotetoMode, type PotetoModeInjected } from "../lib/poteto-mode.ts";
 

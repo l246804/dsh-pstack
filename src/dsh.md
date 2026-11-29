@@ -2,7 +2,11 @@
 
 pstack skills use Cursor names. In DeepSeek Harness, map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/` in the installed `dsh-pstack` package.
 
-Use only tools visible in the current session, even when a name appears here. When a mapped tool or optional capability is unavailable, follow that row's fallback. When a step needs a Cursor-only capability, write `Skipped in DeepSeek Harness: <step>. <reason>.`, then continue. If a later step needs what the skipped step made, leave a placeholder and name it in the line.
+Use the calling interface DSH provides for each mapped tool:
+
+- Listed as a tool: call it directly.
+- Exposed through another tool: follow that tool's instructions to invoke the mapped capability.
+- No available calling interface: follow the replacement or skip instructions in that row.
 
 ## Plugin tools
 
@@ -90,7 +94,7 @@ Done when the file parses as version 2, every configured role has route or inher
 
 ## Cursor-only features
 
-The table lists each Cursor-only capability and how to handle it. A skipped step is not a passed step. Do not stop, ask, or retry.
+For a skipped step, write `Skipped in DeepSeek Harness: <step>. <reason>.` and continue without asking or retrying. If a later step needs the missing output, leave a placeholder and name it in that notice. A skipped step is not a passed step.
 
 | Cursor | DeepSeek Harness |
 | --- | --- |

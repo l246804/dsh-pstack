@@ -8,7 +8,7 @@ import type {} from "@deepseek-ai/dsh-client-ui-model-selection/client";
 import type { ShortcutCommand, ShortcutCommandId } from "@deepseek-ai/dsh-client-shortcuts/client";
 import type {} from "@deepseek-ai/dsh-client-ui-renderer/client";
 import type {} from "@deepseek-ai/dsh-client-ui-settings/client";
-import type {} from "@deepseek-ai/dsh-client-ui-slots";
+import type {} from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-plugin-manager/client";
 
 import { pstackClientRemote } from "../shared/remote.ts";
