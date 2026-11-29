@@ -1,7 +1,7 @@
 /** One role card and its route rows in the role settings page. */
 
 import type { ReactElement } from "react";
-import { Tag } from "@deepseek-ai/dsh-client-ui-primitives";
+import { Tag } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import type { CatalogueResult } from "../../models.ts";
 import type { RoleView, RouteView } from "../../roles/role-wire.ts";

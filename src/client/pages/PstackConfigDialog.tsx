@@ -1,9 +1,9 @@
 /** Plugin-detail action and configuration dialog for dsh-pstack. */
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from "react";
-import type { PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots";
+import { useEffect, useId, useRef, useState, type ReactElement } from "react";
+import type { PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-plugin-manager/client";
-import { Modal } from "@deepseek-ai/dsh-client-ui-primitives";
+import { focusWithoutRing, Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import { IconSettings } from "../components/icons.tsx";
 import { RecommendedPluginsView, type PluginManagerApi } from "./RecommendedPluginsPage.tsx";
@@ -45,22 +45,13 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
     confirm: translations.roles("discardConfirm"),
   });
 
-  const dirtyRef = useRef(false);
-  useEffect(() => {
-    dirtyRef.current = rolesDirty;
-  }, [rolesDirty]);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  const requestClose = useCallback(() => {
-    if (dirtyRef.current) {
-      requestDiscard(() => onCloseRef.current());
+  const requestClose = (): void => {
+    if (rolesDirty) {
+      requestDiscard(onClose);
       return;
     }
-    onCloseRef.current();
-  }, [requestDiscard]);
+    onClose();
+  };
 
   const selectTab = (next: ConfigTab): void => {
     setTab(next);
@@ -175,14 +166,13 @@ export function createPstackConfigAction(
   ): ReactElement | null {
     const [open, setOpen] = useState(false);
     const triggerRef = useRef<HTMLButtonElement | null>(null);
-    const wasOpen = useRef(false);
 
     useEffect(() => {
       if (open) return;
-      if (!wasOpen.current) return;
-      wasOpen.current = false;
-      // Return focus where it started so keyboard users are not dropped at document top.
-      triggerRef.current?.focus();
+      const trigger = triggerRef.current;
+      triggerRef.current = null;
+      // Discard closes both modals; the inner Modal's return target unmounts with the outer one.
+      if (trigger !== null) focusWithoutRing(trigger);
     }, [open]);
 
     if (props.subject.kind !== "bundle" || props.subject.pkg.name !== "dsh-pstack") return null;
@@ -194,7 +184,6 @@ export function createPstackConfigAction(
           icon={<IconSettings size={13} />}
           onClick={(event) => {
             triggerRef.current = event.currentTarget;
-            wasOpen.current = true;
             setOpen(true);
           }}
         >

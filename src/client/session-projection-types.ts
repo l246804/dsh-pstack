@@ -11,7 +11,7 @@ import type { SessionProjectionMap } from "@deepseek-ai/dsh-session-projection/t
 
 type StringProjectionKey = Extract<keyof SessionProjectionMap, string>;
 
-declare module "@deepseek-ai/dsh-client-ui-slots" {
+declare module "@deepseek-ai/dsh-client-ui-slots/client" {
   interface SessionStandardProps {
     useProjection: {
       <K extends StringProjectionKey>(key: K): SessionProjectionMap[K] | undefined;

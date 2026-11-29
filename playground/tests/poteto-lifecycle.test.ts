@@ -8,6 +8,8 @@ import type { SectionAdmissions } from "@deepseek-ai/dsh-system-prompt/src/proje
 import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
 import PstackHomeService from "../../src/index.ts";
 import ToolsService from "@deepseek-ai/dsh-tools";
+import { NativeToolRegistry } from "@deepseek-ai/dsh-tool-registry-native";
+import { PtcToolRegistry } from "@deepseek-ai/dsh-tool-registry-ptc";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { PotetoModeService } from "../../src/poteto-toggle.ts";
@@ -35,19 +37,18 @@ describe("Poteto service lifecycle", () => {
       });
       await hostCtx.plugin(SystemPrompt, { includeHarnessIdentity: false }).await();
       await hostCtx.plugin(ToolsService).await();
-      hostCtx.get("tools")!.setExecutor({
-        describe: () => ({ schemas: [] }),
-        execute: async () => ({ results: [], additionalContexts: [], concluded: false }),
-      });
-      for (const name of ["subagent", "subagent_fork", "workflow"]) {
-        hostCtx.get("tools")!.register({
+      const native = new NativeToolRegistry();
+      const tools = hostCtx.get("tools")!;
+      let releaseRoot = tools.setRoot(native);
+      const registerTool = (name: string) =>
+        tools.register({
           name,
           description: "Lifecycle fixture",
           parameters: { type: "object", properties: {} },
           output: { schema: { type: "object" }, render: () => [] },
           execute: async () => ({}),
         });
-      }
+      for (const name of ["subagent", "workflow"]) registerTool(name);
       const agent = { session: { id: "lifecycle-session", header: {} } } as Agent;
       Object.assign(agent.session, { surface: { nodes: [] } });
       const scope = createScope(hostCtx, agent);
@@ -108,7 +109,7 @@ describe("Poteto service lifecycle", () => {
             ),
           );
       };
-      expect(visible()).toEqual(["subagent", "subagent_fork", "workflow"]);
+      expect(visible()).toEqual(["subagent", "workflow"]);
       expect(await prompt()).toBe("");
       for (let reload = 0; reload < 2; reload += 1) {
         const plugin = hostCtx.plugin(PotetoModeService);
@@ -135,6 +136,23 @@ describe("Poteto service lifecycle", () => {
           { type: "text", text: "" },
         ]);
         expect(visible()).toEqual(["workflow"]);
+        if (reload === 0) {
+          registerTool("subagent_fork");
+          expect(visible()).toEqual(["workflow"]);
+        }
+        releaseRoot();
+        const ptc = new PtcToolRegistry(agent.ctx, { name: "run_code" });
+        releaseRoot = tools.setRoot(ptc);
+        const bindings = () => ptc.bindings(agent).map(({ name }) => name);
+        expect(tools.getAll(agent).map(({ name }) => name)).toEqual(["run_code"]);
+        expect(tools.get("subagent", agent)).toBeUndefined();
+        expect(bindings()).toEqual(["workflow"]);
+        await service.setEnabled(agent.session.id, false);
+        expect(bindings()).toEqual(["subagent", "workflow", "subagent_fork"]);
+        await service.setEnabled(agent.session.id, true);
+        expect(bindings()).toEqual(["workflow"]);
+        releaseRoot();
+        releaseRoot = tools.setRoot(native);
         await service.setEnabled(agent.session.id, false);
         expect(await prompt()).toBe("");
         expect(await replacementText("pstack:poteto-contract")).toEqual([

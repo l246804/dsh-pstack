@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactElement } from "react";
 
-import { Button, Checkbox, Modal } from "@deepseek-ai/dsh-client-ui-primitives";
+import { Button, Checkbox, Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { Spinner } from "../components/ui.tsx";
 import { messageOf } from "../lib/message.ts";
 import { showToast } from "../lib/toast.ts";

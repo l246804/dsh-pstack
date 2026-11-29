@@ -7,7 +7,7 @@ import {
   IconInfoOutlineRegular,
   IconWarningTriangleOutlineRegular,
   Toast,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 export interface ToastMessage {
   readonly tone: "success" | "warn" | "error" | "neutral";

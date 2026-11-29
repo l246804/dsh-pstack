@@ -26,7 +26,7 @@ export interface PstackTranslations {
   readonly poteto: Translate<PotetoKey>;
 }
 
-declare module "@deepseek-ai/dsh-client-ui-slots" {
+declare module "@deepseek-ai/dsh-client-ui-slots/client" {
   interface LocaleNamespaceMap {
     "pstack.common": CommonKey;
     "pstack.config": ConfigKey;

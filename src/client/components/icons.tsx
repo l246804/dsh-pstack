@@ -13,7 +13,7 @@ import {
   IconSettingsOutlineRegular,
   IconTrashOutlineRegular,
   IconWarningTriangleOutlineRegular,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 export type IconComponent = (props: IconProps) => ReactElement;
 

@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useState, type ReactElement } from "react";
-import { Modal } from "@deepseek-ai/dsh-client-ui-primitives";
+import { Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import { Button } from "./ui.tsx";
 

@@ -1,6 +1,6 @@
 # DSH 工具适配契约
 
-本文件定义一类工具的共同契约：本仓注册、模型可直接调用、动作对应某个 DSH 原生工具的最小包装。它和 [extensions.md](./extensions.md)、[regressions.md](./regressions.md) 分工不同。`extensions.md` 记主动提供的扩展，`regressions.md` 记能被重跑检查的移植坑，本文件写这类工具必须守什么，以及 DSH 升级时怎么核查。
+本文件定义一类工具的共同契约：本仓注册、通过运行时调用入口向模型提供、动作对应某个 DSH 原生工具的最小包装。它和 [extensions.md](./extensions.md)、[regressions.md](./regressions.md) 分工不同。`extensions.md` 记主动提供的扩展，`regressions.md` 记能被重跑检查的移植坑，本文件写这类工具必须守什么，以及 DSH 升级时怎么核查。
 
 适用于本仓注册且替代 DSH 原生工具动作的工具；模型、角色等发现工具不属于包装。新增包装工具时沿用本契约。
 
