@@ -34,14 +34,7 @@ import { readSettings, writeSettings } from "./poteto/settings.ts";
 export const name = "pstack-poteto-toggle";
 
 const SECTION_NAME = "pstack:poteto-workflow";
-const SECTION_ORDER = 10;
-const CONTRACT_SECTION_NAME = "pstack:poteto-contract";
-const CONTRACT_SECTION_ORDER = 0;
-const CONTRACT_TEXT = [
-  "Poteto workflow is active.",
-  "Before acting, follow the non-negotiables in the poteto-mode skill in this session.",
-  "Do not rely on earlier summaries for them.",
-].join("\n");
+const SECTION_ORDER = 0;
 const AGENT_TEAM_ENTRY = "@deepseek-ai/dsh-agent-team";
 /** Native delegation tools pstack replaces while the poteto workflow runs. */
 const NATIVE_DELEGATION_TOOLS = ["subagent", "subagent_fork"] as const;
@@ -101,7 +94,7 @@ export class PotetoModeService extends TypertRemoteService {
     const skill = await this.ctx.skills.get("poteto-mode", {});
     if (skill === undefined) throw new Error("poteto-mode skill is not available");
     this.sectionText = [
-      "Poteto workflow is enabled for this session. Strictly follow the poteto-mode skill below for every user request. Do not skip any required step or rule it names.",
+      "Poteto workflow is active for this session. Before acting on every user request, follow the poteto-mode skill below, including all non-negotiables. Do not rely on earlier summaries. Do not skip any required step or rule it names.",
       "",
       renderSkillContent(skill),
     ].join("\n");
@@ -109,13 +102,11 @@ export class PotetoModeService extends TypertRemoteService {
     this.ctx.effect(
       () =>
         this.ctx.systemPrompt.section({
-          name: CONTRACT_SECTION_NAME,
-          order: CONTRACT_SECTION_ORDER,
-          interpolate: false,
-          text: ({ agent }) =>
-            agent !== undefined && this.workflowAppliesTo(agent) ? CONTRACT_TEXT : "",
+          name: "pstack:poteto-contract",
+          order: 0,
+          text: "",
         }),
-      "pstack.poteto-toggle.contract()",
+      "pstack.poteto-toggle.withdraw-legacy-contract()",
     );
 
     this.ctx.effect(
