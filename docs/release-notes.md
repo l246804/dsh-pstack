@@ -1,6 +1,6 @@
-# changes 发布说明
+# 发布说明
 
-本目录只放 `AGENTS.md`（本规则）和固定文件名 `RELEASE.md`（当前这次发布的说明）。`RELEASE.md` 由 agent 会话按版本间提交生成，发布时被 `vp run release` 消费并删除。
+本指南规定发布说明的编写与确认流程。当前这次发布的正文写入仓库根目录 `RELEASE.md`，由 `vp run release` 使用；文件生命周期见下文。
 
 ## 目标
 
@@ -43,7 +43,7 @@
 
 ## 文件与生命周期
 
-- 固定文件名 `changes/RELEASE.md`。
+- 固定文件名为仓库根目录的 `RELEASE.md`。
 - `vp run release` 先校验它存在且已提交、无未提交改动，缺失或不满足就报错退出，不进入 bumpp。
 - bumpp 创建本次版本的 release commit 与 tag 后，`release.sh` 才删除 `RELEASE.md` 并提交；只有 bumpp 已推送该提交时才推送清理提交，本地演练保持本地。未创建本次 tag 时保留说明；tag 保留原文供 GitHub Release 读取。
 - tag 工作流在发布 npm 包前检查说明存在且非空。
@@ -60,7 +60,7 @@
 
 ## 模板
 
-把下面整段替换后写进 `changes/RELEASE.md`。
+把下面整段替换后写进仓库根目录的 `RELEASE.md`。
 
 ## 概要
 

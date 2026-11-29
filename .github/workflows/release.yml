@@ -43,8 +43,8 @@ jobs:
       - name: Validate release inputs and resolve npm dist-tag
         id: dist-tag
         run: |
-          if [ ! -s changes/RELEASE.md ]; then
-            echo "::error::changes/RELEASE.md is missing or empty on tag $GITHUB_REF_NAME"
+          if [ ! -s RELEASE.md ]; then
+            echo "::error::RELEASE.md is missing or empty on tag $GITHUB_REF_NAME"
             exit 1
           fi
           VERSION="$(node -p "require('./package.json').version")"
@@ -79,14 +79,14 @@ jobs:
 
       # Runs only after a successful npm publish, so a failed publish no longer
       # leaves behind a GitHub Release for a version that never reached npm.
-      # The tag carries changes/RELEASE.md, authored before release; use it as
+      # The tag carries RELEASE.md, authored before release; use it as
       # the Release body.
       - name: Create or update GitHub Release
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --notes-file changes/RELEASE.md
+            gh release edit "$GITHUB_REF_NAME" --notes-file RELEASE.md
           else
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file changes/RELEASE.md --verify-tag
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file RELEASE.md --verify-tag
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

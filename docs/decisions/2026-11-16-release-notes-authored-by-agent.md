@@ -2,7 +2,7 @@
 
 Status: accepted
 Date: 2026-11-16
-Scope: changes/**, scripts/**, .github/workflows/release.yml, package.json, docs/architecture.md, docs/decisions/**
+Scope: docs/release-notes.md, RELEASE.md, scripts/**, .github/workflows/release.yml, package.json, docs/architecture.md, docs/decisions/**
 Implemented-by: commit:0d5b722
 Review: 2026-11-23
 
@@ -12,7 +12,7 @@ Review: 2026-11-23
 
 ## 决策
 
-- 发布说明改由 agent 会话生成。每次发布前，用户在会话里触发：agent 读上一 tag 到 HEAD 的全量提交，查相关 `docs/decisions` 记录，归纳每条变更的差异、原因、结果、破坏性，逐条与用户确认后写入 `changes/RELEASE.md`。规则与模板见 `changes/AGENTS.md`。
+- 发布说明改由 agent 会话生成。每次发布前，用户在会话里触发：agent 读上一 tag 到 HEAD 的全量提交，查相关 `docs/decisions` 记录，归纳每条变更的差异、原因、结果、破坏性，逐条与用户确认后写入 `changes/RELEASE.md`。规则与模板见[发布说明指南](../release-notes.md)。
 - `changes/` 只保留 `AGENTS.md` 和固定文件名的 `RELEASE.md`；历史注记与 `README.md` 删除。
 - `scripts/release.sh`（`vp run release`）先校验 `changes/RELEASE.md` 存在、已跟踪且无未提交改动，不满足就报错退出，不进入 bumpp；bumpp 打完 tag 后删除 `RELEASE.md` 并提交、推送。
 - 发布工作流在 tag 上读取 `changes/RELEASE.md` 作为 GitHub Release 正文，删除 `release-notes.ts` 的产物差异聚合。

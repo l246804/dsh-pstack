@@ -48,7 +48,7 @@ native 上游基准与最小适配答案 → generate 生成 native/pstack/
 | Client | `src/client/index.ts`、`src/client/pages/`、`src/client/components/`、`src/client/roles/` | 入口适配 Remote，页面管理交互与草稿，组件复用宿主 primitives；通过协议访问 Host。 |
 | native 基准 | `native/scripts/`、`native/AGENTS.md` | 恢复上游钉定并生成基准树；纯转换与 Git 版本解析在 `scripts/lib/`，CLI 负责文件和命令执行。 |
 | 技能工作区 | `skills/AGENTS.md`、`skills/package.json`、`skills/skills-lock.json` | 区分 authored 来源、vendored 锁定副本和根开发安装副本；由 skills CLI 同步，构建按原样复制。 |
-| 发布与打包 | `vite.config.ts`、`scripts/release*.ts`、`scripts/release.sh`、`changes/AGENTS.md` | 构建 Host/Client 和资源，维护工具清单及已发布兼容事实；发布说明流程按 changes 指引。 |
+| 发布与打包 | `vite.config.ts`、`scripts/release*.ts`、`scripts/release.sh`、`docs/release-notes.md` | 构建 Host/Client 和资源，维护工具清单及已发布兼容事实；发布说明按[指南](./release-notes.md)写入根目录 `RELEASE.md`。 |
 | 验证 | 各目录 `tests/`、`playground/runner/`、`playground/results/` | 离线测试按所有者归属；真实 Cordis 与宿主验证在 playground，运行证据及逐场景结果按其指引维护。 |
 
 ## 依赖方向
