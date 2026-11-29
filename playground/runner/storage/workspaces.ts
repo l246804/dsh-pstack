@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type {
   WorkspaceDomainState,
@@ -37,14 +37,27 @@ export function registerWorkspaces(
   mkdirSync(dirname(storeFile), { recursive: true });
   const now = new Date().toISOString();
   const dirs: Record<string, string> = {};
-  const tables: Record<string, WorkspaceRecord> = {};
-  const workspaceIds: WorkspaceId[] = [];
+  const store: WorkspaceStore = existsSync(storeFile)
+    ? readWorkspaceStoreFile(paths)
+    : {
+        unit: { name: "workspace", version: 2 },
+        global: {
+          initialized: true,
+          workspaceIds: [],
+          archivedSessionIds: [],
+          pinnedSessionIds: [],
+        },
+        tables: { workspaces: {} },
+      };
+  const tables = store.tables.workspaces;
+  const workspaceIds = store.global.workspaceIds;
   for (const id of ids) {
-    const workspaceId = crypto.randomUUID() as WorkspaceId;
     const path = join(paths.workspaceRoot, id);
     const containerPath = join(paths.containerWorkspace, id);
     mkdirSync(path, { recursive: true });
     dirs[id] = path;
+    if (Object.values(tables).some((workspace) => workspace.path === containerPath)) continue;
+    const workspaceId = crypto.randomUUID() as WorkspaceId;
     workspaceIds.push(workspaceId);
     tables[workspaceId] = {
       path: containerPath,
@@ -54,26 +67,22 @@ export function registerWorkspaces(
       updatedAt: now,
     };
   }
-  const store: WorkspaceStore = {
-    unit: { name: "workspace", version: 2 },
-    global: {
-      initialized: true,
-      workspaceIds,
-      archivedSessionIds: [],
-      pinnedSessionIds: [],
-      defaultWorkspaceId: workspaceIds[0]!,
-    },
-    tables: { workspaces: tables },
-  };
+  const defaultId =
+    workspaceIds.find((id) => id === store.global.defaultWorkspaceId) ?? workspaceIds[0]!;
+  store.global.defaultWorkspaceId = defaultId;
   writeFileSync(storeFile, `${JSON.stringify(store, null, 2)}\n`);
-  return { dirs, defaultId: workspaceIds[0] as string, defaultTitle: ids[0] as string };
+  return {
+    dirs,
+    defaultId,
+    defaultTitle: tables[defaultId]!.title,
+  };
 }
 
 export function setDefaultWorkspace(paths: WorkerPaths, scenarioId: string): void {
   const file = workspaceStoreFile(paths);
   const store = readWorkspaceStoreFile(paths);
   const entry = Object.entries(store.tables.workspaces).find(
-    ([, workspace]) => workspace.title === scenarioId,
+    ([, workspace]) => workspace.path === join(paths.containerWorkspace, scenarioId),
   );
   if (entry === undefined) {
     throw new Error(`workspace store has no scenario workspace: ${scenarioId}`);

@@ -42,6 +42,8 @@ vp run playground:stop -- --variant <variant> --environment <environment>
 
 手动预览使用 `playground:open`、`playground:close`、`playground:reset`，对应 adapted/preview，不参与批次场景选择。
 
+普通 `prepare`、`--reuse` 和 `playground:open` 按容器内目录复用已有工作区，保留工作区 ID、名称、顺序、会话归属、置顶和归档状态，只补充缺少的场景工作区；`--reset` 和 `playground:reset` 会清空对应 worker 的本地数据。
+
 Agent 客户端交互验证使用独立的 `playground:ui:open`，连续操作与截图见 [ui.md](./ui.md)。
 
 ## 修改后的检查
