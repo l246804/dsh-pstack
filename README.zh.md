@@ -12,7 +12,7 @@
   <p>
     <a href="https://npmx.dev/package/dsh-pstack"><img src="https://img.shields.io/npm/v/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="npm version" /></a>
     <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/dsh-%3E%3D0.2.3--alpha.2-1f6feb?style=flat-square" alt="dsh >=0.2.3-alpha.2" /></a>
-    <a href="https://github.com/cursor/plugins/tree/main/pstack"><img src="https://img.shields.io/badge/pstack-0.15.43-d97706?style=flat-square" alt="pstack 0.15.43" /></a>
+    <a href="https://github.com/cursor/plugins/tree/main/pstack"><img src="https://img.shields.io/badge/pstack-0.15.48-d97706?style=flat-square" alt="pstack 0.15.48" /></a>
     <a href="https://github.com/l246804/dsh-pstack/blob/main/LICENSE"><img src="https://img.shields.io/github/license/l246804/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="license" /></a>
     <a href="https://dshopen.org/plugins/dsh-pstack/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-pstack.json%3Flang%3Dzh&style=flat-square" alt="开放插件市场" /></a>
     <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin" /></a>
@@ -265,6 +265,12 @@ vendored 技能的来源与哈希记录在 [`skills/skills-lock.json`](./skills/
 
 下表按支持的 DSH 范围分组，列出各 dsh-pstack 发布版本及其打包的 pstack 版本。
 
+**DSH `>=0.2.3-alpha.2`**
+
+| dsh-pstack 发布版本 | pstack 版本 |
+|---|---|
+| `0.6.0-rc.1` | `0.15.48` |
+
 **DSH `>=0.2.2-rc.2`**
 
 | dsh-pstack 发布版本 | pstack 版本 |
@@ -277,12 +283,6 @@ vendored 技能的来源与哈希记录在 [`skills/skills-lock.json`](./skills/
 |---|---|
 | `0.4.1` | `0.15.36` |
 | `0.3.1` | `0.15.36` |
-
-**DSH `>=0.2.1-rc.5`**
-
-| dsh-pstack 发布版本 | pstack 版本 |
-|---|---|
-| `0.2.2` | `0.15.36` |
 
 更早的 DSH 基线移到[兼容历史](./docs/compatibility-history.zh.md)。
 
