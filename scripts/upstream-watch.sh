@@ -59,10 +59,7 @@ while IFS= read -r entry; do
     dirs="$(printf '%s\n' "$tree" \
       | grep -E "(^|/)${skill}/SKILL\.md$" \
       | sed 's|/SKILL\.md$||' || true)"
-    if [ -z "$dirs" ]; then
-      report "$skill|$pin|not found|$source"
-      continue
-    fi
+    found=false
     while IFS= read -r dir; do
       [ -n "$dir" ] || continue
       if [ -n "$subpath" ]; then
@@ -71,12 +68,16 @@ while IFS= read -r entry; do
           *) continue ;;
         esac
       fi
+      found=true
       at_pin="$(gh api "repos/$owner/$repo/commits?path=$dir&sha=$pin&per_page=1" --jq '.[0].sha // empty')"
       now="$(gh api "repos/$owner/$repo/commits?path=$dir&per_page=1" --jq '.[0].sha // empty')"
-      if [ -n "$at_pin" ] && [ -n "$now" ] && [ "$at_pin" != "$now" ]; then
+      if [ -n "$now" ] && [ "$at_pin" != "$now" ]; then
         report "$skill|${pin:0:12}|${now:0:12}|https://github.com/$owner/$repo/commits/$branch/$dir"
       fi
     done <<<"$dirs"
+    if [ "$found" = false ]; then
+      report "$skill|$pin|not found|$source"
+    fi
   done < <(jq -r '.skills[]' <<<"$entry")
 done < <(jq -c '.skills[]' skills/package.json)
 

@@ -10,9 +10,11 @@ disable-model-invocation: true
 
 ## 1. 确定输入
 
-接受 `mode`（`pr`、`local` 或 `full`，默认 `pr`）、可选的 `base`，以及用于替代计算所得改动集合的可选 `scope` 路径。
+接受 `mode`（`pr`、`local` 或 `full`，默认 `pr`）、用于计算改动集合的可选 `base`，以及用于替代计算所得改动集合的可选 `scope` 路径。
 
-`pr` 解析 PR 基线，`local` 或 `full` 先尝试 `origin/main`。不存在时依次尝试 `origin/master`、`main`、`master`、最新 tag、`HEAD~20`。报告实际选中的 ref。基线无法解析会阻止相对基线的改动集合计算与提交锚点校验；继续其他检查，并在 `Unverified` 中列出每个尝试过的 ref。
+按[校验锚点](../decision-write/references/land.zh.md#校验锚点)中的默认分支流程解析 `<default-branch>`；该参考中的 `<base>` 在本技能中对应 `<default-branch>`。提交锚点检查、patch 标识恢复和复核历史都使用它。无法解析时，将这些检查标为 `Unverified`，继续独立检查。
+
+只有 `pr` 或 `local` 模式且未提供 `scope` 时才解析 `<change-base>`。优先使用调用方的 `base`；否则 `pr` 使用 PR 基线，`local` 使用 `<default-branch>`。本地默认分支无法解析时，最新 tag 或 `HEAD~20` 只能用于比较改动。`<change-base>` 无法解析时，将该改动集合标为未核验，不影响对已解析默认分支的锚点检查。报告两个选中 ref 及任何解析失败的尝试。
 
 按以下顺序定位 `<dir>`：
 
@@ -28,14 +30,14 @@ disable-model-invocation: true
 
 ```bash
 # pr
-git diff --name-only "$(git merge-base HEAD <base>)"..HEAD
+git diff --name-only "$(git merge-base HEAD <change-base>)"..HEAD
 
 # local：相对基线的提交，加上工作区与暂存区
-git diff --name-only "$(git merge-base HEAD <base>)"..HEAD
+git diff --name-only "$(git merge-base HEAD <change-base>)"..HEAD
 git status --porcelain=v1 --untracked-files=all
 ```
 
-解析 `git status` 中的路径，重命名取目标路径。`full` 使用所有受 Git 跟踪的文件。从计算结果中剔除锁文件、生成文件、快照和纯资源文件；记录这些排除项与最终集合。显式 `scope` 替换计算所得集合，但不改变依赖基线的锚点校验。
+解析 `git status` 中的路径，重命名取目标路径。`full` 使用所有受 Git 跟踪的文件。从计算结果中剔除锁文件、生成文件、快照和纯资源文件；记录这些排除项与最终集合。显式 `scope` 替换计算所得集合，但不改变针对 `<default-branch>` 的锚点校验。
 
 存在 `<dir>/AGENTS.md` 和 `<dir>/README.md` 时读取；它们是约定而非记录。将其约定应用到其他所有 `*.md`。读取每条记录至第一个 `## ` 标题并解析头部。缺少 `Status`、`Date`、`Scope`、`Implemented-by`、`Review` 中任一项的记录单列为 `Legacy`，补齐必需字段前不执行后续检查。现行记录的 `Superseded-by` 可选，只在 E 类检查中处理。
 
@@ -64,7 +66,7 @@ A、B、B′ 和 D 只用于非 `superseded` 记录；C 和 E 按下方说明执
 |---|---|---|
 | `-` 或缺失 | 无 | 待落地 |
 | `PR #N` | `gh pr view N --json state,files` | `MERGED`：继续下方检查；`OPEN`：待落地；`CLOSED`：C；其他：未核验 |
-| `commit:SHA` | `git merge-base --is-ancestor SHA <base>` | 退出码 0：继续下方检查；1：C；其他：未核验 |
+| `commit:SHA` | `git merge-base --is-ancestor SHA <default-branch>` | 退出码 0：继续下方检查；1：C；其他：未核验 |
 | 任意值 | 命令不可用、认证失败或对象无法读取 | 未核验 |
 
 对已合并 PR 或祖先提交，用 `gh pr view N --json files --jq '.files[].path'` 或 `git show --pretty=format: --name-only SHA` 列出路径。应用[历史实现路径](../decision-write/references/scope.zh.md#历史实现路径)：“已核验”要求直接或经有证据的映射命中范围，且至少一个路径在实现当时的决策目录之外。附上重命名证据。证据不可用或关系无法判定时归为未核验；已完成检查却不满足任一要求时报告 C。
@@ -75,7 +77,7 @@ A、B、B′ 和 D 只用于非 `superseded` 记录；C 和 E 按下方说明执
 
 ```bash
 date +%F
-git log --since=<Date> --format=%H <base> --
+git log --since=<Date> --format=%H <default-branch> --
 ```
 
 列出每个提交的路径，先用共享匹配器筛选，再计数；记录的 `Scope` 是匹配器输入，不是 Git pathspec。附上匹配提交的数量和最新主题（如有）。超过约定期限本身就是发现，即使没有匹配改动；建议人工复核，并按约定更新日期。

@@ -11,7 +11,7 @@
     "decision-audit": {
       "source": "./skills/authored",
       "sourceType": "local",
-      "computedHash": "ec7dd5b4b611980984feed8343744f7d1931490cab5de44d8f3e87a15619055f"
+      "computedHash": "1ee43ad5b3a7b801c3a5856f0cacbafb2a7c3e5160d56da75ec4c6d6ca76e1dd"
     },
     "decision-write": {
       "source": "./skills/authored",
@@ -21,7 +21,7 @@
     "docs-drift": {
       "source": "./skills/authored",
       "sourceType": "local",
-      "computedHash": "d81e9320dd255db4ba06f6a94c0cb71af4e416d28c70d7d6bb6f45c99780e7e5"
+      "computedHash": "7d08e045fb497b047beab7744f91b65bd3e66f2ed4dd1aa54c6e46a0d424775d"
     },
     "setup-project-docs": {
       "source": "./skills/authored",

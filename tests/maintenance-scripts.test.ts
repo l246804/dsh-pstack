@@ -153,4 +153,75 @@ describe("maintenance scripts", () => {
       "skill-scoped|old|new|https://github.com/owner/scoped/commits/main/selected/skill-scoped",
     ]);
   });
+
+  it.each([
+    {
+      name: "moved within the repository",
+      source: "owner/example",
+      directory: "relocated/skill-moved",
+      atPin: "",
+      expected:
+        "skill-moved|old|new|https://github.com/owner/example/commits/main/relocated/skill-moved",
+    },
+    {
+      name: "moved within the selected subtree",
+      source: "owner/example/selected",
+      directory: "selected/relocated/skill-moved",
+      atPin: "",
+      expected:
+        "skill-moved|old|new|https://github.com/owner/example/commits/main/selected/relocated/skill-moved",
+    },
+    {
+      name: "moved outside the selected subtree",
+      source: "owner/example/selected",
+      directory: "elsewhere/skill-moved",
+      atPin: "",
+      expected: "skill-moved|old|not found|owner/example/selected",
+    },
+    {
+      name: "removed from upstream",
+      source: "owner/example",
+      directory: "",
+      atPin: "",
+      expected: "skill-moved|old|not found|owner/example",
+    },
+    {
+      name: "unchanged since the pin",
+      source: "owner/example",
+      directory: "nested/skill-moved",
+      atPin: "new",
+      expected: "all upstream pins are current",
+    },
+  ])("detects upstream skill movement ($name)", ({ name, source, directory, atPin, expected }) => {
+    const root = fixture(`upstream-${name.replaceAll(" ", "-")}`, "upstream-watch.sh");
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    mkdirSync(join(root, "native"));
+    mkdirSync(join(root, "skills"));
+    writeFileSync(
+      join(root, "native", "upstream.lock.json"),
+      JSON.stringify({ pstackVersion: "1.0.0" }),
+    );
+    writeFileSync(
+      join(root, "skills", "package.json"),
+      JSON.stringify({ skills: [{ source, ref: "old", skills: ["skill-moved"] }] }),
+    );
+    executable(join(bin, "curl"), 'echo \'{"version":"1.0.0"}\'');
+    executable(
+      join(bin, "gh"),
+      `case "$2" in
+      */git/trees/*) echo "${directory ? `${directory}/SKILL.md` : ""}" ;;
+      */commits*sha=*) echo "${atPin}" ;;
+      */commits*) echo new ;;
+      *) echo main ;;
+    esac`,
+    );
+    const result = spawnSync("bash", [join(root, "scripts", "upstream-watch.sh")], {
+      cwd: root,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      encoding: "utf8",
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout.trim()).toBe(expected);
+  });
 });

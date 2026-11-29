@@ -78,7 +78,7 @@ Use the kind of question to determine authority:
 
 Documentation repair is appropriate when evidence establishes the current fact and the edit only corrects its description or removes genuine redundancy or unsupported elaboration.
 
-Stop resolving an item and ask the user when:
+Classify an item as needs-user-decision or unverified and exclude it from repairs when:
 
 - The implementation may be wrong and the documentation may state the requirement.
 - A repair would change functionality, public contracts, acceptance criteria, or an established constraint.
@@ -87,7 +87,7 @@ Stop resolving an item and ask the user when:
 - A fix requires changing implementation, generated output, vendored content, upstream content, or a protected source.
 - Existing uncommitted changes make the intended state unclear.
 
-Continue read-only inspection of unrelated items, but exclude unresolved items from the repair plan. Complete this step when every potential finding is classified as repairable, needs-user-decision, or unverified, and every repairable action is documentation-only.
+In Report, include these items and their evidence limits in the report and continue the read-only audit. In Fix, ask only when a concrete repair needs a decision or authorization beyond the existing scope; leave items with insufficient evidence unverified and continue authorized repairs elsewhere. Complete this step when every potential finding is classified as repairable, needs-user-decision, or unverified, and every repairable action is documentation-only.
 
 ## 5. Report
 

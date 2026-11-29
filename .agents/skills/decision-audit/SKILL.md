@@ -10,9 +10,11 @@ Produce a read-only report of records needing human attention, without judging w
 
 ## 1. Resolve the inputs
 
-Accept `mode` (`pr`, `local`, or `full`; default `pr`), optional `base`, and optional `scope` paths replacing the computed change set.
+Accept `mode` (`pr`, `local`, or `full`; default `pr`), optional `base` for the change set, and optional `scope` paths replacing the computed change set.
 
-For `pr`, resolve the PR base. For `local` or `full`, try `origin/main`. When absent, try `origin/master`, `main`, `master`, the newest tag, then `HEAD~20`. Report the selected ref. An unresolved base blocks base-relative change sets and commit-anchor checks; continue the other checks and list every attempted ref under `Unverified`.
+Resolve `<default-branch>` using the default-branch procedure in [Verify the anchor](../decision-write/references/land.md#verify-the-anchor); `<base>` in that reference means `<default-branch>` here. Use it for commit-anchor checks, patch-identity recovery, and review history. If it cannot be resolved, mark those checks `Unverified` and continue the independent checks.
+
+Resolve `<change-base>` only for `pr` or `local` when `scope` is absent. Use the supplied `base`; otherwise use the PR base for `pr` or `<default-branch>` for `local`. If the local default branch is unresolved, the newest tag or `HEAD~20` may supply the change comparison only. An unresolved `<change-base>` leaves that change set unverified; it does not block anchor checks against a resolved default branch. Report both selected refs and any failed resolution attempts.
 
 Resolve `<dir>` in this order:
 
@@ -28,14 +30,14 @@ When `scope` is absent, compute the change set:
 
 ```bash
 # pr
-git diff --name-only "$(git merge-base HEAD <base>)"..HEAD
+git diff --name-only "$(git merge-base HEAD <change-base>)"..HEAD
 
 # local: base-relative commits plus the working tree and index
-git diff --name-only "$(git merge-base HEAD <base>)"..HEAD
+git diff --name-only "$(git merge-base HEAD <change-base>)"..HEAD
 git status --porcelain=v1 --untracked-files=all
 ```
 
-Decode `git status` paths, including the destination of a rename. For `full`, use all tracked files. Exclude lock files, generated files, snapshots, and pure assets from the computed set; record these exclusions and the final set. An explicit `scope` replaces the computed set but does not change base-dependent anchor checks.
+Decode `git status` paths, including the destination of a rename. For `full`, use all tracked files. Exclude lock files, generated files, snapshots, and pure assets from the computed set; record these exclusions and the final set. An explicit `scope` replaces the computed set but does not change anchor checks against `<default-branch>`.
 
 Read `<dir>/AGENTS.md` and `<dir>/README.md` when present; these are conventions, not records. Apply their conventions to every other `*.md`. Parse each header through its first `## ` heading. List records missing any of `Status`, `Date`, `Scope`, `Implemented-by`, or `Review` separately as `Legacy`; they receive no further checks until the required fields are restored. `Superseded-by` is optional for current records; check it only under E.
 
@@ -64,7 +66,7 @@ For `proposed`, a pending anchor is normal; report the record as pending. When a
 |---|---|---|
 | `-` or missing | None | Pending |
 | `PR #N` | `gh pr view N --json state,files` | `MERGED`: continue below; `OPEN`: pending; `CLOSED`: C; otherwise: unverified |
-| `commit:SHA` | `git merge-base --is-ancestor SHA <base>` | Exit 0: continue below; exit 1: C; otherwise: unverified |
+| `commit:SHA` | `git merge-base --is-ancestor SHA <default-branch>` | Exit 0: continue below; exit 1: C; otherwise: unverified |
 | Any value | Command unavailable, authentication fails, or object cannot be read | Unverified |
 
 For a landed PR or ancestral commit, list its paths with `gh pr view N --json files --jq '.files[].path'` or `git show --pretty=format: --name-only SHA`. Apply [historical implementation paths](../decision-write/references/scope.md#historical-implementation-paths): `Verified` requires a direct or evidenced mapped scope match and a path outside the decision directory at the implementation revision. Include any rename evidence. Unavailable or unresolved evidence is unverified; a completed check that fails either requirement is C.
@@ -75,7 +77,7 @@ Before reporting a commit as lost, read [Recover a rewritten commit](references/
 
 ```bash
 date +%F
-git log --since=<Date> --format=%H <base> --
+git log --since=<Date> --format=%H <default-branch> --
 ```
 
 List each commit's paths and filter them with the shared matcher before counting it; the record's `Scope` value is matcher input, not a Git pathspec. Include the matched-commit count and latest subject when present. A missed deadline is a finding even when there are no matching changes; suggest human review and update the date according to the convention.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Generate the native pstack tree: native/upstream (the pinned released tree)
 // + native/dsh.md (the DSH standard-mode answers) -> native/pstack.
-// Run scripts/fetch-upstream.ts first when the pin moves.
+// Run `vp run native:fetch` first when the pin moves.
 
 import {
   chmodSync,
@@ -47,13 +47,13 @@ function file(path: string): TreeFile {
 }
 
 if (!existsSync(join(SOURCE, "plugin.json"))) {
-  throw new Error("native/upstream is missing; run scripts/fetch-upstream.ts first");
+  throw new Error("native/upstream is missing; run `vp run native:fetch` first");
 }
 const pinned = JSON.parse(readFileSync(join(SOURCE, "plugin.json"), "utf8")).version;
 const lock = JSON.parse(readFileSync(LOCK, "utf8"));
 if (lock.pstackVersion !== pinned) {
   throw new Error(
-    `native/upstream carries ${pinned} but native/upstream.lock.json pins ${lock.pstackVersion}; rerun scripts/fetch-upstream.ts`,
+    `native/upstream carries ${pinned} but native/upstream.lock.json pins ${lock.pstackVersion}; run \`vp run native:fetch\``,
   );
 }
 
