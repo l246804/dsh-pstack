@@ -45,6 +45,7 @@
 
 - 固定文件名为仓库根目录的 `RELEASE.md`。
 - `vp run release` 先校验它存在且已提交、无未提交改动，缺失或不满足就报错退出，不进入 bumpp。
+- bumpp 升版后、创建发布提交前，由 `scripts/release-metadata.ts` 的发布钩子同步兼容表与 README 徽标；agent 准备发布说明时遵循[发布元数据边界](./architecture.md#发布元数据)，不提前补写兼容记录。
 - bumpp 创建本次版本的 release commit 与 tag 后，`release.sh` 才删除 `RELEASE.md` 并提交；只有 bumpp 已推送该提交时才推送清理提交，本地演练保持本地。未创建本次 tag 时保留说明；tag 保留原文供 GitHub Release 读取。
 - tag 工作流在发布 npm 包前检查说明存在且非空。
 - 发布前如果工作区又有新提交，重新生成并复核 `RELEASE.md`。
