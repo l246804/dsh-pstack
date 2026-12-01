@@ -1,20 +1,11 @@
 /** One role card and its route rows in the role settings page. */
 
 import type { ReactElement } from "react";
-import { Tag } from "@deepseek-ai/dsh-client-ui-primitives/client";
+import { Tag, type TagTone } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import type { CatalogueResult } from "../../models.ts";
 import type { RoleView, RouteView } from "../../roles/role-wire.ts";
-import {
-  IconAlert,
-  IconCheck,
-  IconEraser,
-  IconPlus,
-  IconRoute,
-  IconSave,
-  IconTrash,
-  IconUndo,
-} from "./icons.tsx";
+import { IconEraser, IconPlus, IconRoute, IconSave, IconTrash, IconUndo } from "./icons.tsx";
 import { roleDescription, roleLabel } from "../roles/role-copy.ts";
 import { isClearDraft, isDirty, type RoleDraft } from "../roles/role-draft.ts";
 import {
@@ -25,7 +16,7 @@ import {
   routeIsIncomplete,
   routeIsInvalid,
 } from "../roles/role-selectors.ts";
-import { Button, IconButton, Spinner, Status, type StatusTone } from "./ui.tsx";
+import { Notice, SelectField, Button, IconButton, Spinner } from "./ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
 
 export function RoleCard(props: {
@@ -61,53 +52,51 @@ export function RoleCard(props: {
   const routeProblem = incomplete || invalid;
   const clearing = isClearDraft(draft, role);
   const canClearRole = !clearing && (role.configured || dirty);
-  const status =
+  const status: { tone: TagTone; label: string } =
     role.issues.length > 0
-      ? { tone: "error" as StatusTone, label: t("roleInvalid") }
+      ? { tone: "danger", label: t("roleInvalid") }
       : routeProblem
-        ? { tone: "error" as StatusTone, label: t("routeInvalid") }
+        ? { tone: "danger", label: t("routeInvalid") }
         : role.configured
-          ? { tone: "success" as StatusTone, label: t("roleConfigured") }
-          : { tone: "neutral" as StatusTone, label: t("roleMissing") };
+          ? { tone: "success", label: t("roleConfigured") }
+          : { tone: "neutral", label: t("roleMissing") };
   return (
-    <section className="pstack-role-card" data-dirty={dirty ? "true" : undefined}>
-      <header className="pstack-role-head">
-        <span className="pstack-role-glyph">
-          <IconRoute size={16} />
+    <section className="pstack-card pstack-section" data-dirty={dirty ? "true" : undefined}>
+      <header className="pstack-row">
+        <span className="pstack-icon">
+          <IconRoute size={20} />
         </span>
-        <div className="pstack-role-title">
-          <div className="pstack-role-name-row">
-            <h4 className="pstack-role-name">{name}</h4>
-            <code className="pstack-code-chip">{role.key}</code>
-            <span title={role.shape === "single" ? t("singleRouteHint") : undefined}>
-              <Tag tone="neutral">
+        <div className="pstack-copy">
+          <div className="pstack-row">
+            <h4 className="pstack-heading">{name}</h4>
+            <Tag tone="neutral">
+              <code>{role.key}</code>
+            </Tag>
+            <Tag tone="neutral">
+              <span title={role.shape === "single" ? t("singleRouteHint") : undefined}>
                 {role.shape === "single" ? t("singleRoute") : t("listRoute")}
-              </Tag>
-            </span>
+              </span>
+            </Tag>
           </div>
-          {description === "" ? null : <p className="pstack-role-desc">{description}</p>}
+          {description === "" ? null : <p className="pstack-description">{description}</p>}
         </div>
-        <div className="pstack-role-status">
-          <Status tone={status.tone} label={status.label} compact />
-        </div>
+        <Tag tone={status.tone}>{status.label}</Tag>
       </header>
       {role.issues.length === 0 ? null : (
-        <div className="pstack-notice" data-tone="error" style={{ margin: 0 }}>
-          <IconAlert size={14} />
-          <ul className="pstack-notice-list">
+        <Notice tone="error">
+          <ul className="pstack-issues">
             {role.issues.map((issue, index) => (
               <li key={index}>{issue}</li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
       {routeProblem ? (
-        <div className="pstack-notice" data-tone="error" style={{ margin: 0 }}>
-          <IconAlert size={14} />
-          <span>{incomplete ? t("routeIncompleteHint") : t("routeInvalidHint")}</span>
-        </div>
+        <Notice tone="error">
+          {incomplete ? t("routeIncompleteHint") : t("routeInvalidHint")}
+        </Notice>
       ) : null}
-      <div className="pstack-route-list">
+      <div className="pstack-stack">
         {draft.routes.map((route, index) => (
           <RouteRow
             key={`${role.key}-${index}`}
@@ -127,38 +116,39 @@ export function RoleCard(props: {
             translations={translations}
           />
         ))}
-        {clearing ? <p className="pstack-role-desc">{t("clearHint")}</p> : null}
+        {clearing ? <p className="pstack-description">{t("clearHint")}</p> : null}
       </div>
-      <footer className="pstack-role-foot">
-        <div className="pstack-role-foot-actions">
-          {role.shape === "list" ? (
-            <Button
-              variant="outline"
-              size="sm"
-              icon={<IconPlus size={13} />}
-              disabled={controlsDisabled}
-              onClick={() =>
-                onRoutesChange([...draft.routes, { kind: "inherit", alias: "inherit-parent" }])
-              }
-            >
-              {t("addRoute")}
-            </Button>
-          ) : null}
-        </div>
-        <div className="pstack-role-save">
+      <footer className="pstack-row">
+        {role.shape === "list" ? (
+          <Button
+            variant="outline"
+            size="sm"
+            icon={<IconPlus size={13} />}
+            disabled={controlsDisabled}
+            onClick={() =>
+              onRoutesChange([...draft.routes, { kind: "inherit", alias: "inherit-parent" }])
+            }
+          >
+            {t("addRoute")}
+          </Button>
+        ) : null}
+        <div className="pstack-actions">
           {draft.message === undefined ? (
             dirty ? (
-              <Status tone="warn" label={t("unsavedChanges")} />
+              <Tag tone="warning">{t("unsavedChanges")}</Tag>
             ) : null
           ) : (
-            <span className="pstack-inline-message" data-tone={draft.message.tone}>
-              {draft.message.tone === "success" ? <IconCheck size={12} /> : <IconAlert size={12} />}
+            <Tag
+              tone={draft.message.tone === "error" ? "danger" : "success"}
+              className="pstack-wrap"
+            >
               {draft.message.text}
-            </span>
+            </Tag>
           )}
           <Button
             variant="outline"
             size="sm"
+            className="pstack-danger"
             icon={<IconEraser size={13} />}
             disabled={controlsDisabled || !canClearRole}
             onClick={onClear}
@@ -211,140 +201,112 @@ function RouteRow(props: {
     route.kind === "route" && route.effort !== undefined && !efforts.includes(route.effort)
       ? [route.effort, ...efforts]
       : efforts;
-  const layout =
-    route.kind === "route"
-      ? canRemove
-        ? "route-actions"
-        : "route"
-      : canRemove
-        ? "inherit-actions"
-        : "inherit";
   return (
-    <div className="pstack-route-row" data-layout={layout}>
-      <label className="pstack-field">
-        <span className="pstack-field-label">{t("provider")}</span>
-        <select
-          className="pstack-select"
-          aria-label={`${roleName} ${t("provider")}`}
-          value={providerValue}
-          disabled={disabled}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value === "__inherit__:inherit-parent" || value === "__inherit__:auto") {
-              onChange({
-                kind: "inherit",
-                alias: value.endsWith("auto") ? "auto" : "inherit-parent",
-              });
-              return;
-            }
-            const model = modelChoices(catalogue, value).find((entry) => entry.error === undefined);
+    <div className="pstack-route-row" data-kind={route.kind} data-removable={canRemove}>
+      <SelectField
+        label={t("provider")}
+        aria-label={`${roleName} ${t("provider")}`}
+        value={providerValue}
+        disabled={disabled}
+        onChange={(value) => {
+          if (value === "__inherit__:inherit-parent" || value === "__inherit__:auto") {
             onChange({
-              kind: "route",
-              provider: value,
-              model: model?.id ?? "",
-              ...(model?.defaultEffort === undefined ? {} : { effort: model.defaultEffort }),
+              kind: "inherit",
+              alias: value.endsWith("auto") ? "auto" : "inherit-parent",
             });
-          }}
-        >
-          <option value="__inherit__:inherit-parent">{t("inheritParent")}</option>
-          <option value="__inherit__:auto">{t("auto")}</option>
-          {route.kind === "route" &&
+            return;
+          }
+          const model = modelChoices(catalogue, value).find((entry) => entry.error === undefined);
+          onChange({
+            kind: "route",
+            provider: value,
+            model: model?.id ?? "",
+            ...(model?.defaultEffort === undefined ? {} : { effort: model.defaultEffort }),
+          });
+        }}
+        items={[
+          { id: "__inherit__:inherit-parent", label: t("inheritParent") },
+          { id: "__inherit__:auto", label: t("auto") },
+          ...(route.kind === "route" &&
           route.provider !== "" &&
-          providers.every((provider) => provider.provider !== route.provider) ? (
-            <option value={route.provider}>{route.provider}</option>
-          ) : null}
-          {providers.map((provider) => {
+          providers.every((provider) => provider.provider !== route.provider)
+            ? [{ id: route.provider, label: route.provider }]
+            : []),
+          ...providers.map((provider) => {
             const issue = providerIssue(provider);
-            return (
-              <option
-                key={provider.provider}
-                value={provider.provider}
-                disabled={issue !== undefined}
-                title={provider.error}
-              >
-                {providerLabel(providers, provider.provider)}
-                {issue === undefined
-                  ? null
-                  : ` (${t(issue === "unavailable" ? "providerUnavailable" : "noModels")})`}
-              </option>
-            );
-          })}
-        </select>
-      </label>
+            return {
+              id: provider.provider,
+              disabled: issue !== undefined,
+              label: (
+                <span title={provider.error}>
+                  {providerLabel(providers, provider.provider)}
+                  {issue === undefined
+                    ? null
+                    : ` (${t(issue === "unavailable" ? "providerUnavailable" : "noModels")})`}
+                </span>
+              ),
+            };
+          }),
+        ]}
+      />
       {route.kind === "route" ? (
         <>
-          <label className="pstack-field">
-            <span className="pstack-field-label">{t("model")}</span>
-            <select
-              className="pstack-select"
-              aria-label={`${roleName} ${t("model")}`}
-              value={route.model}
-              disabled={disabled}
-              onChange={(event) => {
-                const model = models.find((entry) => entry.id === event.target.value);
-                onChange({
-                  kind: "route",
-                  provider: route.provider,
-                  model: event.target.value,
-                  ...(model?.defaultEffort === undefined ? {} : { effort: model.defaultEffort }),
-                });
-              }}
-            >
-              {models.length === 0 ? (
-                <option value="" disabled>
-                  {t("noModels")}
-                </option>
-              ) : null}
-              {route.kind === "route" &&
-              route.model !== "" &&
-              models.every((model) => model.id !== route.model) ? (
-                <option value={route.model}>{route.model}</option>
-              ) : null}
-              {models.map((model) => (
-                <option key={model.id} value={model.id} disabled={model.error !== undefined}>
-                  {model.id}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="pstack-field">
-            <span className="pstack-field-label">{t("effort")}</span>
-            <select
-              className="pstack-select"
-              aria-label={`${roleName} ${t("effort")}`}
-              value={route.effort ?? ""}
-              disabled={disabled}
-              onChange={(event) => {
-                const effort = event.target.value;
-                onChange({
-                  kind: "route",
-                  provider: route.provider,
-                  model: route.model,
-                  ...(effort === "" ? {} : { effort }),
-                });
-              }}
-            >
-              <option value="">{t("effortUnset")}</option>
-              {effortOptions.map((effort) => (
-                <option key={effort} value={effort}>
-                  {effort}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("model")}
+            aria-label={`${roleName} ${t("model")}`}
+            value={route.model}
+            disabled={disabled}
+            onChange={(value) => {
+              const model = models.find((entry) => entry.id === value);
+              onChange({
+                kind: "route",
+                provider: route.provider,
+                model: value,
+                ...(model?.defaultEffort === undefined ? {} : { effort: model.defaultEffort }),
+              });
+            }}
+            items={[
+              ...(models.length === 0 ? [{ id: "", label: t("noModels"), disabled: true }] : []),
+              ...(route.model !== "" && models.every((model) => model.id !== route.model)
+                ? [{ id: route.model, label: route.model }]
+                : []),
+              ...models.map((model) => ({
+                id: model.id,
+                label: model.id,
+                disabled: model.error !== undefined,
+              })),
+            ]}
+          />
+          <SelectField
+            label={t("effort")}
+            aria-label={`${roleName} ${t("effort")}`}
+            value={route.effort ?? ""}
+            disabled={disabled}
+            onChange={(effort) => {
+              onChange({
+                kind: "route",
+                provider: route.provider,
+                model: route.model,
+                ...(effort === "" ? {} : { effort }),
+              });
+            }}
+            items={[
+              { id: "", label: t("effortUnset") },
+              ...effortOptions.map((effort) => ({ id: effort, label: effort })),
+            ]}
+          />
         </>
       ) : null}
       {canRemove ? (
-        <div className="pstack-route-actions">
-          <IconButton
-            danger
-            label={`${t("removeRoute")} ${roleName}`}
-            disabled={disabled}
-            onClick={onRemove}
-          >
-            <IconTrash size={14} />
-          </IconButton>
-        </div>
+        <IconButton
+          size="md"
+          className="pstack-danger"
+          label={`${t("removeRoute")} ${roleName}`}
+          disabled={disabled}
+          onClick={onRemove}
+        >
+          <IconTrash size={14} />
+        </IconButton>
       ) : null}
     </div>
   );

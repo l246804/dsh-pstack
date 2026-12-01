@@ -3,7 +3,6 @@
 const en = {
   effortBaselineHint:
     "Reasoning effort is a baseline. It may move up or down at dispatch to fit the task.",
-  file: "File",
   statusMissing: "missing",
   statusLoaded: "loaded",
   statusUnreadable: "unreadable",
@@ -29,7 +28,7 @@ const en = {
   provider: "Provider",
   model: "Model",
   effort: "Reasoning effort",
-  effortUnset: "Not set",
+  effortUnset: "default",
   noModels: "No models",
   providerUnavailable: "Unavailable",
   addRoute: "Add route",
@@ -98,7 +97,6 @@ const en = {
 
 const zh = {
   effortBaselineHint: "推理强度为基准档位，实际派发时会根据任务需要上下浮动调整。",
-  file: "文件",
   statusMissing: "缺失",
   statusLoaded: "已加载",
   statusUnreadable: "不可读",
@@ -124,7 +122,7 @@ const zh = {
   provider: "提供方",
   model: "模型",
   effort: "推理强度",
-  effortUnset: "未指定",
+  effortUnset: "default",
   noModels: "没有模型",
   providerUnavailable: "不可用",
   addRoute: "添加路由",

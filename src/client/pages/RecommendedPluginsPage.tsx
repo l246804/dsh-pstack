@@ -2,10 +2,9 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 import type { BundleInfo, ChangeResult } from "@deepseek-ai/dsh-api-remotes/client";
+import { Tag, type TagTone } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import {
-  IconAlert,
-  IconCheck,
   IconCheckCircle,
   IconGitBranch,
   IconMonitor,
@@ -17,7 +16,7 @@ import {
 } from "../components/icons.tsx";
 import { messageOf } from "../lib/message.ts";
 import { showToast, type ToastMessage } from "../lib/toast.ts";
-import { Button, IconButton, Spinner, Status, Switch, type StatusTone } from "../components/ui.tsx";
+import { Notice, Button, IconButton, Spinner, Switch } from "../components/ui.tsx";
 import type { PstackTranslations, PluginsKey } from "../locales/index.ts";
 
 export interface PluginManagerApi {
@@ -193,27 +192,24 @@ export function RecommendedPluginsView(props: {
   };
 
   return (
-    <section>
+    <section className="pstack-section">
       <header className="pstack-section-head">
-        <div>
-          <p className="pstack-section-desc" title={t("pluginsSubtitle")}>
-            {t("pluginsSubtitle")}
-          </p>
-        </div>
-        <div className="pstack-section-actions">
-          <Status
+        <p className="pstack-description pstack-copy">{t("pluginsSubtitle")}</p>
+        <div className="pstack-actions">
+          <Tag
             tone={
               recommendedEnabled === recommended.plugins.length
                 ? "success"
                 : recommendedEnabled === 0
                   ? "neutral"
-                  : "brand"
+                  : "info"
             }
-            label={t("pluginsSummary", {
+          >
+            {t("pluginsSummary", {
               enabled: recommendedEnabled,
               total: recommended.plugins.length,
             })}
-          />
+          </Tag>
           <Button
             variant="outline"
             size="sm"
@@ -238,70 +234,61 @@ export function RecommendedPluginsView(props: {
           </IconButton>
         </div>
       </header>
-      {error === undefined ? null : (
-        <div className="pstack-notice" data-tone="error">
-          <IconAlert size={14} />
-          <span>{error}</span>
-        </div>
-      )}
-      <div className="pstack-plugin-groups">
-        {PLUGIN_GROUPS.map((group) => (
-          <section className="pstack-plugin-group" key={group.id}>
-            <header className="pstack-plugin-group-head">
-              <div>
-                <h4 className="pstack-plugin-group-title">{t(group.titleKey)}</h4>
-              </div>
-            </header>
-            <ul className="pstack-plugin-list">
-              {group.plugins.map((plugin) => {
-                const bundle = byName.get(plugin.name);
-                const status = bundleStatus(bundle, t);
-                const canSwitch = switchable(bundle);
-                const title = t(plugin.titleKey);
-                const action = bundle?.enabled === true ? t("disablePlugin") : t("enablePlugin");
-                const PluginIcon = plugin.icon;
-                const message = messages[plugin.name];
-                return (
-                  <li key={plugin.name}>
-                    <article className="pstack-plugin-card">
-                      <span className="pstack-plugin-icon">
-                        <PluginIcon size={18} />
-                      </span>
-                      <div className="pstack-plugin-main">
-                        <div className="pstack-plugin-title-row">
-                          <span className="pstack-plugin-name">{title}</span>
-                          <Status
-                            tone={status.tone}
-                            label={status.label}
-                            title={bundle?.error?.diagnostic ?? bundle?.readOnlyReason}
-                            compact
-                          />
-                        </div>
-                        <p className="pstack-plugin-desc">{t(plugin.descriptionKey)}</p>
-                        <code className="pstack-plugin-id">{plugin.name}</code>
-                        {message === undefined ? null : (
-                          <span className="pstack-inline-message" data-tone={message.tone}>
-                            <NoticeIcon tone={message.tone} />
-                            {message.text}
-                          </span>
-                        )}
-                      </div>
-                      <div className="pstack-plugin-end">
-                        <Switch
-                          checked={bundle?.enabled === true}
-                          disabled={!canSwitch || busy !== undefined}
-                          label={`${action} ${title}`}
-                          onChange={() => (bundle === undefined ? undefined : void toggle(bundle))}
-                        />
-                      </div>
-                    </article>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-      </div>
+      {error === undefined ? null : <Notice tone="error">{error}</Notice>}
+      {PLUGIN_GROUPS.map((group) => (
+        <section className="pstack-stack" key={group.id}>
+          <h4>{t(group.titleKey)}</h4>
+          <ul className="pstack-list">
+            {group.plugins.map((plugin) => {
+              const bundle = byName.get(plugin.name);
+              const status = bundleStatus(bundle, t);
+              const canSwitch = switchable(bundle);
+              const title = t(plugin.titleKey);
+              const action = bundle?.enabled === true ? t("disablePlugin") : t("enablePlugin");
+              const PluginIcon = plugin.icon;
+              const message = messages[plugin.name];
+              return (
+                <li className="pstack-card pstack-plugin-card" key={plugin.name}>
+                  <span className="pstack-icon pstack-plugin-icon">
+                    <PluginIcon size={18} />
+                  </span>
+                  <div className="pstack-copy">
+                    <div
+                      className="pstack-row"
+                      title={bundle?.error?.diagnostic ?? bundle?.readOnlyReason}
+                    >
+                      <span className="pstack-heading">{title}</span>
+                      <Tag tone={status.tone}>{status.label}</Tag>
+                    </div>
+                    <code className="pstack-caption">{plugin.name}</code>
+                    <p className="pstack-description">{t(plugin.descriptionKey)}</p>
+                    {message === undefined ? null : (
+                      <Tag
+                        className="pstack-wrap"
+                        tone={
+                          message.tone === "error"
+                            ? "danger"
+                            : message.tone === "warn"
+                              ? "warning"
+                              : message.tone
+                        }
+                      >
+                        {message.text}
+                      </Tag>
+                    )}
+                  </div>
+                  <Switch
+                    checked={bundle?.enabled === true}
+                    disabled={!canSwitch || busy !== undefined}
+                    label={`${action} ${title}`}
+                    onChange={() => (bundle === undefined ? undefined : void toggle(bundle))}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </section>
   );
 }
@@ -309,11 +296,11 @@ export function RecommendedPluginsView(props: {
 function bundleStatus(
   bundle: BundleInfo | undefined,
   t: PstackTranslations["plugins"],
-): { label: string; tone: StatusTone } {
+): { label: string; tone: TagTone } {
   if (bundle === undefined || bundle.availability === "missing") {
-    return { label: t("pluginMissing"), tone: "warn" };
+    return { label: t("pluginMissing"), tone: "warning" };
   }
-  if (bundle.error !== undefined) return { label: t("pluginUnavailable"), tone: "error" };
+  if (bundle.error !== undefined) return { label: t("pluginUnavailable"), tone: "danger" };
   if (bundle.readOnlyReason !== undefined) {
     return { label: t("pluginReadOnly"), tone: "neutral" };
   }
@@ -362,10 +349,4 @@ function describeChangeError(
     (part): part is string => part !== undefined && part.trim() !== "",
   );
   return parts.length === 0 ? t("pluginChangeUnknownReason") : parts.join(": ");
-}
-
-function NoticeIcon({ tone }: { readonly tone: ToastMessage["tone"] }): ReactElement | null {
-  if (tone === "success") return <IconCheck size={12} />;
-  if (tone === "neutral") return null;
-  return <IconAlert size={12} />;
 }

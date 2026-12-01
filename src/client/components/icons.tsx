@@ -4,7 +4,6 @@ import type { ReactElement, SVGProps } from "react";
 import {
   IconBranchOutlineRegular,
   IconCheckCircleOutlineRegular,
-  IconCheckOutlineRegular,
   IconInfoOutlineRegular,
   IconPlusOutlineRegular,
   IconRefreshOutlineRegular,
@@ -46,7 +45,6 @@ function icon(paths: ReactElement): IconComponent {
 export {
   IconBranchOutlineRegular as IconGitBranch,
   IconCheckCircleOutlineRegular as IconCheckCircle,
-  IconCheckOutlineRegular as IconCheck,
   IconInfoOutlineRegular as IconInfo,
   IconPlusOutlineRegular as IconPlus,
   IconRefreshOutlineRegular as IconRefresh,

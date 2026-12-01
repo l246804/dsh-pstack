@@ -1,72 +1,30 @@
 /** Shared controls for the pstack client surfaces. */
 
-import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import {
   Button as PrimitiveButton,
+  IconChevronDownOutlineRegular,
+  Menu,
   StateDot,
   Switch as PrimitiveSwitch,
-  Tag,
+  type MenuItem,
 } from "@deepseek-ai/dsh-client-ui-primitives/client";
+import { IconAlert, IconInfo } from "./icons.tsx";
 
 export { PrimitiveButton as Button, PrimitiveSwitch as Switch };
 export { SegmentedTabs } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
-export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface IconButtonProps extends ComponentProps<typeof PrimitiveButton> {
   readonly label: string;
-  readonly danger?: boolean;
   readonly children: ReactNode;
 }
 
 export function IconButton(props: IconButtonProps): ReactElement {
-  const { label, danger = false, children, className, ...rest } = props;
+  const { label, children, ...rest } = props;
   return (
-    <PrimitiveButton
-      variant="ghost"
-      size="sm"
-      {...rest}
-      aria-label={label}
-      title={label}
-      className={cx("pstack-icon-btn", danger ? "pstack-icon-btn-danger" : undefined, className)}
-    >
+    <PrimitiveButton variant="outline" size="sm" {...rest} aria-label={label} title={label}>
       {children}
     </PrimitiveButton>
-  );
-}
-
-export type StatusTone = "neutral" | "success" | "warn" | "error" | "brand";
-
-const STATUS_TONE: Record<StatusTone, "neutral" | "success" | "warning" | "danger" | "info"> = {
-  neutral: "neutral",
-  success: "success",
-  warn: "warning",
-  error: "danger",
-  brand: "info",
-};
-
-const DOT_STATE: Record<StatusTone, "idle" | "done" | "warning" | "error" | "ongoing"> = {
-  neutral: "idle",
-  success: "done",
-  warn: "warning",
-  error: "error",
-  brand: "ongoing",
-};
-
-export function Status(props: {
-  tone: StatusTone;
-  label: string;
-  title?: string;
-  compact?: boolean;
-}): ReactElement {
-  return (
-    <span title={props.title}>
-      <Tag
-        tone={STATUS_TONE[props.tone]}
-        className={props.compact ? "pstack-status pstack-status-compact" : "pstack-status"}
-      >
-        <StateDot state={DOT_STATE[props.tone]} size={props.compact ? 8 : undefined} />
-        <span>{props.label}</span>
-      </Tag>
-    </span>
   );
 }
 
@@ -74,8 +32,107 @@ export function Spinner({ size = 14 }: { readonly size?: number }): ReactElement
   return <StateDot state="ongoing" size={size} />;
 }
 
-export function cx(...values: readonly (string | undefined | false)[]): string {
-  return values
-    .filter((value): value is string => typeof value === "string" && value !== "")
-    .join(" ");
+export function Loading({ children }: { children?: ReactNode }): ReactElement {
+  return (
+    <div className="pstack-row pstack-loading">
+      <Spinner />
+      {children}
+    </div>
+  );
+}
+
+export function Notice({ tone, children }: { tone?: "error"; children: ReactNode }): ReactElement {
+  return (
+    <div className="pstack-notice" data-tone={tone} role={tone === "error" ? "alert" : "note"}>
+      {tone === "error" ? <IconAlert size={14} /> : <IconInfo size={14} />}
+      <div className="pstack-copy">{children}</div>
+    </div>
+  );
+}
+
+/** Compose the official menu and trigger without restyling either control. */
+export function SelectField({
+  label,
+  "aria-label": ariaLabel,
+  value,
+  items,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  "aria-label"?: string;
+  value: string;
+  items: readonly MenuItem[];
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}): ReactElement {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const selected = items.find((item) => item.id === value);
+  return (
+    <div className="pstack-field">
+      <label id={`${id}-label`} htmlFor={id} className="pstack-caption">
+        {label}
+      </label>
+      <Menu
+        open={open}
+        portal
+        minWidthFromAnchor
+        autoFocus
+        selectedId={value}
+        items={items}
+        onClose={() => setOpen(false)}
+        onSelect={(next) => {
+          setOpen(false);
+          onChange(next);
+        }}
+        anchor={
+          <PrimitiveButton
+            id={id}
+            variant="outline"
+            className="pstack-select"
+            disabled={disabled}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabel === undefined ? `${id}-label ${id}-value` : undefined}
+            aria-describedby={ariaLabel === undefined ? undefined : `${id}-value`}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            <span id={`${id}-value`} className="pstack-copy pstack-file-path">
+              {selected?.label ?? value}
+            </span>
+            <IconChevronDownOutlineRegular size={16} />
+          </PrimitiveButton>
+        }
+      />
+    </div>
+  );
+}
+
+export function SettingRow({
+  title,
+  description,
+  error,
+  children,
+}: {
+  title: string;
+  description: string;
+  error?: string;
+  children: ReactNode;
+}): ReactElement {
+  return (
+    <div className="pstack-setting-item">
+      <div className="pstack-copy">
+        <div>{title}</div>
+        <p className="pstack-description">{description}</p>
+        {error === undefined ? null : (
+          <p className="pstack-description" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      {children}
+    </div>
+  );
 }
