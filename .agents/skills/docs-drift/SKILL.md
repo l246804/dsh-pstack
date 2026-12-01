@@ -12,7 +12,7 @@ Audit living project documents against current evidence, then stop after a read-
 - **Report:** `/docs-drift` or `/docs-drift report`. Do steps 1–5 without writing files.
 - **Fix:** `/docs-drift fix`. Do the same inspection, then steps 6–7. Fix authorizes evidence-backed documentation repairs within the requested scope.
 
-Accept optional paths or globs to add to or narrow the candidate set, plus optional exclusions. Ask when the requested mode or scope is ambiguous.
+Accept optional paths or globs to add to or narrow the candidate set, plus optional exclusions. For natural-language requests or calls from another workflow, use the mode and scope established by the request and existing authorization; a bare invocation remains Report. Ask only about ambiguity that materially changes the work and cannot be resolved from context.
 
 ## 1. Discover the maintained documents
 
@@ -63,7 +63,7 @@ Each check names the finding kind it reports. Apply every check to every maintai
 
 **Actionability.** Walk each instruction through its intended trigger, prerequisites, and consequences. Check that pointers select the right branch and steps have observable completion conditions. Find ineffective instructions, overgeneralized rules, or extra procedural layers that obstruct the stated task. Support an overgeneralization finding with a reachable case the rule misclassifies or a confirmed requirement it obstructs. Report the concrete failure or ambiguity as `Actionability`.
 
-**Unsupported elaboration.** Find unsupported facts, assumptions, or invented elaboration accumulated during iteration. Examples include fabricated module responsibilities, command behavior, configuration defaults, design rationale, compatibility, performance conclusions, test coverage, and acceptance status. Shrink disproven or unsupported elaboration to the smallest evidence-backed statement. Insufficient evidence alone makes a claim unverified, not a deletion candidate. Preserve the context of historical statements and explicit future plans. Report it as `Unsupported elaboration`.
+**Unsupported elaboration.** Find unsupported facts, assumptions, or invented elaboration accumulated during iteration. Examples include fabricated module responsibilities, command behavior, configuration defaults, design rationale, compatibility, performance conclusions, test coverage, and acceptance status. When evidence disproves a claim or establishes that a detail was invented, propose the smallest supported correction. Insufficient evidence alone makes a claim unverified, not a deletion candidate. Preserve the context of historical statements and explicit future plans. Report it as `Unsupported elaboration`.
 
 Report style, formatting, or completeness preferences only when they substantiate one of these findings. Complete this step when every check has been applied to every maintained document and every potential finding has a location, observed statement, supporting evidence or evidence boundary, a finding kind, and a proposed action.
 
@@ -84,7 +84,7 @@ Classify an item as needs-user-decision or unverified and exclude it from repair
 - A repair would change functionality, public contracts, acceptance criteria, or an established constraint.
 - Requirements, specifications, tests, and implementation support incompatible answers.
 - Evidence is insufficient or conflicting.
-- A fix requires changing implementation, generated output, vendored content, upstream content, or a protected source.
+- A fix requires implementation changes or direct edits to generated, vendored, upstream, or protected content.
 - Existing uncommitted changes make the intended state unclear.
 
 In Report, include these items and their evidence limits in the report and continue the read-only audit. In Fix, ask only when a concrete repair needs a decision or authorization beyond the existing scope; leave items with insufficient evidence unverified and continue authorized repairs elsewhere. Complete this step when every potential finding is classified as repairable, needs-user-decision, or unverified, and every repairable action is documentation-only.
@@ -104,7 +104,7 @@ Use one entry per finding:
   Disposition: repairable | needs-user-decision | unverified
 ```
 
-For redundancy, name the proposed authoritative location and what each other location will retain, merge, or link to. For implementation coupling, name the authoritative structure the copy should defer to. For unsupported elaboration, state whether to delete it or shrink it to an evidence-backed statement. When nothing needs attention, say so and list any remaining unverified items.
+For redundancy, name the proposed authoritative location and what each other location will retain, merge, or link to. For implementation coupling, name the source for changeable details or the lasting constraint and selection criteria the guidance should retain. For unsupported elaboration, distinguish evidence-backed correction or deletion from an unverified claim to retain. When nothing needs attention, say so and list any remaining unverified items.
 
 Report mode ends here without writing files or creating a report artifact. Complete this step when every maintained document and potential finding has a reported outcome, and every candidate has a reported classification or unresolved question.
 
@@ -114,7 +114,7 @@ For Fix, group the exact proposed edits by file and finding. Show exact replacem
 
 Proceed when the user has authorized these repairs. If write authorization is missing, request approval for the concrete edit set and wait; the user may approve any subset. Preserve unrelated content and existing user changes.
 
-Repair the authoritative source and synchronize intentional summaries and language variants where the evidence supports doing so. Use the project's generation procedure for generated results. Preserve every unique requirement, constraint, caveat, and evidence pointer during consolidation. If a new semantic conflict appears, stop that item and request a new decision rather than expanding the approved edit.
+Repair the authoritative source and synchronize intentional summaries and language variants where the evidence supports doing so. Regenerate or synchronize derived copies through the project's documented procedure after repairing an authorized maintained source. Preserve every unique requirement, constraint, caveat, and evidence pointer during consolidation. If a new semantic conflict appears, stop that item and request a new decision rather than expanding the approved edit.
 
 In living documentation, replace or delete obsolete implementation descriptions. Migration and compatibility guidance should cover currently supported behavior and actions users still need. Preserve the context of historical records.
 
