@@ -9,14 +9,14 @@ native 上游基准与最小适配答案 → generate 生成 native/pstack/
   → playground 按场景运行 native，对照缺口与适配答案
   → 用户审批处理建议 → src/dsh.md + src/ 实现和 cordis.patch.yml 装配
   → build 复制并盖章 src/dsh.md → playground 按需验证 adapted
-  → 根 README 状态/兼容表
+  → 根 README 当前要求、徽标与能力状态
   → release-ready
 ```
 
 - `native` 是基准子包：钉定的已发布上游树、native 适配答案和缺口清单。
 - `playground` 运行 native/adapted 的缺口与回归场景，缺口场景对应 native 中已确认的条目；本地保存运行记录，提交逐场景结论与截图。客户端交互验证复用独立的 adapted/ui worker；浏览器由 agent 使用 agent-browser 管理，入口见 `playground/docs/ui.md`。
 - `src` 负责随包适配答案与 Host/Client 实现；`cordis.patch.yml` 负责装配。
-- 根 README 同步已有兼容表、技能与能力状态、能力限制和最终适配结果。
+- 根 README 的当前要求、徽标、技能与能力状态、能力限制和最终适配结果随实现维护；兼容表保留已发布事实。
 - 发布由用户手动执行；agent 停在 release-ready。
 
 ## Bundle assembly
@@ -46,9 +46,9 @@ native 上游基准与最小适配答案 → generate 生成 native/pstack/
 | 工作流与 preset | `src/poteto-toggle.ts`、`src/poteto/`、`src/preset.ts`、`src/readonly.ts` | 管理会话开关、提示、工具限制和 sidecar；preset 与只读策略分别通过宿主能力实现。 |
 | 旧日志维护 | `src/poteto/maintenance-service.ts`、`src/poteto/maintenance.ts` | 独立维护 Remote、修复队列及日志转换。开关服务打开 sidecar 后挂载维护服务，等待修复完成再注册投影；子服务随开关服务卸载。 |
 | Client | `src/client/index.ts`、`src/client/pages/`、`src/client/components/`、`src/client/roles/` | 入口适配 Remote，页面管理交互与草稿，组件复用宿主 primitives；通过协议访问 Host。 |
-| native 基准 | `native/scripts/`、`native/AGENTS.md` | 恢复上游钉定并生成基准树；纯转换与 Git 版本解析在 `scripts/lib/`，CLI 负责文件和命令执行。 |
+| native 基准 | `native/scripts/`、`native/AGENTS.md` | 恢复上游钉定并生成基准树；纯转换与 Git 版本解析在 `native/scripts/lib/`，CLI 负责文件和命令执行。 |
 | 技能工作区 | `skills/AGENTS.md`、`skills/package.json`、`skills/skills-lock.json` | 区分 authored 来源、vendored 锁定副本和根开发安装副本；由 skills CLI 同步，构建按原样复制。 |
-| 发布与打包 | `vite.config.ts`、`scripts/release*.ts`、`scripts/release.sh`、`docs/release-notes.md` | 构建 Host/Client 和资源，维护工具清单及已发布兼容事实；发布说明按[指南](./release-notes.md)写入根目录 `RELEASE.md`。 |
+| 发布与打包 | `vite.config.ts`、`scripts/release-metadata.ts`、`scripts/lib/`、`scripts/release-surface.ts`、`scripts/release.sh`、`docs/release-notes.md` | 构建 Host/Client 和资源，维护工具清单、README 徽标及已发布兼容事实；发布说明按[指南](./release-notes.md)写入根目录 `RELEASE.md`。 |
 | 验证 | 各目录 `tests/`、`playground/runner/`、`playground/results/` | 离线测试按所有者归属；真实 Cordis 与宿主验证在 playground，运行证据及逐场景结果按其指引维护。 |
 
 ## 依赖方向
@@ -122,6 +122,14 @@ native/pstack/ + src/dsh.md
 
 `skills/.agents/skills/` 与 `skills/authored/` 由构建配置分别原样复制到 `dist/skills/vendored/` 和 `dist/skills/authored/`；vendored 与 authored 技能目录由 `cordis.patch.yml` 的 `bundledSkillDir` 值在 `dist/skills/...` 下定位。`src/lib/paths.ts` 在发布后的 `dist/pstack/` 下定位 pstack 资源。
 
+### 发布元数据
+
+`scripts/release-metadata.ts` 是统一入口，读取 `package.json` 与 `native/upstream.lock.json` 并编排同步和检查。`scripts/lib/compatibility.ts` 负责兼容表分组、发布行和历史归档；`scripts/lib/readme-badges.ts` 只负责徽标渲染、替换与校验，由入口传入展示值。
+
+- 日常运行 `vpx scripts/release-metadata.ts` 只同步各本地化 README 徽标：DSH 显示当前 `package.json.engines.dsh` 的完整范围；pstack 显示兼容表中最新发布版本打包的版本，允许当前上游 pin 领先于徽标。
+- `vp run metadata:check`（入口的 `--check` 模式）只读校验徽标和兼容表。当前 DSH 范围尚无发布分组时标记待发布，仍校验 DSH 徽标；该检查已包含在 `vp run ci` 中。
+- 兼容表和 `docs/compatibility-history*.md` 只记录已发布事实。agent 在基线升级或日常维护时不得修改这些记录，也不得调用 `syncReleaseMetadata` 补写待发布行。用户执行发布时，`bump.config.ts` 在 bumpp 升版后调用该函数，统一更新兼容表与徽标，并将所有改写文件纳入发布提交。
+
 ## 扩展点
 
 - **技能内容**：生成树只由生成器维护。手工适配文案进入 `src/dsh.md`，本仓技能进入 `skills/authored/`，外部随包技能保留在 vendored 工作区。
@@ -145,6 +153,7 @@ native/pstack/ + src/dsh.md
 | 当前协议和行为 | 官方类型、`src/` 实现及契约测试 |
 | 真实场景结论 | `playground/results/`；原始运行记录保留在 worker 本地 |
 | 技能来源与同步发布 | `skills/package.json`、`skills/skills-lock.json`、`skills/AGENTS.md` |
-| 已发布兼容关系 | 发布流程维护的 README 兼容表，允许当前 pin 领先于最新发布行 |
+| README 徽标 | 统一入口生成：DSH 取当前 `engines.dsh`，pstack 取最新发布行 |
+| 已发布兼容关系 | 用户发布流程维护的 README 兼容表与历史文件，允许当前 pin 领先于最新发布行 |
 
 本页保留跨模块边界；参数、schema 和兼容值由对应源码维护，具体操作遵循目录指引。

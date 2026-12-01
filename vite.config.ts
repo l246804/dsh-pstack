@@ -85,8 +85,8 @@ export default defineConfig({
       typecheck: {
         command: "tsc --noEmit -p tsconfig.json",
       },
-      "compatibility:check": {
-        command: "vpx scripts/release-compatibility.ts --check",
+      "metadata:check": {
+        command: "vpx scripts/release-metadata.ts --check",
         cache: false,
       },
 

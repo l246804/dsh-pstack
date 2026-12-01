@@ -24,4 +24,4 @@
 
 - 模块边界见[架构](../../docs/architecture.md#模块与入口)，产品测试位于 `src/tests/`，真实会话验证位于 `playground/`。
 - 新增扩展前先确认它不能由 playground 缺口移植直接满足。
-- 扩展改变发布兼容性时，更新兼容声明与 README 要求行；兼容表由发版流程写入。
+- 扩展改变 DSH 最低支持要求时，按[基线升级流程](../../docs/dsh-baseline-bump.md)更新兼容声明与 README 要求行，并由统一入口同步徽标；已发布兼容记录遵循[发布元数据边界](../../docs/architecture.md#发布元数据)。

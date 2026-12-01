@@ -1,16 +1,18 @@
+import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
-  COMPATIBILITY_FILES,
+  RELEASE_METADATA_FILES,
   releaseMetadata,
-  syncCompatibility,
-  verifyCompatibility,
-} from "../scripts/release-compatibility.ts";
+  syncMetadata,
+  syncReleaseMetadata,
+  verifyMetadata,
+} from "../scripts/release-metadata.ts";
 
-const ROOT = join(process.cwd(), ".tmp", "release-compatibility-tests");
+const ROOT = join(process.cwd(), ".tmp", "release-metadata-tests");
 const EN_HEADER = "| dsh-pstack release | pstack version |";
 const ZH_HEADER = "| dsh-pstack 发布版本 | pstack 版本 |";
 
@@ -32,7 +34,8 @@ function document(heading: string, intro: string, groups: string[], tail = ""): 
 }
 
 function badge(version: string): string {
-  return `<a href="https://github.com/cursor/plugins/tree/main/pstack"><img src="https://img.shields.io/badge/pstack-${version}-d97706?style=flat-square" alt="pstack ${version}" /></a>`;
+  return `<img src="https://img.shields.io/badge/dsh-%3E%3D0.2.2--rc.1-1f6feb?style=flat-square" alt="dsh >=0.2.2-rc.1" />
+<a href="https://github.com/cursor/plugins/tree/main/pstack"><img src="https://img.shields.io/badge/pstack-${version}-d97706?style=flat-square" alt="pstack ${version}" /></a>`;
 }
 
 function releasedReadme(badgeVersion: string, release: string, pstack: string, zh = false): string {
@@ -103,7 +106,7 @@ afterEach(() => {
   rmSync(ROOT, { recursive: true, force: true });
 });
 
-describe("release compatibility metadata", () => {
+describe("release metadata", () => {
   it("reads the version, DSH range, and pstack version", () => {
     prepare();
     expect(releaseMetadata((path) => JSON.parse(readFileSync(join(ROOT, path), "utf8")))).toEqual(
@@ -121,15 +124,104 @@ describe("release compatibility metadata", () => {
 
   it("treats an unreleased DSH range as pending", () => {
     prepare();
-    expect(verifyCompatibility(meta("0.4.0", ">=0.2.2-rc.2", "0.15.36"), ROOT)).toEqual({
+    const next = meta("0.4.0", ">=0.2.2-rc.2", "0.15.36");
+    syncMetadata(next, ROOT);
+    expect(verifyMetadata(next, ROOT)).toEqual({
       pending: true,
       releases: [],
     });
   });
 
-  it("writes the release pstack version into both README badges", () => {
+  it("checks DSH badges even when the new range has no published group", () => {
     prepare();
-    syncCompatibility(meta("0.4.0", ">=0.2.2-rc.2", "0.15.48"), true, ROOT);
+    expect(() => verifyMetadata(meta("0.4.0", ">=0.2.3-alpha.3"), ROOT)).toThrow(
+      "README.md badges are stale",
+    );
+  });
+
+  it.each([undefined, "", "   "])("rejects missing or empty engines.dsh: %s", (dsh) => {
+    prepare();
+    writeJson("package.json", { version: "0.4.0", engines: { dsh } });
+    expect(() => releaseMetadata((path) => JSON.parse(read(path)))).toThrow(
+      "package.json must declare engines.dsh",
+    );
+  });
+
+  it("syncs the full manifest range without changing any release records", () => {
+    prepare();
+    const before = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
+    const next = meta("0.4.0", ">=0.2.3-alpha.3 <0.3.0 || >=1.0.0", "0.15.48");
+    writeJson("package.json", { version: next.version, engines: { dsh: next.dshRange } });
+    writeJson("native/upstream.lock.json", { pstackVersion: next.pstackVersion });
+    syncMetadata(
+      releaseMetadata((path) => JSON.parse(read(path))),
+      ROOT,
+    );
+    for (const file of ["README.md", "README.zh.md"]) {
+      expect(read(file)).toContain(
+        "badge/dsh-%3E%3D0.2.3--alpha.3%20%3C0.3.0%20%7C%7C%20%3E%3D1.0.0-1f6feb",
+      );
+      expect(read(file)).toContain('alt="dsh >=0.2.3-alpha.3 &lt;0.3.0 || >=1.0.0"');
+      expect(read(file)).toContain("badge/pstack-0.15.36-d97706");
+    }
+    const withoutDshBadge = (text: string): string =>
+      text.replace(/^<img src="https:\/\/img\.shields\.io\/badge\/dsh-[^\n]+$/gm, "");
+    for (const [file, original] of before) {
+      expect(withoutDshBadge(read(file))).toBe(withoutDshBadge(original));
+    }
+    expect(verifyMetadata(next, ROOT)).toEqual({ pending: true, releases: [] });
+    const synced = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
+    syncMetadata(next, ROOT);
+    for (const [file, original] of synced) expect(read(file)).toBe(original);
+  });
+
+  it("keeps the CLI sync separate from publication and makes --check read-only", () => {
+    prepare();
+    for (const file of ["release-metadata.ts", "lib/compatibility.ts", "lib/readme-badges.ts"]) {
+      const target = join(ROOT, "scripts", file);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(process.cwd(), "scripts", file), target);
+    }
+    writeJson("package.json", { version: "0.4.0", engines: { dsh: ">=0.2.3-alpha.3" } });
+    const cli = join(ROOT, "scripts/release-metadata.ts");
+    const before = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
+    const run = (...args: string[]): string =>
+      execFileSync("vpx", [cli, ...args], { encoding: "utf8", stdio: "pipe" });
+    expect(() => run("--check")).toThrow();
+    expect(() => run("--release")).toThrow();
+    for (const [file, original] of before) expect(read(file)).toBe(original);
+    expect(run()).toContain("README badges synced");
+    expect(run("--check")).toContain("will be added to compatibility tables on release");
+    for (const [file, original] of before) {
+      const content = read(file)
+        .replaceAll("0.2.3--alpha.3", "0.2.2--rc.1")
+        .replaceAll("0.2.3-alpha.3", "0.2.2-rc.1");
+      expect(content).toBe(original);
+    }
+  });
+
+  it("rejects a missing DSH badge before writing any release files", () => {
+    prepare();
+    writeFileSync(join(ROOT, "README.zh.md"), zhReadme().replace(/<img[^\n]+dsh[^\n]+\n/, ""));
+    const before = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
+    expect(() => syncReleaseMetadata(meta("0.4.0", ">=0.2.3-alpha.3"), ROOT)).toThrow(
+      "README.zh.md dsh badge is missing",
+    );
+    for (const [file, original] of before) expect(read(file)).toBe(original);
+  });
+
+  it("escapes prerelease pstack versions in the badge URL", () => {
+    prepare();
+    const next = meta("0.4.0", ">=0.2.3-alpha.3", "0.16.0-rc.1");
+    syncReleaseMetadata(next, ROOT);
+    expect(read("README.md")).toContain("badge/pstack-0.16.0--rc.1-d97706");
+    expect(read("README.md")).toContain('alt="pstack 0.16.0-rc.1"');
+    expect(verifyMetadata(next, ROOT)).toEqual({ pending: false, releases: ["`0.4.0`"] });
+  });
+
+  it("writes the release DSH range and pstack version into localized README badges", () => {
+    prepare();
+    syncReleaseMetadata(meta("0.4.0", ">=0.2.2-rc.2", "0.15.48"), ROOT);
     for (const file of ["README.md", "README.zh.md"]) {
       const text = read(file);
       expect(text, `${file} should carry the new badge version`).toContain(
@@ -137,22 +229,22 @@ describe("release compatibility metadata", () => {
       );
       expect(text).toContain('alt="pstack 0.15.48"');
       expect(text).not.toContain("pstack-0.15.36-d97706");
+      expect(text).toContain("badge/dsh-%3E%3D0.2.2--rc.2-1f6feb");
+      expect(text).toContain('alt="dsh >=0.2.2-rc.2"');
     }
   });
 
   it("rejects a README badge that does not match the newest release", () => {
     prepare();
     writeFileSync(join(ROOT, "README.zh.md"), zhReadme("0.15.43"));
-    expect(() => verifyCompatibility(meta("0.4.0"), ROOT)).toThrow(
-      "README.zh.md pstack badge says 0.15.43, but the newest release ships 0.15.36",
-    );
+    expect(() => verifyMetadata(meta("0.4.0"), ROOT)).toThrow("README.zh.md badges are stale");
   });
 
   it("keeps a released row when the pin moves ahead of it", () => {
     prepare();
     writeFileSync(join(ROOT, "README.md"), releasedReadme("0.15.36", "0.4.0", "0.15.36"));
     writeFileSync(join(ROOT, "README.zh.md"), releasedReadme("0.15.36", "0.4.0", "0.15.36", true));
-    expect(verifyCompatibility(meta("0.4.0", ">=0.2.2-rc.1", "0.15.48"), ROOT)).toEqual({
+    expect(verifyMetadata(meta("0.4.0", ">=0.2.2-rc.1", "0.15.48"), ROOT)).toEqual({
       pending: false,
       releases: ["`0.4.0`"],
     });
@@ -162,7 +254,7 @@ describe("release compatibility metadata", () => {
     prepare();
     writeFileSync(join(ROOT, "README.md"), releasedReadme("0.15.36", "0.4.0", "0.15.36"));
     writeFileSync(join(ROOT, "README.zh.md"), releasedReadme("0.15.36", "0.4.0", "0.15.36", true));
-    expect(() => syncCompatibility(meta("0.4.0", ">=0.2.2-rc.1", "0.15.48"), true, ROOT)).toThrow(
+    expect(() => syncReleaseMetadata(meta("0.4.0", ">=0.2.2-rc.1", "0.15.48"), ROOT)).toThrow(
       "0.4.0 already shipped pstack 0.15.36",
     );
   });
@@ -172,7 +264,7 @@ describe("release compatibility metadata", () => {
     (range) => {
       prepare();
       const before = read("README.md");
-      expect(() => syncCompatibility(meta("0.3.1", range, "0.15.36"), true, ROOT)).toThrow(
+      expect(() => syncReleaseMetadata(meta("0.3.1", range, "0.15.36"), ROOT)).toThrow(
         "0.3.1 already appears under DSH >=0.2.2-rc.1; bump the package version before changing its DSH group",
       );
       expect(read("README.md")).toBe(before);
@@ -181,17 +273,18 @@ describe("release compatibility metadata", () => {
 
   it("rejects a README without the pstack badge", () => {
     prepare();
-    writeFileSync(join(ROOT, "README.md"), enReadme().replace(badge("0.15.36"), ""));
-    expect(() => verifyCompatibility(meta("0.4.0"), ROOT)).toThrow(
-      "README.md pstack badge is missing or inconsistent",
+    writeFileSync(
+      join(ROOT, "README.md"),
+      enReadme().replace(/<a href="https:\/\/github.com\/cursor[^\n]+/, ""),
     );
+    expect(() => verifyMetadata(meta("0.4.0"), ROOT)).toThrow("README.md pstack badge is missing");
   });
 
   it("appends a new DSH group and moves the oldest range into history", () => {
     prepare();
     const next = meta("0.4.0", ">=0.2.2-rc.2", "0.15.43");
-    expect(syncCompatibility(next, true, ROOT)).toEqual({ addedRow: true, releases: ["`0.4.0`"] });
-    expect(verifyCompatibility(next, ROOT)).toEqual({ pending: false, releases: ["`0.4.0`"] });
+    expect(syncReleaseMetadata(next, ROOT)).toEqual({ addedRow: true, releases: ["`0.4.0`"] });
+    expect(verifyMetadata(next, ROOT)).toEqual({ pending: false, releases: ["`0.4.0`"] });
 
     const readme = read("README.md");
     expect(readme).toContain("**DSH `>=0.2.2-rc.2`**");
@@ -205,7 +298,7 @@ describe("release compatibility metadata", () => {
   });
 
   it("lists every file the release sync rewrites so the commit includes them", () => {
-    expect([...COMPATIBILITY_FILES].sort()).toEqual(
+    expect([...RELEASE_METADATA_FILES].sort()).toEqual(
       [
         "README.md",
         "README.zh.md",
@@ -215,9 +308,9 @@ describe("release compatibility metadata", () => {
     );
 
     prepare();
-    const before = new Map(COMPATIBILITY_FILES.map((file) => [file, read(file)]));
-    syncCompatibility(meta("0.4.0", ">=0.2.2-rc.2", "0.15.43"), true, ROOT);
-    for (const file of COMPATIBILITY_FILES) {
+    const before = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
+    syncReleaseMetadata(meta("0.4.0", ">=0.2.2-rc.2", "0.15.43"), ROOT);
+    for (const file of RELEASE_METADATA_FILES) {
       expect(read(file), `${file} should be rewritten by the release sync`).not.toBe(
         before.get(file),
       );
@@ -225,7 +318,7 @@ describe("release compatibility metadata", () => {
   });
 
   it("preserves the real README layout and history prose across an idempotent release sync", () => {
-    for (const file of COMPATIBILITY_FILES) {
+    for (const file of RELEASE_METADATA_FILES) {
       const target = join(ROOT, file);
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(join(process.cwd(), file), target);
@@ -233,16 +326,19 @@ describe("release compatibility metadata", () => {
     const current = releaseMetadata();
     const [major, minor, patch] = current.version.split(".");
     const next = { ...current, version: `${major}.${minor}.${Number.parseInt(patch, 10) + 1}` };
-    const before = new Map(COMPATIBILITY_FILES.map((file) => [file, read(file)]));
+    const before = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
 
-    // Only the pstack badge and DSH release tables belong to the release writer.
+    // Only the version badges and DSH release tables belong to the release writer.
     const withoutReleaseMetadata = (text: string): string =>
       text
-        .replace(/<img src="https:\/\/img\.shields\.io\/badge\/pstack-[^"]+"[^>]*\/>/g, "")
+        .replace(
+          /<img src="https:\/\/img\.shields\.io\/badge\/(?:dsh|pstack)-[^"]+"(?:[^">]|"[^"]*")*\/>/g,
+          "",
+        )
         .replace(/^\*\*DSH .+\*\*\n(?:\n|\|[^\n]+\n)*/gm, "");
 
-    syncCompatibility(next, true, ROOT);
-    expect(verifyCompatibility(next, ROOT)).toMatchObject({
+    syncReleaseMetadata(next, ROOT);
+    expect(verifyMetadata(next, ROOT)).toMatchObject({
       pending: false,
       releases: expect.arrayContaining([`\`${next.version}\``]),
     });
@@ -255,8 +351,8 @@ describe("release compatibility metadata", () => {
       expect(read(file)).toContain(`| \`${next.version}\` | \`${next.pstackVersion}\` |`);
     }
 
-    const synced = new Map(COMPATIBILITY_FILES.map((file) => [file, read(file)]));
-    syncCompatibility(next, true, ROOT);
+    const synced = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
+    syncReleaseMetadata(next, ROOT);
     for (const [file, firstSync] of synced) {
       expect(read(file), `${file} should not change on a repeated sync`).toBe(firstSync);
     }
@@ -265,18 +361,18 @@ describe("release compatibility metadata", () => {
   it("updates the matching group and keeps only the latest patch of a minor", () => {
     prepare();
     const next = meta("0.3.2", ">=0.2.2-rc.1", "0.15.36");
-    expect(syncCompatibility(next, true, ROOT)).toEqual({ addedRow: false, releases: ["`0.3.2`"] });
-    expect(verifyCompatibility(next, ROOT)).toEqual({ pending: false, releases: ["`0.3.2`"] });
+    expect(syncReleaseMetadata(next, ROOT)).toEqual({ addedRow: false, releases: ["`0.3.2`"] });
+    expect(verifyMetadata(next, ROOT)).toEqual({ pending: false, releases: ["`0.3.2`"] });
     const readme = read("README.md");
     expect(readme).toContain("| `0.3.2` | `0.15.36` |");
     expect(readme).not.toContain("| `0.3.1` |");
   });
 
-  it("rejects bilingual tables that differ", () => {
+  it("rejects localized tables that differ", () => {
     prepare();
     writeFileSync(join(ROOT, "README.zh.md"), zhReadme().replace("`0.3.1`", "`0.9.9`"));
-    expect(() => verifyCompatibility(meta("0.4.0"), ROOT)).toThrow(
-      "Bilingual compatibility tables differ",
+    expect(() => verifyMetadata(meta("0.4.0"), ROOT)).toThrow(
+      "Localized compatibility tables differ",
     );
   });
 });

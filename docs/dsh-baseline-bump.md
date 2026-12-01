@@ -29,7 +29,7 @@
 
 ## 完整顺序
 
-1. **更新编译基准。** 将本次核查涉及的 DSH 依赖 catalog 条目与 lockfile 更新到目标运行时，然后 `vp install` 并跑一次 `vp run ci`。编译器与契约测试这时才对着目标运行时读包，先定位并处理失败再往下走。仅在必须放弃旧版本时提高 `engines.dsh`，并同步各语言版本的 README 要求行与徽标。兼容表只记已发布事实，由发版脚本在发版时更新。
+1. **更新编译基准。** 将本次核查涉及的 DSH 依赖 catalog 条目与 lockfile 更新到目标运行时，然后 `vp install`。仅在必须放弃旧版本时提高 `engines.dsh`，同步各语言版本的 README 要求行，并运行 `vpx scripts/release-metadata.ts`，由脚本按 `engines.dsh` 生成徽标。随后跑一次 `vp run ci`，编译器与契约测试这时才对着目标运行时读包，先定位并处理失败再往下走。agent 不得修改 README 兼容表和兼容历史，也不得调用发布同步函数补写记录；这些发布记录只由用户发版流程更新，边界见[发布元数据](./architecture.md#发布元数据)。
 
 2. **审装配。** 根 `cordis.patch.yml` 是本仓的装配清单，DSH 的工具、preset 和插件接口一变，模型看到的工具面就跟着变，所以这一项必须逐行核，不能只看报错。当前核查结论维护在 [dsh-assembly-review.md](./dsh-assembly-review.md)，随基线更新替换内容。
    - 每个被引用的插件与行 id 是否仍然存在。
@@ -50,7 +50,7 @@
 
 8. **验证。** `vp run ci`、`pnpm peers check` 与 `vp run native:generate:check` 全绿。
 
-9. **发版。** 兼容表新分组由发版流程写入，迁移说明由发版说明承载。
+9. **准备发版。** agent 停在 release-ready。用户执行发布后，由发布钩子写入兼容记录并同步徽标，迁移说明由发布说明承载。
 
 ## 判断点
 

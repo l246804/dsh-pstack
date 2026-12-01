@@ -2,7 +2,7 @@
 
 Status: accepted
 Date: 2026-11-17
-Scope: README.md, README.zh.md, package.json, bump.config.ts, docs/release-notes.md, scripts/release-compatibility.ts, native/**, docs/**, tests/release-compatibility.test.ts, playground/tests/playground-execution.test.ts
+Scope: README.md, README.zh.md, package.json, bump.config.ts, docs/release-notes.md, scripts/release-metadata.ts, scripts/lib/compatibility.ts, scripts/lib/readme-badges.ts, native/**, docs/**, tests/release-metadata.test.ts, playground/tests/playground-execution.test.ts
 Implemented-by: commit:fcfd343
 Review: 2026-11-23
 
