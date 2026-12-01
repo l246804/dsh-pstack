@@ -1,6 +1,7 @@
 /** Role model configuration page for the pstack plugin dialog. */
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
+import { Tag, type TagTone } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import type { CatalogueResult } from "../../models.ts";
 import type { BudgetApplyRequest } from "../../roles/budget.ts";
@@ -11,14 +12,7 @@ import type {
   SaveRoleRequest,
   SaveRoleResult,
 } from "../../roles/role-wire.ts";
-import {
-  IconAlert,
-  IconEraser,
-  IconInfo,
-  IconRefresh,
-  IconSave,
-  IconUndo,
-} from "../components/icons.tsx";
+import { IconEraser, IconRefresh, IconSave, IconUndo } from "../components/icons.tsx";
 import { BudgetDialog, budgetLabel } from "../components/BudgetDialog.tsx";
 import { messageOf } from "../lib/message.ts";
 import { RoleCard } from "../components/RoleCard.tsx";
@@ -33,7 +27,7 @@ import {
 } from "../roles/role-draft.ts";
 import { routeIsIncomplete, routeIsInvalid } from "../roles/role-selectors.ts";
 import { showToast } from "../lib/toast.ts";
-import { Button, IconButton, Spinner, Status, type StatusTone } from "../components/ui.tsx";
+import { Notice, Loading, Button, IconButton, Spinner } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
 
 export interface RoleSettingsApi {
@@ -111,22 +105,16 @@ export function RoleSettingsView(props: {
   }, [dirtyFlag, onDirtyChange]);
 
   if (loading && snapshot === undefined) {
-    return (
-      <div className="pstack-loading">
-        <Spinner />
-        <span>{t("rolesLoading")}</span>
-      </div>
-    );
+    return <Loading>{t("rolesLoading")}</Loading>;
   }
   if (snapshot === undefined) {
     return (
-      <div className="pstack-notice" data-tone="error">
-        <IconAlert size={14} />
+      <Notice tone="error">
         <span>{error}</span>
         <Button variant="outline" size="sm" onClick={() => void load()}>
           {common("retry")}
         </Button>
-      </div>
+      </Notice>
     );
   }
 
@@ -314,21 +302,19 @@ export function RoleSettingsView(props: {
   };
 
   return (
-    <section>
+    <section className="pstack-section">
       <header className="pstack-section-head">
-        <div>
-          <div className="pstack-file-meta">
-            <Status tone={fileStatus.tone} label={fileStatus.label} compact />
-            <span>{t("file")}</span>
-            <code className="pstack-file-path" title={snapshot.path}>
-              {snapshot.path}
-            </code>
-          </div>
+        <div className="pstack-row pstack-copy pstack-file-meta">
+          <Tag tone={fileStatus.tone}>{fileStatus.label}</Tag>
+          <code className="pstack-file-path" title={snapshot.path}>
+            {snapshot.path}
+          </code>
         </div>
-        <div className="pstack-section-actions">
+        <div className="pstack-actions">
           <Button
             variant="outline"
             size="sm"
+            className="pstack-danger"
             icon={<IconEraser size={13} />}
             disabled={
               !canClearAll || !snapshot.canSave || bulkBusy !== undefined || anyBusy || loading
@@ -382,9 +368,9 @@ export function RoleSettingsView(props: {
           </IconButton>
         </div>
       </header>
-      <div className="pstack-budget-bar">
-        <div className="pstack-budget-status">
-          <span className="pstack-field-label">{t("budgetTitle")}</span>
+      <div className="pstack-section-head pstack-budget-bar">
+        <div className="pstack-stack">
+          <span className="pstack-caption">{t("budgetTitle")}</span>
           <span>{t("budgetCurrent", { budget: budgetLabel(snapshot.budget, t) })}</span>
         </div>
         <Button
@@ -402,10 +388,7 @@ export function RoleSettingsView(props: {
           {t("budgetAdjust")}
         </Button>
       </div>
-      <div className="pstack-effort-hint" role="note">
-        <IconInfo size={14} />
-        <span>{t("effortBaselineHint")}</span>
-      </div>
+      <Notice>{t("effortBaselineHint")}</Notice>
       {budgetOpen && catalogue !== undefined ? (
         <BudgetDialog
           snapshot={snapshot}
@@ -418,28 +401,19 @@ export function RoleSettingsView(props: {
         />
       ) : null}
       {snapshot.reason === undefined ? null : (
-        <div className="pstack-notice" data-tone="error">
-          <IconAlert size={14} />
-          <span>{t("unreadable", { reason: snapshot.reason })}</span>
-        </div>
+        <Notice tone="error">{t("unreadable", { reason: snapshot.reason })}</Notice>
       )}
-      {snapshot.status === "missing" ? (
-        <div className="pstack-notice">
-          <IconInfo size={14} />
-          <span>{t("fileMissingHint")}</span>
-        </div>
-      ) : null}
+      {snapshot.status === "missing" ? <Notice>{t("fileMissingHint")}</Notice> : null}
       {snapshot.issues.length === 0 ? null : (
-        <div className="pstack-notice" data-tone="error">
-          <IconAlert size={14} />
-          <ul className="pstack-notice-list">
+        <Notice tone="error">
+          <ul className="pstack-issues">
             {snapshot.issues.map((issue, index) => (
               <li key={index}>{issue.message}</li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
-      <div className="pstack-role-list">
+      <div className="pstack-stack">
         {snapshot.roles.map((role) => (
           <RoleCard
             key={role.key}
@@ -463,10 +437,10 @@ export function RoleSettingsView(props: {
 function statusPresentation(
   snapshot: RoleFileSnapshot,
   t: PstackTranslations["roles"],
-): { label: string; tone: StatusTone } {
+): { label: string; tone: TagTone } {
   if (snapshot.status === "unreadable") {
-    return { label: t("statusUnreadable"), tone: "error" };
+    return { label: t("statusUnreadable"), tone: "danger" };
   }
-  if (snapshot.status === "missing") return { label: t("statusMissing"), tone: "warn" };
+  if (snapshot.status === "missing") return { label: t("statusMissing"), tone: "warning" };
   return { label: t("statusLoaded"), tone: "success" };
 }

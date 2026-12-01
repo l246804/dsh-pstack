@@ -1,7 +1,7 @@
 /** Nested budget modal for the role settings page: preview a plan and apply it to the role file. */
 
 import { useCallback, useMemo, useState, type ReactElement } from "react";
-import { Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
+import { Modal, Tag, type TagTone } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import type { CatalogueResult } from "../../models.ts";
 import {
@@ -20,7 +20,7 @@ import { routesEqual, type Route } from "../../roles/route.ts";
 import { messageOf } from "../lib/message.ts";
 import { roleLabel } from "../roles/role-copy.ts";
 import { providerIsUsable, providerIssue, providerLabel } from "../roles/role-selectors.ts";
-import { Button, Spinner, Status, type StatusTone } from "./ui.tsx";
+import { Notice, SelectField, Button, Spinner } from "./ui.tsx";
 import { IconCheckCircle } from "./icons.tsx";
 import type { PstackTranslations, RolesKey } from "../locales/index.ts";
 
@@ -147,150 +147,115 @@ export function BudgetDialog(props: BudgetDialogProps): ReactElement | null {
       closeLabel={translations.common("close")}
       onClose={requestClose}
       className="pstack-budget-panel"
-      contentClassName="pstack-budget-content"
+      contentClassName="pstack-modal-content"
     >
-      <div className="pstack-budget-body">
-        <div className="pstack-budget-top">
-          <div className="pstack-budget-form">
-            <label className="pstack-field">
-              <span className="pstack-field-label">{t("budgetScope")}</span>
-              <select
-                className="pstack-select"
-                value={scope}
-                disabled={busy}
-                onChange={(event) => {
-                  if (isBudgetScope(event.target.value)) setScope(event.target.value);
+      <div className="pstack-section pstack-fill">
+        <div className="pstack-grid pstack-budget-controls">
+          <SelectField
+            label={t("budgetScope")}
+            value={scope}
+            disabled={busy}
+            onChange={(value) => {
+              if (isBudgetScope(value)) setScope(value);
+            }}
+            items={[
+              { id: "concrete", label: t("budgetScopeConcrete") },
+              { id: "unconfigured", label: t("budgetScopeUnconfigured") },
+            ]}
+          />
+          <SelectField
+            label={t("budgetTier")}
+            value={tier}
+            disabled={busy}
+            onChange={(value) => {
+              if (isBudgetTier(value)) setTier(value);
+            }}
+            items={BUDGET_TIERS.map((value) => ({ id: value, label: tierLabel(value, t) }))}
+          />
+          <Button
+            variant="primary"
+            icon={busy ? <Spinner size={13} /> : <IconCheckCircle size={13} />}
+            disabled={!canApply}
+            onClick={() => void apply()}
+          >
+            {busy ? t("budgetApplying") : t("budgetApply")}
+          </Button>
+          {scope === "unconfigured" ? (
+            <>
+              <SelectField
+                label={t("budgetProvider")}
+                value={activeProvider?.provider ?? ""}
+                disabled={busy || usableProviders.length === 0}
+                onChange={(value) => {
+                  const next = usableProviders.find((provider) => provider.provider === value);
+                  setProviderId(next?.provider ?? "");
+                  setModelId(next?.models.find((model) => model.error === undefined)?.id ?? "");
                 }}
-              >
-                <option value="concrete">{t("budgetScopeConcrete")}</option>
-                <option value="unconfigured">{t("budgetScopeUnconfigured")}</option>
-              </select>
-            </label>
-            <label className="pstack-field">
-              <span className="pstack-field-label">{t("budgetTier")}</span>
-              <select
-                className="pstack-select"
-                value={tier}
-                disabled={busy}
-                onChange={(event) => {
-                  if (isBudgetTier(event.target.value)) setTier(event.target.value);
-                }}
-              >
-                {BUDGET_TIERS.map((value) => (
-                  <option key={value} value={value}>
-                    {tierLabel(value, t)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {scope === "unconfigured" ? (
-              <>
-                <label className="pstack-field">
-                  <span className="pstack-field-label">{t("budgetProvider")}</span>
-                  <select
-                    className="pstack-select"
-                    value={activeProvider?.provider ?? ""}
-                    disabled={busy || usableProviders.length === 0}
-                    onChange={(event) => {
-                      const next = usableProviders.find(
-                        (provider) => provider.provider === event.target.value,
-                      );
-                      setProviderId(next?.provider ?? "");
-                      setModelId(next?.models.find((model) => model.error === undefined)?.id ?? "");
-                    }}
-                  >
-                    {usableProviders.length === 0 ? (
-                      <option value="">{t("budgetNoProvider")}</option>
-                    ) : null}
-                    {providers.map((provider) => {
-                      const issue = providerIssue(provider);
-                      return (
-                        <option
-                          key={provider.provider}
-                          value={provider.provider}
-                          disabled={issue !== undefined}
-                          title={provider.error}
-                        >
+                items={[
+                  ...(usableProviders.length === 0
+                    ? [{ id: "", label: t("budgetNoProvider") }]
+                    : []),
+                  ...providers.map((provider) => {
+                    const issue = providerIssue(provider);
+                    return {
+                      id: provider.provider,
+                      disabled: issue !== undefined,
+                      label: (
+                        <span title={provider.error}>
                           {providerLabel(providers, provider.provider)}
                           {issue === undefined
                             ? null
                             : ` (${t(issue === "unavailable" ? "providerUnavailable" : "noModels")})`}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
-                <label className="pstack-field">
-                  <span className="pstack-field-label">{t("budgetModel")}</span>
-                  <select
-                    className="pstack-select"
-                    value={activeModel?.id ?? ""}
-                    disabled={busy || models.length === 0}
-                    onChange={(event) => setModelId(event.target.value)}
-                  >
-                    {models.length === 0 ? <option value="">{t("noModels")}</option> : null}
-                    {models.map((model) => (
-                      <option key={model.id} value={model.id}>
-                        {model.id}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </>
-            ) : null}
-          </div>
-          <div className="pstack-budget-apply">
-            <Button
-              variant="primary"
-              size="sm"
-              icon={busy ? <Spinner size={13} /> : <IconCheckCircle size={13} />}
-              disabled={!canApply}
-              onClick={() => void apply()}
-            >
-              {busy ? t("budgetApplying") : t("budgetApply")}
-            </Button>
-          </div>
+                        </span>
+                      ),
+                    };
+                  }),
+                ]}
+              />
+              <SelectField
+                label={t("budgetModel")}
+                value={activeModel?.id ?? ""}
+                disabled={busy || models.length === 0}
+                onChange={setModelId}
+                items={[
+                  ...(models.length === 0 ? [{ id: "", label: t("noModels") }] : []),
+                  ...models.map((model) => ({ id: model.id, label: model.id })),
+                ]}
+              />
+            </>
+          ) : null}
         </div>
-        {plan.error === undefined ? null : (
-          <div className="pstack-notice" data-tone="error">
-            {plan.error}
-          </div>
-        )}
-        <div className="pstack-budget-scroll">
+        {plan.error === undefined ? null : <Notice tone="error">{plan.error}</Notice>}
+        <div className="pstack-stack pstack-scroll">
           {visibleRows.length === 0 ? null : (
-            <div className="pstack-budget-preview">
-              <h5 className="pstack-budget-preview-title">{t("budgetPreview")}</h5>
-              <div className="pstack-budget-list">
-                {visibleRows.map((row) => (
-                  <article className="pstack-budget-card" data-status={row.status} key={row.key}>
-                    <header className="pstack-budget-card-head">
-                      <span className="pstack-budget-role">{roleLabel(row.key, t)}</span>
-                      <Status tone={statusTone(row.status)} label={statusText(row, t)} compact />
-                    </header>
-                    <div className="pstack-budget-route-grid">
-                      <div className="pstack-budget-route-block">
-                        <span className="pstack-budget-route-label">{t("budgetCurrentRoute")}</span>
-                        <div className="pstack-budget-route-chips">
-                          {routeTokens(row.previous, t)}
-                        </div>
+            <>
+              <h5 className="pstack-heading">{t("budgetPreview")}</h5>
+              {visibleRows.map((row) => (
+                <article
+                  className="pstack-card pstack-stack"
+                  data-status={row.status}
+                  key={row.key}
+                >
+                  <header className="pstack-section-head">
+                    <span className="pstack-heading">{roleLabel(row.key, t)}</span>
+                    <Tag tone={statusTone(row.status)}>{statusText(row, t)}</Tag>
+                  </header>
+                  <div className="pstack-grid">
+                    {[
+                      { label: t("budgetCurrentRoute"), routes: row.previous },
+                      { label: t("budgetTargetRoute"), routes: row.routes },
+                    ].map(({ label, routes }) => (
+                      <div className="pstack-stack" key={label}>
+                        <span className="pstack-caption">{label}</span>
+                        <div className="pstack-row">{routeTokens(routes, t)}</div>
                       </div>
-                      <div className="pstack-budget-route-block">
-                        <span className="pstack-budget-route-label">{t("budgetTargetRoute")}</span>
-                        <div className="pstack-budget-route-chips">
-                          {routeTokens(row.routes, t)}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </>
           )}
-          {error === undefined ? null : (
-            <div className="pstack-notice" data-tone="error">
-              {error}
-            </div>
-          )}
+          {error === undefined ? null : <Notice tone="error">{error}</Notice>}
         </div>
       </div>
     </Modal>
@@ -331,28 +296,30 @@ function routeTokens(routes: readonly Route[], t: PstackTranslations["roles"]): 
   const list =
     routes.length === 0 ? [{ kind: "inherit" as const, alias: "inherit-parent" as const }] : routes;
   return list.map((route, index) => (
-    <code className="pstack-budget-route-chip" key={`${index}-${formatRoute(route)}`}>
-      {route.kind === "inherit"
-        ? route.alias === "auto"
-          ? t("auto")
-          : t("inheritParent")
-        : formatRoute(route)}
-    </code>
+    <Tag tone="neutral" className="pstack-wrap" key={`${index}-${formatRoute(route)}`}>
+      <code>
+        {route.kind === "inherit"
+          ? route.alias === "auto"
+            ? t("auto")
+            : t("inheritParent")
+          : formatRoute(route)}
+      </code>
+    </Tag>
   ));
 }
 
-function statusTone(status: BudgetRolePlan["status"]): StatusTone {
+function statusTone(status: BudgetRolePlan["status"]): TagTone {
   switch (status) {
     case "changed":
-      return "brand";
+      return "info";
     case "unchanged":
       return "success";
     case "fallback":
     case "unsupported":
-      return "warn";
+      return "warning";
     case "needs-choice":
     case "custom":
-      return "error";
+      return "danger";
     case "skipped":
       return "neutral";
   }

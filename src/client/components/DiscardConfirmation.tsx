@@ -50,13 +50,12 @@ export function useDiscardConfirm(labels: DiscardConfirmationLabels): DiscardCon
         description={labels.description}
         closeLabel={labels.close}
         onClose={cancel}
-        className="pstack-discard-panel"
         footer={
           <>
             <Button variant="outline" onClick={cancel}>
               {labels.cancel}
             </Button>
-            <Button variant="primary" className="pstack-discard-confirm" onClick={confirm}>
+            <Button variant="primary" className="pstack-danger-primary" onClick={confirm}>
               {labels.confirm}
             </Button>
           </>

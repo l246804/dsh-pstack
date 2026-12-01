@@ -3,8 +3,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import { messageOf } from "../lib/message.ts";
-import { IconAlert } from "../components/icons.tsx";
-import { Button, Spinner, Switch } from "../components/ui.tsx";
+import { Notice, Loading, Button, Switch, SettingRow } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
 
 export interface PotetoSettingsApi {
@@ -77,65 +76,46 @@ export function GeneralSettingsView(props: {
   };
 
   if (loading) {
-    return (
-      <div className="pstack-loading">
-        <Spinner />
-      </div>
-    );
+    return <Loading />;
   }
 
   if (loadError !== undefined) {
     return (
-      <div className="pstack-notice" data-tone="error">
-        <IconAlert size={14} />
+      <Notice tone="error">
         <span>{loadError}</span>
         <Button variant="outline" size="sm" onClick={reload}>
           {translations.common("retry")}
         </Button>
-      </div>
+      </Notice>
     );
   }
 
   return (
-    <section className="pstack-setting-list" aria-label={t("defaultLabel")}>
-      <div className="pstack-setting-item">
-        <div className="pstack-setting-copy">
-          <div className="pstack-setting-title">{t("defaultLabel")}</div>
-          <p className="pstack-setting-description">{t("defaultDescription")}</p>
-          {error?.key === "poteto" ? (
-            <p className="pstack-setting-description" role="alert">
-              {error.message}
-            </p>
-          ) : null}
-        </div>
-        <div className="pstack-setting-control">
-          <Switch
-            checked={enabled}
-            disabled={pending !== null}
-            label={t("defaultLabel")}
-            onChange={(next) => change("poteto", next)}
-          />
-        </div>
-      </div>
-      <div className="pstack-setting-item">
-        <div className="pstack-setting-copy">
-          <div className="pstack-setting-title">{t("agentTeamLabel")}</div>
-          <p className="pstack-setting-description">{t("agentTeamDescription")}</p>
-          {error?.key === "agentTeam" ? (
-            <p className="pstack-setting-description" role="alert">
-              {error.message}
-            </p>
-          ) : null}
-        </div>
-        <div className="pstack-setting-control">
-          <Switch
-            checked={agentTeamEnabled}
-            disabled={pending !== null}
-            label={t("agentTeamLabel")}
-            onChange={(next) => change("agentTeam", next)}
-          />
-        </div>
-      </div>
+    <section aria-label={t("defaultLabel")}>
+      <SettingRow
+        title={t("defaultLabel")}
+        description={t("defaultDescription")}
+        error={error?.key === "poteto" ? error.message : undefined}
+      >
+        <Switch
+          checked={enabled}
+          disabled={pending !== null}
+          label={t("defaultLabel")}
+          onChange={(next) => change("poteto", next)}
+        />
+      </SettingRow>
+      <SettingRow
+        title={t("agentTeamLabel")}
+        description={t("agentTeamDescription")}
+        error={error?.key === "agentTeam" ? error.message : undefined}
+      >
+        <Switch
+          checked={agentTeamEnabled}
+          disabled={pending !== null}
+          label={t("agentTeamLabel")}
+          onChange={(next) => change("agentTeam", next)}
+        />
+      </SettingRow>
     </section>
   );
 }

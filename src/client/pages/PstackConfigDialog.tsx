@@ -26,7 +26,13 @@ export interface PstackConfigDialogProps {
   readonly onClose: () => void;
 }
 
-type ConfigTab = "general" | "maintenance" | "plugins" | "roles";
+const CONFIG_TABS = [
+  ["general", "tabGeneral"],
+  ["plugins", "tabPlugins"],
+  ["roles", "tabRoles"],
+  ["maintenance", "tabMaintenance"],
+] as const;
+type ConfigTab = (typeof CONFIG_TABS)[number][0];
 
 export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement | null {
   const [tab, setTab] = useState<ConfigTab>("general");
@@ -58,6 +64,22 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
     setVisited((current) => (current.has(next) ? current : new Set([...current, next])));
   };
 
+  const pages: Record<ConfigTab, ReactElement> = {
+    general: <GeneralSettingsView api={potetoApi} translations={translations} />,
+    plugins: <RecommendedPluginsView api={pluginApi} translations={translations} />,
+    roles: (
+      <RoleSettingsView api={roleApi} translations={translations} onDirtyChange={setRolesDirty} />
+    ),
+    maintenance: <MaintenanceSettingsView api={maintenanceApi} translations={translations} />,
+  };
+
+  const tabItem = ([value, label]: (typeof CONFIG_TABS)[number]) => ({
+    value,
+    label: translations.config(label),
+    id: `${tabsId}-${value}`,
+    panelId: `${tabsId}-${value}-panel`,
+  });
+
   if (typeof document === "undefined") return null;
 
   return (
@@ -67,86 +89,28 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
       closeLabel={translations.common("close")}
       onClose={requestClose}
       className="pstack-config-modal"
-      contentClassName="pstack-config-content"
+      contentClassName="pstack-modal-content"
     >
-      <div className="pstack-tabs-row">
-        <SegmentedTabs
-          label={translations.config("tabsLabel")}
-          value={tab}
-          onChange={selectTab}
-          items={[
-            {
-              value: "general",
-              label: translations.config("tabGeneral"),
-              id: `${tabsId}-general`,
-              panelId: `${tabsId}-general-panel`,
-            },
-            {
-              value: "plugins",
-              label: translations.config("tabPlugins"),
-              id: `${tabsId}-plugins`,
-              panelId: `${tabsId}-plugins-panel`,
-            },
-            {
-              value: "roles",
-              label: translations.config("tabRoles"),
-              id: `${tabsId}-roles`,
-              panelId: `${tabsId}-roles-panel`,
-            },
-            {
-              value: "maintenance",
-              label: translations.config("tabMaintenance"),
-              id: `${tabsId}-maintenance`,
-              panelId: `${tabsId}-maintenance-panel`,
-            },
-          ]}
-        />
-      </div>
-      <main className="pstack-body">
-        {visited.has("general") ? (
-          <div
-            hidden={tab !== "general"}
-            id={`${tabsId}-general-panel`}
-            role="tabpanel"
-            aria-labelledby={`${tabsId}-general`}
-          >
-            <GeneralSettingsView api={potetoApi} translations={translations} />
-          </div>
-        ) : null}
-        {visited.has("plugins") ? (
-          <div
-            hidden={tab !== "plugins"}
-            id={`${tabsId}-plugins-panel`}
-            role="tabpanel"
-            aria-labelledby={`${tabsId}-plugins`}
-          >
-            <RecommendedPluginsView api={pluginApi} translations={translations} />
-          </div>
-        ) : null}
-        {visited.has("roles") ? (
-          <div
-            hidden={tab !== "roles"}
-            id={`${tabsId}-roles-panel`}
-            role="tabpanel"
-            aria-labelledby={`${tabsId}-roles`}
-          >
-            <RoleSettingsView
-              api={roleApi}
-              translations={translations}
-              onDirtyChange={setRolesDirty}
-            />
-          </div>
-        ) : null}
-        {visited.has("maintenance") ? (
-          <div
-            hidden={tab !== "maintenance"}
-            id={`${tabsId}-maintenance-panel`}
-            role="tabpanel"
-            aria-labelledby={`${tabsId}-maintenance`}
-          >
-            <MaintenanceSettingsView api={maintenanceApi} translations={translations} />
-          </div>
-        ) : null}
+      <SegmentedTabs
+        label={translations.config("tabsLabel")}
+        value={tab}
+        onChange={selectTab}
+        items={[tabItem(CONFIG_TABS[0]), ...CONFIG_TABS.slice(1).map(tabItem)]}
+      />
+      <main className="pstack-body pstack-scroll">
+        {CONFIG_TABS.map(([value]) =>
+          visited.has(value) ? (
+            <div
+              key={value}
+              hidden={tab !== value}
+              id={`${tabsId}-${value}-panel`}
+              role="tabpanel"
+              aria-labelledby={`${tabsId}-${value}`}
+            >
+              {pages[value]}
+            </div>
+          ) : null,
+        )}
       </main>
       {discardDialog}
     </Modal>
