@@ -32,15 +32,15 @@ Read build and workspace configuration, real directories, and entry points until
 Present existing, missing, and proposed paths. Lead with recommendations for decisions the repository cannot supply:
 
 - **Decision records:** recommend them when choices are costly to reverse; a small script or disposable prototype usually needs none. When declined, omit new decision conventions and their pointer; preserve any existing setup outside the requested changes.
-- **Glossary layout:** recommend one file; split by context only for genuinely separate bounded contexts.
+- **Glossary:** include terms whose ambiguity affects naming or understanding. If none need clarification, skip a new glossary and its pointer. When useful, recommend one file; split only for separate bounded contexts.
 
 Use the requested paths and scope when supplied. On a rerun, limit the work to missing pieces and stale pointers. Ask only about choices the repository and request cannot resolve; prepare the concrete drafts before requesting any remaining write approval.
 
 ## 3. Draft source-backed content
 
-- **Architecture:** use a module table with real directories and entry points. Document dependency direction and extension points demonstrated by the code; put rationale in decision records.
-- **Glossary:** define three to five existing code terms whose ambiguity could produce divergent names.
-- **Decision conventions:** create no placeholder record. Leave any real record to `decision-write`; when enabled, draft `<dir>/AGENTS.md` following [the decision-record conventions](references/decision-conventions.md).
+- **Architecture:** describe actual module responsibilities, boundaries, and entry points in the clearest concise form. Include dependency direction and extension points where demonstrated by the code. Keep rationale needed to understand current boundaries nearby; link existing decision records for detailed alternatives and history.
+- **Glossary:** define the existing terms identified above, with no fixed quota or invented entries.
+- **Decision conventions:** preserve established format and lifecycle semantics. When enabled, draft missing conventions in `<dir>/AGENTS.md` using [the decision-record conventions](references/decision-conventions.md). Leave real records to `decision-write`; create no placeholder record.
 
 Present the resulting drafts together when write approval is still needed, and apply the approved set. Existing authorization for the identified work remains sufficient.
 

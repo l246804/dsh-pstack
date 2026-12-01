@@ -1,10 +1,10 @@
 # 查找并校验实现
 
-本参考用于落地锚点查找、仅记录提交回退和锚点校验。状态成对、取代、范围、确认和报告规则见主技能。
+本参考用于默认约定下的落地锚点查找、仅记录提交回退和锚点校验。项目约定不同时，按主技能选定的项目约定执行。
 
 ## 查找实现
 
-落地模式没有可用的候选锚点时，先按“校验锚点”解析 `<base>`，再检索触及记录 `Scope` 的提交与已合并 PR：
+落地模式没有可用的候选锚点时，先[解析默认分支](#解析默认分支)作为 `<base>`，再检索触及记录 `Scope` 的提交与已合并 PR：
 
 ```bash
 git log --since=<Date> --format='%H %cs %s' <base> --
@@ -25,25 +25,42 @@ gh pr list --state merged --search "<记录标题或范围关键词>" --json num
 
 直接询问是用 `commit:<记录提交>`，还是保持 `proposed` + `-`。只有用户确认后才写 `accepted` + `commit:<记录提交>`，并在报告中说明例外。若项目约定禁止此类锚点，确认必须明确授权该例外；技能自身不覆盖项目约定。记录提交不在默认分支时，保持 `proposed` + `-` 直到合并。
 
-## 校验锚点
+## 解析默认分支
 
-将 `<base>` 解析为默认分支：
+使用调用方明确提供的默认分支 ref，或项目指定的仓库。否则使用唯一远端；有多个远端时，依据 PR 目标仓库与 Git 配置确定目标仓库。PR 的比较基线不代表仓库的默认分支。
+
+对选中的 `<remote>`，检查其默认分支元数据：
 
 ```bash
-git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null ||
-  git rev-parse --verify origin/main 2>/dev/null ||
-  git rev-parse --verify origin/master 2>/dev/null ||
-  git rev-parse --verify main 2>/dev/null ||
-  git rev-parse --verify master 2>/dev/null
+git symbolic-ref --short refs/remotes/<remote>/HEAD
+# 可访问远端时，确认其公布的分支与最新提交：
+git ls-remote --symref <remote> HEAD
 ```
 
-校验每个拟写入的 `Implemented-by` 值：
+用 `git rev-parse --verify '<ref>^{commit}'` 确认选中的分支可解析为本地可用的提交。优先使用远端跟踪引用，而非同名本地分支。能取得远端最新 SHA 时，与其比较；本地对象过时或缺失时，将当前落地检查标为未核验。只能使用缓存元数据时，报告这一限制。没有远端的仓库使用项目明确约定或调用方提供的默认分支。
+
+报告仓库、选中 ref 及发现依据。仅存在 `main` 或 `master` 不能证明它是默认分支。目标仓库或默认分支仍有歧义时，报告无法解析；仅在请求的写入依赖它时询问。继续其他独立审计项。
+
+## 校验锚点
+
+提交锚点按上述流程解析 `<base>`。校验每个拟写入的 `Implemented-by` 值：
 
 | 值 | 命令 | 通过条件 |
 |---|---|---|
 | `PR #N` | `gh pr view N --json state,files` | `state` 为 `MERGED`，且改动实现该决策 |
 | `commit:SHA` | `git merge-base --is-ancestor SHA <base>` | 退出码为 0，且改动实现该决策 |
 
-用 `gh pr view N --json files --jq '.files[].path'` 或 `git show --pretty=format: --name-only SHA` 列出候选路径。按[历史实现路径](scope.zh.md#历史实现路径)检查范围覆盖及记录之外路径的要求。仅记录锚点需要经确认的例外。将路径及重命名证据交给范围检查。
+收集[实现路径](#实现路径)。按[历史实现路径](scope.zh.md#历史实现路径)检查范围覆盖及记录之外路径的要求。仅记录锚点需要经确认的例外。将路径及重命名证据交给范围检查。
 
-撰写模式中，改动未落地、校验失败、`gh` 不可用或 `<base>` 无法解析时，新记录保持 `proposed` + `-`，并报告证据或尝试过的 ref。落地模式中停止并报告，不编辑记录。基线无法解析也会阻止相对基线的范围检查；此时使用调用方提供的路径，或报告该证据不可用。既有 `accepted` 记录校验失败时不得降级；回到主技能的停下报告规则处理断裂锚点。仅更新 `Review` 时不读取本参考。
+撰写模式中，改动未落地或必需证据不可用时，新记录保持 `proposed` + `-`，并报告证据或尝试过的 ref。落地模式中停止并报告，不编辑记录。默认分支无法解析会阻止提交祖先和相对基线的范围检查，但不阻止通过目标仓库核验 PR 锚点。调用方已提供路径时可用其检查范围覆盖。既有 `accepted` 记录校验失败时不得降级；回到主技能的停下报告规则处理断裂锚点。仅更新 `Review` 时不读取本参考。
+
+## 实现路径
+
+查找、锚点校验、范围覆盖及复核历史计数使用相同的路径证据：
+
+```bash
+gh pr view N --json files --jq '.files[].path'
+git show --format= --name-only --diff-merges=first-parent SHA
+```
+
+Git 命令覆盖根提交与普通提交。合并提交对比第一父提交，展示此次合并引入该历史的改动；默认的 combined merge diff 可能遗漏这些路径。先确认命令成功，再判断空结果。

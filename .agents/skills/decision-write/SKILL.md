@@ -1,6 +1,6 @@
 ---
 name: decision-write
-description: Write, update, land, or supersede decision records when the user requests record work or project conventions require it. Land verifies implementation evidence; Review-only updates keep the current status.
+description: Write, update, land, or supersede decision records when requested or required by project conventions. Follow the project's lifecycle and verify implementation claims.
 ---
 
 # Write or update a decision record
@@ -22,6 +22,12 @@ Resolve `<dir>` in this order:
 Use the selected directory, follow its naming convention, and read its `AGENTS.md` and `README.md` conventions when present. If several candidates remain, ask which is current and wait. If none exists, report that no decision directory was found, suggest `/setup-project-docs`, and stop.
 
 `AGENTS.md` and `README.md` are conventions, not records; exclude both from searches, classification, and updates.
+
+## Select the conventions
+
+Use the project's documented record format, status meanings, supersession timing, and scope rules. Existing templates and records establish the format when no written format is available; status semantics need explicit evidence. The five-field format and lifecycle below are defaults for a project without an established convention, not a migration requirement.
+
+Apply the workflow using the project's equivalent fields and sections. If `accepted` means approval rather than implementation, update it from approval evidence; require landing evidence only for an implementation claim or anchor. Preserve fields the project uses and skip checks for concepts it does not track. Ask about unclear semantics only when they block the requested edit; report the selected convention and any unverified checks.
 
 ## Choose the mode
 
@@ -63,7 +69,7 @@ This step is complete when every hit has a disposition and every resulting edit 
 
 ## 3. Draft the record
 
-Follow `<dir>/AGENTS.md`, including heading language. In its absence, use:
+Follow the selected project convention, including heading language. When no established format exists, use:
 
 ```markdown
 # Decision: <one-line title>
@@ -85,7 +91,7 @@ Write `Background` independently of the chosen solution. For an accepted record,
 
 ## 4. Set status and verify the anchor
 
-`Status` and `Implemented-by` are one pair. Select the row supported by evidence and write both fields together:
+Under the default convention, `Status` and `Implemented-by` are one pair. Select the row supported by evidence and write both fields together:
 
 | Evidence | Status | Implemented-by |
 |---|---|---|
@@ -99,20 +105,15 @@ A new record stays `proposed` until it lands. `Implemented-by` identifies the im
 
 For Land without an anchor, or the record-only exception, read [Find and verify the implementation](references/land.md) before editing. For any other proposed anchor, use that reference's verification procedure without its discovery steps.
 
-Resolve `<base>` as the repository's default branch and report the selected ref. Verify every anchor. In Draft, unavailable evidence or an unresolved base leaves a new record `proposed` + `-`; in Land, stop and report without editing. If an existing `accepted` record's anchor fails verification, stop and report it rather than silently demoting it. Change only fields required by evidence; advancing `Review` alone leaves status unchanged.
+Resolve `<base>` as the repository's default branch when a commit anchor or base-relative scope check needs it, and report the selected ref. Verify every anchor. In Draft, unavailable required evidence leaves a new record `proposed` + `-`; in Land, stop and report without editing. If an existing `accepted` record's anchor fails verification, stop and report it rather than silently demoting it. Change only fields required by evidence; advancing `Review` alone leaves status unchanged.
 
 When a new draft replaces an old record, set the old record to `superseded` in the same approved edit set, even when it was `accepted`. Keep its body and anchor, add the cross-link, and write `Superseded-by: <new record path> — <one-line reason>` below `Review`. Ask for a missing reason and wait. A `proposed` old record keeps `Implemented-by: -`.
 
 ## 5. Check scope covers the change
 
-Use [Match Scope paths](references/scope.md) for every glob/path check, including its historical-path procedure for implementation evidence. The confirmed record-only fallback skips this check and reports the exception. Caller-supplied `scope` paths take precedence for this coverage check; they do not replace anchor verification.
+For the default `Scope` syntax, use [Match Scope paths](references/scope.md), including its historical-path procedure for implementation evidence. Otherwise use the selected project's scope rules. The confirmed record-only fallback skips this check and reports the exception. Caller-supplied `scope` paths take precedence for this coverage check; they do not replace anchor verification.
 
-Otherwise, for Land with a verified implementation, or Draft that only clarifies an already implemented decision's body or relationships, use the implementation paths verified in step 4:
-
-```bash
-gh pr view N --json files --jq '.files[].path'
-git show --pretty=format: --name-only SHA
-```
+Otherwise, for Land with a verified implementation, or Draft that only clarifies an already implemented decision's body or relationships, use the [implementation paths](references/land.md#implementation-paths) verified in step 4.
 
 For a Draft that introduces or changes the decision, use the corresponding current work; an older anchor does not prove the new choice. Collect base-relative commits and uncommitted changes:
 

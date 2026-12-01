@@ -1,6 +1,8 @@
 # Decision-record conventions
 
-When decision records are enabled, draft `<dir>/AGENTS.md` as the repository's authoritative format, scope, status, and search reference. Include:
+When decision records are enabled, draft `<dir>/AGENTS.md` as the repository's authoritative format, scope, status, and search reference. Preserve established conventions, including whether acceptance means approval or implementation and when supersession takes effect. Register existing conventions by pointer when they already have an authoritative source. Use the defaults below only for a new convention; changing an existing lifecycle requires an explicit request.
+
+For a new convention, include:
 
 - The five-field header: `Status`, `Date`, `Scope`, `Implemented-by`, `Review`.
 - The status/anchor pair rule and transitions, including immediate supersession by a new draft. A replaced `proposed` record retains `Implemented-by: -`; preserve its body rather than deleting or reverting it.
