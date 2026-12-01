@@ -12,7 +12,7 @@ Audit living project documents against current evidence, then stop after a read-
 - **Report:** `/docs-drift` or `/docs-drift report`. Do steps 1–5 without writing files.
 - **Fix:** `/docs-drift fix`. Do the same inspection, then steps 6–7. Fix authorizes evidence-backed documentation repairs within the requested scope.
 
-Accept optional paths or globs to add to or narrow the candidate set, plus optional exclusions. Ask when the requested mode or scope is ambiguous.
+Accept optional paths or globs to add to or narrow the candidate set, plus optional exclusions. For natural-language requests or calls from another workflow, use the mode and scope established by the request and existing authorization; a bare invocation remains Report. Ask only about ambiguity that materially changes the work and cannot be resolved from context.
 
 ## 1. Discover the maintained documents
 
@@ -57,13 +57,13 @@ Each check names the finding kind it reports. Apply every check to every maintai
 
 **Document responsibilities.** Check content against the document's scope. Directory guidance owns local responsibilities and operating rules; cross-directory content uses pointers with clear triggers, and cross-module relationships belong in project architecture. Report misplaced guidance as `Document scope`, naming its proper location.
 
-**Redundancy.** Find semantic duplication, scattered rules, repeated guardrails, and obsolete passages. Before proposing consolidation, identify an authoritative location. Preserve intentional summaries, audience-specific views, language variants, and unique qualifications. Report it as `Redundancy`.
+**Redundancy.** Find semantic duplication, scattered rules, repeated guardrails, and obsolete passages. Propose consolidating rules expressing the same requirement at an identified authoritative location, with pointers where needed. Preserve intentional summaries, audience-specific views, language variants, and unique scope, exceptions, rationale, and evidence pointers. Report it as `Redundancy`.
 
-**Implementation coupling.** Find guidance that mirrors changing headings, fields, defaults, file inventories, or script lists when a reference to the source or configuration would suffice. Retain stable contracts and rationale that code cannot explain. Before flagging a mirrored structure, establish whether a skill owns it as a discovery, parsing, generation, or record-format contract, or whether consumers rely on its template or fixed pointer location; validate such contracts against their consumers. Report unnecessary mirroring as `Implementation coupling`.
+**Implementation coupling.** Find guidance that mirrors changing headings, fields, defaults, file inventories, or script lists when a reference to the source or configuration would suffice. Check whether a particular fix has become a standing rule without evidence that its implementation choice is a lasting constraint. Long-term guidance should retain goals, constraints, and selection criteria; changeable call details belong in the maintained source or usage guide. An API name alone is not a finding: retain details needed for the document's purpose, stable contracts, and rationale that code cannot explain. Before flagging a mirrored structure, establish whether a skill owns it as a discovery, parsing, generation, or record-format contract, or whether consumers rely on its template or fixed pointer location; validate such contracts against their consumers. Report unnecessary mirroring or prescriptions as `Implementation coupling`.
 
-**Actionability.** Walk each instruction through its intended trigger and prerequisites. Check that pointers select the right branch and steps have observable completion conditions. Find ineffective instructions or extra procedural layers that obstruct the stated task. Report the concrete failure or ambiguity as `Actionability`.
+**Actionability.** Walk each instruction through its intended trigger, prerequisites, and consequences. Check that pointers select the right branch and steps have observable completion conditions. Find ineffective instructions, overgeneralized rules, or extra procedural layers that obstruct the stated task. Support an overgeneralization finding with a reachable case the rule misclassifies or a confirmed requirement it obstructs. Report the concrete failure or ambiguity as `Actionability`.
 
-**Unsupported elaboration.** Find unsupported facts, assumptions, or invented elaboration accumulated during iteration. Examples include fabricated module responsibilities, command behavior, configuration defaults, design rationale, compatibility, performance conclusions, test coverage, and acceptance status. Shrink disproven or unsupported elaboration to the smallest evidence-backed statement. Insufficient evidence alone makes a claim unverified, not a deletion candidate. Preserve the context of historical statements and explicit future plans. Report it as `Unsupported elaboration`.
+**Unsupported elaboration.** Find unsupported facts, assumptions, or invented elaboration accumulated during iteration. Examples include fabricated module responsibilities, command behavior, configuration defaults, design rationale, compatibility, performance conclusions, test coverage, and acceptance status. When evidence disproves a claim or establishes that a detail was invented, propose the smallest supported correction. Insufficient evidence alone makes a claim unverified, not a deletion candidate. Preserve the context of historical statements and explicit future plans. Report it as `Unsupported elaboration`.
 
 Report style, formatting, or completeness preferences only when they substantiate one of these findings. Complete this step when every check has been applied to every maintained document and every potential finding has a location, observed statement, supporting evidence or evidence boundary, a finding kind, and a proposed action.
 
@@ -84,7 +84,7 @@ Classify an item as needs-user-decision or unverified and exclude it from repair
 - A repair would change functionality, public contracts, acceptance criteria, or an established constraint.
 - Requirements, specifications, tests, and implementation support incompatible answers.
 - Evidence is insufficient or conflicting.
-- A fix requires changing implementation, generated output, vendored content, upstream content, or a protected source.
+- A fix requires implementation changes or direct edits to generated, vendored, upstream, or protected content.
 - Existing uncommitted changes make the intended state unclear.
 
 In Report, include these items and their evidence limits in the report and continue the read-only audit. In Fix, ask only when a concrete repair needs a decision or authorization beyond the existing scope; leave items with insufficient evidence unverified and continue authorized repairs elsewhere. Complete this step when every potential finding is classified as repairable, needs-user-decision, or unverified, and every repairable action is documentation-only.
@@ -104,7 +104,7 @@ Use one entry per finding:
   Disposition: repairable | needs-user-decision | unverified
 ```
 
-For redundancy, name the proposed authoritative location and what each other location will retain, merge, or link to. For implementation coupling, name the authoritative structure the copy should defer to. For unsupported elaboration, state whether to delete it or shrink it to an evidence-backed statement. When nothing needs attention, say so and list any remaining unverified items.
+For redundancy, name the proposed authoritative location and what each other location will retain, merge, or link to. For implementation coupling, name the source for changeable details or the lasting constraint and selection criteria the guidance should retain. For unsupported elaboration, distinguish evidence-backed correction or deletion from an unverified claim to retain. When nothing needs attention, say so and list any remaining unverified items.
 
 Report mode ends here without writing files or creating a report artifact. Complete this step when every maintained document and potential finding has a reported outcome, and every candidate has a reported classification or unresolved question.
 
@@ -114,7 +114,7 @@ For Fix, group the exact proposed edits by file and finding. Show exact replacem
 
 Proceed when the user has authorized these repairs. If write authorization is missing, request approval for the concrete edit set and wait; the user may approve any subset. Preserve unrelated content and existing user changes.
 
-Repair the authoritative source and synchronize intentional summaries and language variants where the evidence supports doing so. Use the project's generation procedure for generated results. Preserve every unique requirement, constraint, caveat, and evidence pointer during consolidation. If a new semantic conflict appears, stop that item and request a new decision rather than expanding the approved edit.
+Repair the authoritative source and synchronize intentional summaries and language variants where the evidence supports doing so. Regenerate or synchronize derived copies through the project's documented procedure after repairing an authorized maintained source. Preserve every unique requirement, constraint, caveat, and evidence pointer during consolidation. If a new semantic conflict appears, stop that item and request a new decision rather than expanding the approved edit.
 
 In living documentation, replace or delete obsolete implementation descriptions. Migration and compatibility guidance should cover currently supported behavior and actions users still need. Preserve the context of historical records.
 
@@ -122,7 +122,7 @@ Complete this step when every approved item has been applied exactly or remains 
 
 ## 7. Verify and close
 
-Re-read every changed document. Confirm that approved findings are resolved, links resolve, corresponding language views agree, consolidated content remains traceable, and no unapproved semantic change occurred.
+Re-read every changed document. Confirm that approved findings are resolved, links resolve, corresponding language views agree, consolidated content remains traceable, and no unapproved semantic change occurred. For simplifications, compare before and after to account for each unique requirement, constraint, exception, rationale, and necessary context. Judge the result by reduced maintenance burden with those meanings preserved, not a target reduction in lines or words.
 
 Run relevant existing project checks and record their actual results. Report changed files, resolved findings, approved omissions, unresolved questions, unverified claims, and verification evidence. When no edits were approved or needed, state that no files changed.
 
