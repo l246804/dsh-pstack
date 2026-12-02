@@ -23,14 +23,22 @@
       "sourceType": "local",
       "computedHash": "ea08742cdc4c3294f4fd14f31467b27783b4750a9298e5973d1421ef74c647bd"
     },
+    "domain-modeling": {
+      "source": "mattpocock/skills",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "computedHash": "6dbd300c37a2af209be0a30d415153d9a22aedd196766b73652bc044f667353b",
+      "via": "."
+    },
     "setup-project-docs": {
       "source": "./skills/authored",
       "sourceType": "local",
-      "computedHash": "88440f43a699d73452604aeb101f053d81ca901e83fba89952972407571bb928"
+      "computedHash": "079543bb14dcc03bdff671d9dcee768f2df1751ab8a1cadb1fce8cb0358e34f6"
     },
     "writing-for-agents": {
       "source": "mattpocock/skills",
-      "ref": "59db609eb1e18aaf59b63284d0e52255aff0c63c",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
       "computedHash": "95da47fc97af998e85b7d7e6d57b3ac76727c1e290cfe9ea09005aacb826959f",

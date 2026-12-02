@@ -13,9 +13,10 @@
       "source": "mattpocock/skills",
       "skills": [
         "writing-for-agents",
-        "retro"
+        "retro",
+        "domain-modeling"
       ],
-      "ref": "d1478fcb140db0b93c0c8df17bcfd311844749d0"
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
     },
     {
       "source": "cursor/plugins/cursor-team-kit/skills",

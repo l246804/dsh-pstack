@@ -25,9 +25,17 @@
       "computedHash": "8883a7d459c07a0b2ee06972e79baa634009aa3bab969a6650acbefac394ad41",
       "via": "."
     },
+    "domain-modeling": {
+      "source": "mattpocock/skills",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "computedHash": "6dbd300c37a2af209be0a30d415153d9a22aedd196766b73652bc044f667353b",
+      "via": "."
+    },
     "retro": {
       "source": "mattpocock/skills",
-      "ref": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/engineering/retro/SKILL.md",
       "computedHash": "b8d55851a2909e26c2dbb2e8563719c87b3b700559f604e4df344f8c27e21047",
@@ -35,7 +43,7 @@
     },
     "writing-for-agents": {
       "source": "mattpocock/skills",
-      "ref": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "sourceType": "github",
       "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
       "computedHash": "95da47fc97af998e85b7d7e6d57b3ac76727c1e290cfe9ea09005aacb826959f",

@@ -174,9 +174,8 @@
 | `deslop` | 在不改变行为的前提下，清理 diff 中多余的注释、防御性代码、类型断言和嵌套。 |
 | `control-ui` | 操作本地 Web、IDE 或 Electron 界面，采集视觉或可访问性证据。 |
 | `control-cli` | 操作交互式 CLI 或 TUI，采集终端操作记录或性能证据。 |
-| `decision-write` | 以可追踪的生命周期记录设计取舍、理由和实现证据。 |
-| `decision-audit` | 在设计历史累积后，检查记录状态、范围、实现锚点和取代关系。 |
-| `setup-project-docs` | 为项目建立架构、术语、决策约定和文档指针。 |
+| `domain-modeling` | 厘清领域术语，更新术语表，记录架构决策背后的取舍。 |
+| `setup-project-docs` | 建立架构文档和查阅项目术语表、决策记录的指引。 |
 | `docs-drift` | 巡检持续维护的文档，修复获批的漂移、冗余和无依据表述。 |
 
 ## 🔌 可选 DSH 插件
@@ -281,7 +280,7 @@
 - [pstack](https://github.com/cursor/plugins/tree/main/pstack)，由 Lauren Tan 与 Cursor 团队设计并开源，是本项目的工作流基础。
 - [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)，由 DeepSeek 团队开发，是本插件的运行平台。
 - [cursor-team-kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit)，是 vendored `deslop`、`control-ui` 与 `control-cli` 技能的来源。
-- [mattpocock/skills](https://github.com/mattpocock/skills)，是 vendored `writing-for-agents` 与 `retro` 技能的来源。
+- [mattpocock/skills](https://github.com/mattpocock/skills)，是 vendored `writing-for-agents`、`retro` 和 `domain-modeling` 技能的来源。
 
 随包第三方技能的来源版本见 [`skills/skills-lock.json`](./skills/skills-lock.json)。本项目是社区移植，不是 Cursor 或 DeepSeek 官方发行。
 

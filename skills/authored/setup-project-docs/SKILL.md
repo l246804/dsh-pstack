@@ -1,63 +1,30 @@
 ---
 name: setup-project-docs
-description: Bootstrap architecture, glossary, decision-record conventions, and root agent-doc pointers; rerun to fill approved gaps.
+description: Set up a project's architecture guide and the instructions for reading its glossary and architecture decisions.
 disable-model-invocation: true
 ---
 
 # Set up project docs
 
-Create or complete living project documentation and its context pointers. Work within the user's authorized scope; obtain approval for proposed content when writing has not already been authorized.
+## Explore
 
-| Piece | Answers | Default location |
-|---|---|---|
-| Architecture | What is the system now? | `docs/architecture.md` |
-| Glossary | What is each concept called? | `docs/glossary.md` |
-| Decision conventions | How are decisions recorded and found? | `docs/decisions/AGENTS.md` |
-| Pointers | When should an agent open each document? | Root `AGENTS.md` |
+Read the root `AGENTS.md`, any existing architecture guide, and `docs/agents/domain.md`. Look for `GLOSSARY.md`, `GLOSSARY-MAP.md`, and both root and context-local `docs/adr/` directories.
 
-## 1. Inventory the repository
+Trace the main entry points and follow their calls across module boundaries. Use these observations to revise the existing architecture guide or draft `docs/architecture.md`. Describe what each major module owns and which other modules it depends on. Draw a diagram when a dependency or data flow is easier to follow visually.
 
-Inspect root `AGENTS.md` and existing architecture and glossary documents. Resolve `<dir>` in this order:
+## Agree on the layout
 
-1. Use a caller-supplied record or directory path.
-2. Otherwise, resolve the decision pointer in root `AGENTS.md` under `## Project docs` when it points to an existing `<dir>/AGENTS.md`.
-3. Otherwise, inspect `docs/decisions/`, `docs/adr/`, and `doc/adr/`.
+Summarize what you found. Default to one root glossary and one ADR directory. If workspace configuration or independently developed packages suggest several domain contexts, show how the contexts would be organized and ask which layout the user wants. An existing glossary map already answers that question.
 
-Use the selected directory and read its `AGENTS.md` and `README.md` conventions when present. If several candidates remain, ask which is current and wait. When none exists, use the default location from the table.
+Draft the architecture guide, the project's reading instructions in `docs/agents/domain.md` using [the domain guide template](domain.md), and the root pointers. Adapt the template to the agreed layout and actual paths. Show the drafts together and let the user confirm or edit them.
 
-Read build and workspace configuration, real directories, and entry points until every principal module has a source-backed responsibility. Finish with an outline for each proposed document and an explicit list of facts the repository cannot supply.
+## Write
 
-## 2. Resolve the scope
+Create or update the project documentation section in the root `AGENTS.md`. The root needs only a short pointer for each topic, for example:
 
-Present existing, missing, and proposed paths. Lead with recommendations for decisions the repository cannot supply:
-
-- **Decision records:** recommend them when choices are costly to reverse; a small script or disposable prototype usually needs none. When declined, omit new decision conventions and their pointer; preserve any existing setup outside the requested changes.
-- **Glossary layout:** recommend one file; split by context only for genuinely separate bounded contexts.
-
-Use the requested paths and scope when supplied. On a rerun, limit the work to missing pieces and stale pointers. Ask only about choices the repository and request cannot resolve; prepare the concrete drafts before requesting any remaining write approval.
-
-## 3. Draft source-backed content
-
-- **Architecture:** use a module table with real directories and entry points. Document dependency direction and extension points demonstrated by the code; put rationale in decision records.
-- **Glossary:** define three to five existing code terms whose ambiguity could produce divergent names.
-- **Decision conventions:** create no placeholder record. Leave any real record to `decision-write`; when enabled, draft `<dir>/AGENTS.md` following [the decision-record conventions](references/decision-conventions.md).
-
-Present the resulting drafts together when write approval is still needed, and apply the approved set. Existing authorization for the identified work remains sufficient.
-
-## 4. Write or update
-
-Create or update exactly the approved paths, editing existing files in place. Keep one `## Project docs` block in root `AGENTS.md`, adapted to its language and actual paths:
-
-```markdown
-## Project docs
-
-- Read `docs/architecture.md` before changing a module; update it when module boundaries or entry points change.
-- Read `docs/glossary.md` when naming a concept; add terms when introducing concepts.
-- Before starting any repository task, read `docs/decisions/AGENTS.md` and follow its search rules to read the records relevant to the task.
+```md
+- Before changing a module boundary, consult [the architecture guide](docs/architecture.md).
+- At the start of a task, follow [the domain guide](docs/agents/domain.md) to find relevant terms and decisions. Before finishing, check whether any new or changed decision warrants an ADR.
 ```
 
-This block contains only document pointers. Include a template line only when its target is an approved document or an existing document the project uses. Add or update the approved pointers in place, using the root document's language and actual paths. Preserve existing valid pointers outside the approved changes, including project-specific documents. Remove a pointer only when its removal was approved. Leave decision status meanings and record-selection rules in the decision directory's `AGENTS.md`.
-
-## 5. Verify and report
-
-Confirm that every approved path was written or updated, root `AGENTS.md` contains one `## Project docs` block with only document pointers, and every pointer resolves to a retained document from the repository root. Report written, updated, and skipped paths with reasons. Report pointer changes without assuming when the host reloads agent instructions.
+Write the agreed documents and check that the root pointers resolve. Leave glossary entries and ADRs until project work settles a term or decision. Tell the user where to edit the architecture guide and the domain reading instructions.
