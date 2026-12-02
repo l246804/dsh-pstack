@@ -10,13 +10,16 @@ packages:
   - playground
   - native
 
-allowBuilds:
-  agent-browser: true
-  simple-git-hooks: true
+permissions:
+  agent-browser:
+    build: true
+    skills: false # skills sync manages the project's copy.
+  simple-git-hooks:
+    build: true
 
 catalogs:
   agentic:
-    skills: ^1.7.4
+    skills: ^1.10.0
   browser:
     agent-browser: 0.41.2
   cli:
@@ -165,3 +168,4 @@ minimumReleaseAgeExclude:
   - "@deepseek-ai/dsh-ptc-runtime@0.2.3-alpha.3"
   - "@deepseek-ai/dsh-tool-registry-native@0.2.3-alpha.3"
   - "@deepseek-ai/dsh-tool-registry-ptc@0.2.3-alpha.3"
+  - skills@1.10.0

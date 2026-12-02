@@ -47,7 +47,7 @@
     "./client": "./dist/client.js"
   },
   "scripts": {
-    "prepare": "vp config && skills experimental_sync -y -a universal --copy && skills add ./skills/authored -y -a universal",
+    "prepare": "vp config && skills sync -y -a universal --copy && skills add ./skills/authored -y -a universal --copy",
     "ci": "vp check && vp run typecheck && vp run playground:typecheck && vp test && vp run native:generate:check && vp run surface:check && vp run metadata:check && vp run build",
     "surface:generate": "vpx scripts/release-surface.ts --write",
     "surface:check": "vpx scripts/release-surface.ts --check",
@@ -153,11 +153,6 @@
       ],
       "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
     },
-    {
-      "source": "npm:agent-browser",
-      "skills": [
-        "agent-browser"
-      ]
-    }
+    "npm:agent-browser"
   ]
 }

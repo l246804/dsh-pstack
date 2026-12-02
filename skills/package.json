@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "skills experimental_sync -y -a universal --copy"
+    "prepare": "skills sync -y -a universal --copy"
   },
   "devDependencies": {
     "skills": "catalog:agentic"

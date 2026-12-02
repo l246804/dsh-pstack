@@ -1,38 +1,42 @@
 {
-  "version": 1,
   "skills": {
     "agent-browser": {
+      "computedHash": "c3d8b82b1b229c3697cf5f21b5202375a7e6aea21c7059ab30f0bc6972664a98",
+      "skillPath": "skills/agent-browser/SKILL.md",
       "source": "agent-browser",
       "sourceType": "node_modules",
-      "skillPath": "skills/agent-browser/SKILL.md",
-      "version": "0.41.2",
-      "computedHash": "60a9cbe5af176150582c019e16e5d3703a41bb02d88438e881349876120d7944"
+      "version": "0.41.2"
     },
     "docs-drift": {
+      "computedHash": "a756b97ea7a87ecaff69d4edc9f7c3d334aea4167276aa2cd26834612e5ea9a1",
+      "installMode": "copy",
       "source": "./skills/authored",
-      "sourceType": "local",
-      "computedHash": "ea08742cdc4c3294f4fd14f31467b27783b4750a9298e5973d1421ef74c647bd"
+      "sourceType": "local"
     },
     "domain-modeling": {
-      "source": "mattpocock/skills",
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "computedHash": "ac7f5e4da794edf7939deeef09bce56c3e5d24de32d63c04eea2b8adb8b05880",
       "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
-      "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": "6dbd300c37a2af209be0a30d415153d9a22aedd196766b73652bc044f667353b",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
       "via": "."
     },
     "setup-project-docs": {
+      "computedHash": "8c8f898cd500063ff3a071632d3da6be0cd08cea228184cb280347307bd633ba",
+      "installMode": "copy",
       "source": "./skills/authored",
-      "sourceType": "local",
-      "computedHash": "079543bb14dcc03bdff671d9dcee768f2df1751ab8a1cadb1fce8cb0358e34f6"
+      "sourceType": "local"
     },
     "writing-for-agents": {
-      "source": "mattpocock/skills",
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca",
       "ref": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
-      "sourceType": "github",
       "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
-      "computedHash": "95da47fc97af998e85b7d7e6d57b3ac76727c1e290cfe9ea09005aacb826959f",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
       "via": "."
     }
-  }
+  },
+  "version": 2
 }

@@ -165,8 +165,8 @@ settings:
 catalogs:
   agentic:
     skills:
-      specifier: ^1.7.4
-      version: 1.7.4
+      specifier: ^1.10.0
+      version: 1.10.0
   browser:
     agent-browser:
       specifier: 0.41.2
@@ -482,7 +482,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       skills:
         specifier: catalog:agentic
-        version: 1.7.4
+        version: 1.10.0
       typescript:
         specifier: catalog:cli
         version: 7.0.2
@@ -511,7 +511,7 @@ importers:
     devDependencies:
       skills:
         specifier: catalog:agentic
-        version: 1.7.4
+        version: 1.10.0
 
 packages:
 
@@ -2278,6 +2278,9 @@ packages:
     version: 24.22.3
     hasBin: true
 
+  nostics@1.4.0:
+    resolution: {integrity: sha512-WjXHOuNuzY3MPKOoCT2zL1Sa3cS2mOUe4o8F94JvBOH2cGfyNItbQmCb2pNHIxoodd5O+vtmmHq7PoSZVGgCHA==}
+
   npm-run-path@6.0.0:
     resolution: {integrity: sha512-9qny7Z9DsQU8Ou39ERsPU4OZQlSTP47ShQzuKZ6PRXpYLtIFgl/DEBYEXKlvcEa+9tHVcK8CF81Y2V72qaZhWA==}
     engines: {node: '>=18'}
@@ -2394,8 +2397,8 @@ packages:
     resolution: {integrity: sha512-2wcC/oGxHis/BoHkkPwldgiPSYcpZK3JU28WoMVv55yHJgcZ8rlXvuG9iZggz+sU1d4bRgIGASwyWqjxu3FM0g==}
     engines: {node: '>=18'}
 
-  skills@1.7.4:
-    resolution: {integrity: sha512-lHZJksE8UImNAr+LL6unqq7jERjdFw5EJasm17srycwL7rXHGdCmgu1L1ttLxUO9i3rdH+QQig+px0icHqLmRw==}
+  skills@1.10.0:
+    resolution: {integrity: sha512-GCi3k1IoaJuRlra9ebby+ANYphAnkBiehRm6ql+FIGA33pM6cLGTWLyrzC+Pxt5HIT95q5o92niW8B0oKWM2fQ==}
     engines: {node: '>=22.20.0'}
     hasBin: true
 
@@ -3957,6 +3960,8 @@ snapshots:
 
   node@runtime:24.22.3: {}
 
+  nostics@1.4.0: {}
+
   npm-run-path@6.0.0:
     dependencies:
       path-key: 4.0.0
@@ -4073,8 +4078,9 @@ snapshots:
       mrmime: 2.0.1
       totalist: 3.0.1
 
-  skills@1.7.4:
+  skills@1.10.0:
     dependencies:
+      nostics: 1.4.0
       tar: 7.5.22
       yaml: 2.9.1
 
