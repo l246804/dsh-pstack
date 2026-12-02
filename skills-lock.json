@@ -8,16 +8,6 @@
       "version": "0.41.2",
       "computedHash": "60a9cbe5af176150582c019e16e5d3703a41bb02d88438e881349876120d7944"
     },
-    "decision-audit": {
-      "source": "./skills/authored",
-      "sourceType": "local",
-      "computedHash": "1ee43ad5b3a7b801c3a5856f0cacbafb2a7c3e5160d56da75ec4c6d6ca76e1dd"
-    },
-    "decision-write": {
-      "source": "./skills/authored",
-      "sourceType": "local",
-      "computedHash": "2049fafb555b231b8a113db9079aff1ae6a5603055b4eb56446c5032f2434224"
-    },
     "docs-drift": {
       "source": "./skills/authored",
       "sourceType": "local",

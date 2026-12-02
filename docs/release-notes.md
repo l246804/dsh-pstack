@@ -16,8 +16,7 @@
 - 改动：关键 `git diff`、`src/dsh.md`、`src/surface.json`、`native/upstream.lock.json`。
 - 差异：之前怎样、现在怎样，从提交和 diff 归纳；新增能力没有「之前」，写新增了什么。
 - 结果：使用者能感知什么、要不要迁移，从行为、测试、接口形状判断，但按工具粒度写，不抄具体字段。
-- 原因：驱动它的真实约束或事件，比如上游 Cursor / Claude Code 的对应实现、DSH 平台哪里不支持、实践中踩过的坑，出自 `docs/decisions/` 决策记录和用户确认。
-- 一条变更来自决策记录时，在原因里引用 `docs/decisions/<file>`。
+- 原因：驱动它的真实约束或事件，比如上游 Cursor / Claude Code 的对应实现、DSH 平台哪里不支持、实践中踩过的坑。有相关 ADR 时引用 `docs/adr/<文件名>`，其余原因向用户确认。
 - 贡献者：从 `<上一 tag>..HEAD` 的提交标题取 `#<PR>`，用 `gh pr list --state merged --base main --limit 100 --json number,author,mergedAt,title` 按 `mergedAt` 晚于上一 tag 的提交时间过滤，作者取 `author.login`；再用 `git log --no-merges --format='%an <%ae>%n%(trailers:key=Co-authored-by,valueonly)' <上一 tag>..HEAD` 同时读取提交作者与 `Co-authored-by:` trailer，补充直接推送的作者和共同作者，并按身份去重。PR 作者以 gh 的账号为准，直接提交只写提交里的姓名，不反推账号；gh 不可用时回退到提交作者，并在确认时说明取不到 PR 账号。
 
 ## 逐条确认

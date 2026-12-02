@@ -34,16 +34,15 @@ release. Add a tool name to select part of the graph. For example, run
 
 ## Project docs
 
-- 修改模块前阅读 `docs/architecture.md`；模块边界或入口变化时同步更新。
-- 为概念命名时阅读 `docs/glossary.md`；引入新概念时补充术语。
-- 开始任何仓库任务前，阅读 `docs/decisions/AGENTS.md`，按其中的查找规则阅读与任务相关的记录。
+- 修改模块前查阅[架构文档](./docs/architecture.md)，模块边界或入口变化时同步更新。
+- 任务开始时，按[领域文档指引](./docs/agents/domain.md)查阅相关术语和决定，在收尾时判断本次取舍是否需要记录。
 - 升级 DSH 基线时按 `docs/dsh-baseline-bump.md` 执行，装配审查是其中一步，不能只看版本声明。
 - 生成或修改发布说明前，阅读 [docs/release-notes.md](./docs/release-notes.md)，按其中流程执行。
 
 ## 实现与文档
 
 - 说明和代码以实际需求、已观察行为或当前契约下可达的流程为依据；不为尚无依据或正常流程不会发生的假设场景增加说明、预留、兜底或防御代码。
-- 除决策记录外，所有文档以最新实现和当前约定为准；实现变化时替换或删除旧说明，不留存旧版实现方式的介绍或沿革。
+- 描述项目现状和操作流程的文档以当前实现和约定为准，随实现变化替换或删除旧说明。
 
 ## 目录文档
 

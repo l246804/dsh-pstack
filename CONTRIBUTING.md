@@ -5,7 +5,7 @@ dsh-pstack ports the pstack workflows to DeepSeek Harness. This file covers what
 ## Before you start
 
 - Read `AGENTS.md` at the repository root, then the `AGENTS.md` in the directory you are changing, if that directory has one. Each directory document carries the rules for that directory.
-- Decisions under `docs/decisions/` bind the implementation. `docs/decisions/AGENTS.md` explains how to find the records that match your paths, and an accepted record outranks a preference.
+- Follow the [domain guide](./docs/agents/domain.md) to find project terminology and decisions relevant to your change. If you propose revisiting a decision, cite the record and explain what has changed.
 - Put throwaway files in `.tmp/`. Do not commit them.
 
 ## Setup
@@ -30,7 +30,7 @@ The pull request check runs this command, so run it before you push.
 
 ## Review
 
-A maintainer merges a pull request after its check passes. When a change picks one design over another with a real tradeoff, expect a question about the alternative you rejected. That is what the records under `docs/decisions/` are for.
+A maintainer merges a pull request after its check passes. Be ready to explain why you chose one design over another. The domain guide explains when that rationale warrants an ADR.
 
 ## Licensing
 

@@ -50,4 +50,4 @@ DSH 基线变化后，对每个包装工具核对下面五件事，任一变化�
 ## 与其它文档的关系
 
 - 装配审查的时机和顺序见 [../../docs/dsh-baseline-bump.md](../../docs/dsh-baseline-bump.md)。
-- 需要长期保留、且有替代方案代价的选择，写成 `docs/decisions/` 的记录，不在本文展开理由。
+- 包装方案涉及新的设计取舍时，按[领域文档指引](../../docs/agents/domain.md)判断是否需要 ADR。
