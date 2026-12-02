@@ -56,10 +56,11 @@ jobs:
           if [[ "$VERSION" == *-* ]]; then
             PRERELEASE="${VERSION#*-}"
             TAG="${PRERELEASE%%.*}"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
           else
             TAG="latest"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Publishing $VERSION with dist-tag: $TAG"
 
@@ -84,9 +85,10 @@ jobs:
       - name: Create or update GitHub Release
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --notes-file RELEASE.md
+            gh release edit "$GITHUB_REF_NAME" --notes-file RELEASE.md --prerelease="$PRERELEASE"
           else
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file RELEASE.md --verify-tag
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file RELEASE.md --verify-tag --prerelease="$PRERELEASE"
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ steps.dist-tag.outputs.prerelease }}
