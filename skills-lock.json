@@ -21,7 +21,7 @@
     "docs-drift": {
       "source": "./skills/authored",
       "sourceType": "local",
-      "computedHash": "54fafee4b5b183682a2dbd39a05a12a83067b37aaab090c0fe00b47701211921"
+      "computedHash": "ea08742cdc4c3294f4fd14f31467b27783b4750a9298e5973d1421ef74c647bd"
     },
     "setup-project-docs": {
       "source": "./skills/authored",

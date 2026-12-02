@@ -18,7 +18,7 @@ Accept optional paths or globs to add to or narrow the candidate set, plus optio
 
 Start with the requested documents and the project's existing documentation entry points, including applicable agent instructions and linked language variants. A particular filename or directory layout is not required.
 
-Read the project's maintenance rules and follow pointers designating documents to review or keep synchronized. Use its actual names, locations, and update conventions. Ordinary links may supply evidence or receive link checks without recursively adding their targets to the full scan.
+Use project instructions to identify candidate documents, including required reading, procedures to follow, and documents designated for review, updates, or synchronization. Use the project's actual names, locations, and update conventions. Ordinary links may supply evidence or receive link checks without recursively adding their targets to the full scan.
 
 Apply explicit paths, globs, narrowing, and exclusions to the candidate set. A whole-repository request broadens candidate discovery without automatically including every stored document in the audit. Read the nested agent instructions governing each candidate.
 
