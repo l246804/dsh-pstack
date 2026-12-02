@@ -738,14 +738,28 @@ describe("active subagent count", () => {
     expect(activeSubagentCount(events)).toBe(0);
   });
 
-  it("still recognizes the background subagent completion notice", () => {
+  it("settles only the sending child, including when it declines the task", () => {
     const events: SessionEvent[] = [
       { type: "subagent/catalog", data: { childId: "child-1", name: "agent-1" } },
-      {
-        type: "user/message",
-        data: { content: [{ type: "text", text: "Background subagent agent-1 finished" }] },
-      },
+      { type: "subagent/catalog", data: { childId: "child-10", name: "agent-10" } },
+      userMessage("Background subagent agent-1 finished."),
     ];
+    expect(activeSubagentCount(events)).toBe(2);
+    events.push({
+      type: "user/message",
+      data: {
+        source: { kind: "subagent-settled", senderSessionId: "child-10", stopReason: "completed" },
+        content: [{ type: "text", text: "Background subagent agent-10 finished." }],
+      },
+    });
+    expect(activeSubagentCount(events)).toBe(1);
+    events.push({
+      type: "user/message",
+      data: {
+        source: { kind: "subagent-settled", senderSessionId: "child-1", stopReason: "refusal" },
+        content: [{ type: "text", text: "Background subagent agent-1 declined the task." }],
+      },
+    });
     expect(activeSubagentCount(events)).toBe(0);
   });
 });

@@ -42,40 +42,18 @@ export function waitForSettledSession(
   throw new Error("scenario deadline exceeded while waiting for session to settle");
 }
 
-function eventText(event: SessionEvent): string {
-  const content = (event.data as { content?: unknown } | undefined)?.content;
-  if (!Array.isArray(content)) return "";
-  return content
-    .map((part) =>
-      part && typeof part === "object" && (part as { type?: string }).type === "text"
-        ? ((part as { text?: string }).text ?? "")
-        : "",
-    )
-    .join("");
-}
-
 /**
  * Async subagents finish after the main turn ended and then start a follow-up turn.
  * Capture must wait until every spawned subagent reports finished, so the record and
  * screenshot include the completion result instead of stopping at the dispatch notice.
  */
 export function activeSubagentCount(events: readonly SessionEvent[]): number {
-  // rc.2 addresses children by name and its completion notice reads
-  // "Background subagent <name>". Older runtimes used the Session id. Track both
-  // handles per cataloged child and accept a finish notice that carries either.
-  // Workflow children never emit that notice; their run ends with a run-end event.
-  const handles = new Map<string, Set<string>>();
-  const finished = new Set<string>();
+  const active = new Set<string>();
   const workflowChildren = new Map<string, Set<string>>();
   for (const event of events) {
     if (event.type === "subagent/catalog") {
-      const data = event.data as { childId?: unknown; name?: unknown } | undefined;
-      const childId = typeof data?.childId === "string" ? data.childId : undefined;
-      if (childId === undefined) continue;
-      const set = handles.get(childId) ?? new Set<string>();
-      set.add(childId);
-      if (typeof data?.name === "string" && data.name !== "") set.add(data.name);
-      handles.set(childId, set);
+      const childId = event.data?.childId;
+      if (typeof childId === "string") active.add(childId);
       continue;
     }
     if (event.type === "tool-workflow/agent-start") {
@@ -89,22 +67,16 @@ export function activeSubagentCount(events: readonly SessionEvent[]): number {
     if (event.type === "tool-workflow/run-end") {
       const data = event.data as { runId?: unknown } | undefined;
       if (typeof data?.runId !== "string") continue;
-      for (const childId of workflowChildren.get(data.runId) ?? []) finished.add(childId);
+      for (const childId of workflowChildren.get(data.runId) ?? []) active.delete(childId);
       continue;
     }
     if (event.type !== "user/message") continue;
-    const text = eventText(event);
-    for (const [childId, names] of handles) {
-      if (finished.has(childId)) continue;
-      for (const handle of names) {
-        if (text.includes(`Background subagent ${handle}`) && /finished|was stopped/.test(text)) {
-          finished.add(childId);
-          break;
-        }
-      }
+    const source = event.data?.source as { kind?: unknown; senderSessionId?: unknown } | undefined;
+    if (source?.kind === "subagent-settled" && typeof source.senderSessionId === "string") {
+      active.delete(source.senderSessionId);
     }
   }
-  return handles.size - finished.size;
+  return active.size;
 }
 
 export function waitForSubagentsSettled(
