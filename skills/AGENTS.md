@@ -10,8 +10,8 @@
 
 ## 修改与同步
 
-- 修改 authored 来源后，在仓库根运行 `vp run prepare`，从本地目录复制到开发安装位置。提交来源、根安装副本和根 `skills-lock.json`。
-- 更新 vendored 时修改本目录 `package.json` 的来源/ref，在本目录运行 `vp run prepare`，提交配置、vendored 副本和本目录锁文件。根开发工具与发布技能分别钉定，无需强制使用相同 ref。
+- 修改 authored 来源后，在仓库根运行 `vp run prepare` 复制到开发安装位置。提交来源、根安装副本和根 `skills-lock.json`。
+- 更新 vendored 时修改本目录 `package.json` 的来源/ref，在本目录运行 `vp run prepare`，提交配置、vendored 副本和本目录锁文件。根开发工具与发布技能分别钉定，不要求相同 ref。
 
 ## 用户文档
 
