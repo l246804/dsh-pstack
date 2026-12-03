@@ -217,6 +217,9 @@ catalogs:
     happy-dom:
       specifier: ^21.0.4
       version: 21.0.4
+    js-yaml:
+      specifier: ^5.5.0
+      version: 5.5.0
   types:
     '@deepseek-ai/dsh-agent':
       specifier: 0.2.3-alpha.3
@@ -471,6 +474,9 @@ importers:
       happy-dom:
         specifier: catalog:testing
         version: 21.0.4
+      js-yaml:
+        specifier: catalog:testing
+        version: 5.5.0
       node:
         specifier: runtime:24.22.3
         version: runtime:24.22.3

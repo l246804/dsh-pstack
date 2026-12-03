@@ -17,7 +17,7 @@
 | 工作流 | `src/poteto-toggle.ts` 和 `src/poteto/` 管理会话提示、工具限制和 sidecar。新会话默认值 `potetoDefault` 存于 `$DSH_HOME/pstack/settings.json`，启动时迁入旧 `pstack-settings.json`。 |
 | 旧日志 | 开关服务打开 sidecar 后挂载 `src/poteto/maintenance-service.ts`，等待修复再注册投影。该子服务及 `maintenance.ts` 负责维护 Remote、修复队列和日志转换，随开关服务卸载。 |
 | Preset | `src/preset.ts` 注册装配组合，`src/readonly.ts` 使用宿主只读策略。文案在 `src/client/locales/` 或 `src/presets/preset-copy.ts`。 |
-| Client | `src/client/index.ts` 通过 `plugins.detail.actions` 打开配置对话框，适配页面 API。`pages/`、`roles/` 管理交互和草稿，`components/` 组合宿主 primitives。角色及工作流数据走 Remote，关联插件管理使用可选宿主接口。 |
+| Client | `src/client/index.ts` 通过 `plugins.detail.actions` 打开配置对话框，通过 `conversation.input.left` 提供手动技能选择器。`pages/`、`roles/` 管理配置交互和草稿，`skills/` 维护精选技能目录与插入逻辑，`components/` 组合宿主 primitives。技能命令经宿主 `InputActions` 写入草稿，角色及工作流数据走 Remote，关联插件管理使用可选宿主接口。 |
 
 ### 角色配置与委派
 
@@ -63,5 +63,7 @@
 agent 手动检查客户端交互时自行管理浏览器，复用独立的 adapted/ui worker。[UI 验证](../playground/docs/ui.md)
 
 ## 验证分层
+
+手动技能选择器的 `src/client/skills/catalogue.ts` 保存已核对的上游名称、描述及本地场景分组；英文展示复用该描述，译文和场景标题在 `src/client/locales/skills.ts`。`src/tests/manual-skills-upstream-drift.test.ts` 比较打包技能的 frontmatter，描述改变、技能删除或改名都会使 `vp test` 失败并显示差异。升级 pstack 时先复核入选技能正文、译文、标题和分组，再手动更新已核对原文；生成流程不刷新这份记录。该检查只覆盖名称与描述，正文行为变化仍由升级差异审查发现。
 
 `vp run ci` 统一执行静态检查、根与 playground 类型检查、自动化测试、生成树一致性（`native:generate:check`）、工具清单、发布元数据检查和构建。测试归所属目录，仓库发布测试在根 `tests/`。`native/tests/` 查钉定、生成转换、缺口枚举；`playground/tests/` 查场景契约与集成，`playground:gap-lock` 核对 confirmed 缺口覆盖与描述指纹。真实 Cordis、profile、模型验证按需在 playground 运行，原始证据留在 worker，结论及选用截图入 `playground/results/`。当前协议和行为以官方类型、`src/` 实现及契约测试为准。[验证场指引](../playground/AGENTS.md)

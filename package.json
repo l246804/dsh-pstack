@@ -102,6 +102,7 @@
     "agent-browser": "catalog:browser",
     "bumpp": "catalog:cli",
     "happy-dom": "catalog:testing",
+    "js-yaml": "catalog:testing",
     "react": "catalog:ui",
     "react-dom": "catalog:ui",
     "skills": "catalog:agentic",

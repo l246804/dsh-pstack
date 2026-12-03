@@ -1,4 +1,30 @@
 /* Shared page composition; DSH controls retain their own appearance. */
+/* Menu has no width prop. Full translated descriptions need a readable column. */
+.pstack-skill-menu[data-menu-popup] {
+  width: min(420px, calc(100vw - 24px));
+  max-width: min(420px, calc(100vw - 24px));
+  /* The empty-session composer sits near mid-screen; leave room above its trigger. */
+  max-height: min(480px, calc(50dvh - 24px));
+}
+.pstack-skill-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pstack-skill-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.pstack-skill-heading code {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
 .pstack-config-modal,
 .pstack-budget-panel,
 .pstack-maintenance-panel {

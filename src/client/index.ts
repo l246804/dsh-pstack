@@ -19,6 +19,7 @@ import { createPstackConfigAction } from "./pages/PstackConfigDialog.tsx";
 import { PotetoModeToggle } from "./components/PotetoModeToggle.tsx";
 import { POTETO_MODE_EVENT } from "./lib/poteto-mode.ts";
 import { PotetoModeBadge } from "./components/PotetoModeBadge.tsx";
+import { ManualSkillPicker } from "./components/ManualSkillPicker.tsx";
 import { showToast } from "./lib/toast.ts";
 import { NS, catalogs } from "./locales/index.ts";
 import type { PluginManagerApi } from "./pages/RecommendedPluginsPage.tsx";
@@ -62,6 +63,13 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   );
   ctx.effect(() => ctx.locale.register(NS.roles, catalogs.roles), "pstack-config.locale.roles");
   ctx.effect(() => ctx.locale.register(NS.poteto, catalogs.poteto), "pstack-config.locale.poteto");
+  ctx.effect(() => ctx.locale.register(NS.skills, catalogs.skills), "pstack-skills.locale");
+  ctx.slots.inject("conversation.input.left", () =>
+    ctx.slots.register(
+      { name: "conversation.input.left", id: "pstack-skills", locale: NS.skills },
+      ManualSkillPicker,
+    ),
+  );
   const commonT = ctx.locale.bind(NS.common);
   const pluginsT = ctx.locale.bind(NS.plugins);
 

@@ -15,6 +15,7 @@
 | 能力类别 | 用户目标 | 实现入口 |
 | --- | --- | --- |
 | 插件配置入口 | 在插件详情页集中进入下述配置能力。 | [Client 入口](../client/index.ts) |
+| 手动技能选择器 | 在输入框左下角按场景浏览和搜索精选技能，查看本地化的上游描述，将命令插入草稿后自行发送；保留正文、引用和附件，不改变上游技能路由。 | [技能选择器](../client/components/ManualSkillPicker.tsx)、[描述漂移校验](../tests/manual-skills-upstream-drift.test.ts) |
 | 推荐插件管理 | 查看推荐插件及状态，并管理与本插件配合的官方插件。 | [推荐插件页](../client/pages/RecommendedPluginsPage.tsx) |
 | 角色模型配置 | 查看和编辑角色路由，无需手写配置文件。 | [角色配置服务](../role-service.ts) |
 | 工作流开关 | 在会话输入区开关 Poteto 工作流，并设置新会话默认值。 | [工作流模块](../poteto-toggle.ts) |

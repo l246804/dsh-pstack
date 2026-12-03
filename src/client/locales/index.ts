@@ -5,6 +5,7 @@ import { config, type ConfigKey } from "./config.ts";
 import { plugins, type PluginsKey } from "./plugins.ts";
 import { poteto, type PotetoKey } from "./poteto.ts";
 import { roles, type RolesKey } from "./roles.ts";
+import { skills, type SkillsKey } from "./skills.ts";
 
 export { NS } from "./namespaces.ts";
 export type { CommonKey } from "./common.ts";
@@ -33,7 +34,8 @@ declare module "@deepseek-ai/dsh-client-ui-slots/client" {
     "pstack.plugins": PluginsKey;
     "pstack.roles": RolesKey;
     "pstack.poteto": PotetoKey;
+    "pstack.skills": SkillsKey;
   }
 }
 
-export const catalogs = { common, config, plugins, roles, poteto } as const;
+export const catalogs = { common, config, plugins, roles, poteto, skills } as const;
