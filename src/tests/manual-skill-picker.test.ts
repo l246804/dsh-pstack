@@ -35,7 +35,7 @@ describe("manual skill selection", () => {
     const t = (key: keyof typeof skills.zh) => skills.zh[key];
     expect(matchingSkills("/HOW", t).map((s) => s.name)).toEqual(["how"]);
     expect(matchingSkills("how", t).map((s) => s.name)).toContain("how");
-    expect(matchingSkills("准确 描述", t).map((s) => s.name)).toContain("reframe");
+    expect(matchingSkills("需求 重述", t).map((s) => s.name)).toEqual(["reframe"]);
     expect(matchingSkills("TLC", t).map((s) => s.name)).toEqual(["statechart"]);
     expect(matchingSkills("恢复上下文", t).map((s) => s.name)).toEqual([
       "recall",

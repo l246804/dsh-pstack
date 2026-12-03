@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import {
   Button,
   IconChevronDownOutlineRegular,
   IconInfoOutlineRegular,
+  IconSkillOutlineRegular,
   IconSparkleRegular,
   Menu,
   MenuGroup,
   MenuItemButton,
   Tooltip,
-  observeStickyMenuGroups,
 } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { PropsLocale, PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type { InputState } from "@deepseek-ai/dsh-client-ui-conversation/client";
@@ -26,14 +26,8 @@ export function ManualSkillPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
-  const firstRow = useRef<HTMLDivElement>(null);
   const available = input.phase === "plain";
   const matches = matchingSkills(query, t);
-
-  useEffect(() => {
-    const viewport = firstRow.current?.closest("[data-menu-group]")?.parentElement;
-    if (viewport) return observeStickyMenuGroups(viewport);
-  }, [open, query, available]);
 
   // InputActions has no focus action. Focus this composer's editable root before
   // insertion so Lexical also moves the DOM caret after the inserted command.
@@ -64,7 +58,7 @@ export function ManualSkillPicker({
       listClassName="pstack-skill-menu"
       maxVisibleRows={12}
       footer={[
-        { id: "poteto-help", label: t("poteto-help.title"), icon: <IconInfoOutlineRegular /> },
+        { id: "poteto-help", label: t("help"), icon: <IconInfoOutlineRegular /> },
         { type: "label", id: "hint", text: t("hint") },
       ]}
       search={{
@@ -117,17 +111,13 @@ export function ManualSkillPicker({
               >
                 {/* A non-focusable wrapper forwards hover and bubbling focus to Tooltip;
                     the official MenuItemButton owns selection and keyboard highlighting. */}
-                <div ref={skill.name === matches[0]?.name ? firstRow : undefined}>
-                  <MenuItemButton onSelect={() => select(skill.name)}>
-                    <span className="pstack-skill-copy">
-                      <span className="pstack-skill-name">
-                        <span>{t(`${skill.name}.label`)}</span>
-                        {t(`${skill.name}.label`).toLocaleLowerCase() !== skill.name && (
-                          <span className="pstack-skill-command">{skill.name}</span>
-                        )}
-                      </span>
-                      <span className="pstack-skill-summary">{t(`${skill.name}.title`)}</span>
-                    </span>
+                <div className="pstack-skill-row">
+                  <MenuItemButton
+                    icon={<IconSkillOutlineRegular />}
+                    onSelect={() => select(skill.name)}
+                  >
+                    <span className="pstack-skill-name">{skill.name}</span>
+                    <span className="pstack-skill-scenario">{t(`${skill.name}.scenario`)}</span>
                   </MenuItemButton>
                 </div>
               </Tooltip>

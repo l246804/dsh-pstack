@@ -1,51 +1,41 @@
 /* Shared page composition; DSH controls retain their own appearance. */
-/* Menu has no width prop. Command names and short purposes share one row. */
+/* Menu has no width prop. Skill names and scenarios share one row. */
 .pstack-skill-menu[data-menu-popup] {
   width: min(760px, calc(100vw - 24px));
   max-width: min(760px, calc(100vw - 24px));
   /* The empty-session composer sits near mid-screen; leave room above its trigger. */
   max-height: min(480px, calc(50dvh - 24px));
 }
-.pstack-skill-copy,
-.pstack-skill-name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
+/* DSH 0.2.3-alpha.3 input-trigger MenuView keeps section titles in the
+   scroll flow, with 5px/8px/2px padding. MenuGroup has no presentation prop. */
+.pstack-skill-menu [data-menu-group-heading] {
+  position: static;
+  min-height: 23px;
+  padding: 5px 8px 2px;
 }
-.pstack-skill-copy {
-  justify-content: space-between;
-  gap: 16px;
+/* MenuItemButton supplies the same 34px row, 6px gap and 14px icon as
+   input-trigger MenuView. Its label wrapper has no layout API; flatten it
+   so name/scenario use MenuView's row-relative name limit and flex layout. */
+.pstack-skill-row [role="menuitem"] > span:last-child {
+  display: contents;
 }
-.pstack-skill-name {
-  flex-shrink: 0;
-}
-.pstack-skill-command,
-.pstack-skill-summary {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-}
-.pstack-skill-summary {
+.pstack-skill-name,
+.pstack-skill-scenario {
   overflow: hidden;
   text-overflow: ellipsis;
-  text-align: end;
+  white-space: nowrap;
 }
-/* Long skill commands need a second line when the composer is narrow. */
-@media (max-width: 600px) {
-  .pstack-skill-copy {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .pstack-skill-name {
-    flex-wrap: wrap;
-    gap: 2px 6px;
-  }
-  .pstack-skill-summary {
-    text-align: start;
-  }
+.pstack-skill-name {
+  flex: none;
+  max-width: 40%;
+}
+.pstack-skill-scenario {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+  flex: 1;
+  min-width: 0;
+  text-align: right;
 }
 
 .pstack-config-modal,
