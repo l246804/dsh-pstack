@@ -1,26 +1,43 @@
 /* Shared page composition; DSH controls retain their own appearance. */
-/* Menu has no width prop. Full translated descriptions need a readable column. */
+/* Menu has no width prop. Leave room for scenario titles and long command names. */
 .pstack-skill-menu[data-menu-popup] {
-  width: min(420px, calc(100vw - 24px));
-  max-width: min(420px, calc(100vw - 24px));
+  width: min(440px, calc(100vw - 24px));
+  max-width: min(440px, calc(100vw - 24px));
   /* The empty-session composer sits near mid-screen; leave room above its trigger. */
   max-height: min(480px, calc(50dvh - 24px));
+}
+.pstack-skill-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pstack-skill-row > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.pstack-skill-row > button {
+  flex-shrink: 0;
+}
+/* MenuGroup has no heading style/separator API. Give dense groups clear boundaries
+   and opaque sticky headings, using the host's group-header theme token. */
+.pstack-skill-menu [data-menu-group-heading] {
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-menu-group-header-fill);
+  font-size: 12px;
+  font-weight: 600;
+  padding-block: 6px;
+}
+.pstack-skill-menu [data-menu-group] + [data-menu-group] {
+  margin-top: 8px;
 }
 .pstack-skill-copy {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.pstack-skill-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 2px 12px;
-}
-.pstack-skill-heading code {
+.pstack-skill-copy code {
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
 }

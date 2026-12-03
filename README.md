@@ -70,7 +70,7 @@ Real-session results are in [Port verification](#-port-verification); the Cursor
 
 ## ⌨️ Common commands
 
-Click **pstack skills** at the lower left of the conversation input to browse selected manual skills by scenario or search by command and description. Descriptions follow the interface language. Selecting a skill inserts its command into your draft; add your question and send when ready.
+Click **PStack skills** at the lower left of the conversation input to browse manual skills outside the workflow or search by command and description. Each row shows a purpose and command; its info button reveals the full upstream description in the interface language. Help is available at the bottom. Selecting a skill inserts its command into your draft; add your question and send when ready.
 
 | Task | Commands |
 |---|---|

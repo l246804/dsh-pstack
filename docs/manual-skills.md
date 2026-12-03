@@ -1,0 +1,30 @@
+# 手动技能目录维护
+
+快捷入口补充 Poteto 工作流没有覆盖的用户操作。清单范围是 `native/pstack/skills/` 中随包交付的 pstack 技能，不包含用户自行安装的技能。当前共 59 项：38 项由工作流覆盖，17 项手动操作和 1 项帮助入口，3 项明确排除。
+
+## 提取与检查
+
+```sh
+vp run skills:audit
+vpx scripts/manual-skills.ts --json > .tmp/manual-skills.json
+vp run skills:check
+```
+
+报告包含名称、上游完整描述、调用限制、引用文件与行号、工作流依据和排除原因。`--check` 遇到未复核情况以非零状态退出，已接入 `vp run ci`。测试会实际添加技能、删除引用和改变描述，确认检查能发现遗漏。
+
+脚本提取事实，人工复核引用语义：
+
+- `poteto-mode/` 下的 Markdown 是工作流来源，包括入口、playbook、worker 和附属说明。入口的 Principles 标题按其声明映射到技能名；显式给出的名称优先。
+- 其他技能中的提及也会列入报告，但不会自动算作工作流覆盖。例如 `poteto-help` 是帮助目录，`teach` 是手动调用，不能因为它们提及某项技能就把该技能移出快捷入口。
+- 已复核的间接引用记录在 `scripts/manual-skills.review.json`。当前 Type System Discipline 会引用 `typescript-best-practices`；检查要求前者已经由工作流覆盖，并且引用仍存在。
+- 排除项必须写明理由。目前 `poteto-mode` 已有工作流开关，`setup-pstack` 已有角色设置入口，`make-bot-ui` 依赖适配答案明确舍弃的 Cursor 云服务。
+- `user-invocable: false` 的技能不能进入快捷入口；`disable-model-invocation: true` 仅作为报告事实保留，因为 DSH 适配约定允许工作流读取被目录隐藏的技能文件。
+
+## 上游升级时
+
+1. 运行审计并查看上游 diff。新增技能必须进入手动目录、被工作流覆盖或附上明确排除理由；删除、改名和重复归类都会失败。
+2. 工作流来源变化会使 `routingDigest` 不匹配。阅读发生变化的来源，重新确认哪些提及表示工作流使用，以及间接引用和排除是否仍成立，再将 JSON 报告中的摘要写入 `scripts/manual-skills.review.json`。摘要覆盖 `poteto-mode/` 的全部 Markdown 和已复核间接引用的来源；它要求语义复核，不证明模型一定会执行技能。
+3. 手动技能记录在 `src/client/skills/catalogue.ts`，用途标题、分组和中文完整译文在 `src/client/locales/skills.ts`。检查发现原文描述或用户调用限制变化时，先阅读技能正文，更新译文和场景文案，再更新已核对的原文记录。脚本不会自动刷新这份记录，避免新描述绕过翻译复核。
+4. 运行 `vp run ci`。调整布局或交互后，按[客户端交互验证](../playground/docs/ui.md)检查搜索、说明按钮、键盘、窄屏以及草稿插入。
+
+目录覆盖和描述一致不等于技能执行验证。技能正文的行为与宿主能力要求仍需在上游升级审查中核对；真实模型验证另走 playground。
