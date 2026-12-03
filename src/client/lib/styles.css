@@ -11,24 +11,74 @@
   align-items: center;
   gap: 4px;
 }
-.pstack-skill-row > div:first-child {
+/* Two-line menu content needs an auto-height Button; MenuItemButton cannot
+   expose the focus/description attributes required by the shared preview. */
+.pstack-skill-option {
   flex: 1;
   min-width: 0;
+  height: auto;
+  min-height: 48px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 20px;
 }
-.pstack-skill-row > button {
+.pstack-skill-row > button:last-child:not(:first-child) {
   flex-shrink: 0;
 }
-/* MenuGroup has no heading style/separator API. Give dense groups clear boundaries
-   and opaque sticky headings, using the host's group-header theme token. */
-.pstack-skill-menu [data-menu-group-heading] {
-  color: var(--dsw-alias-label-secondary);
-  background: var(--dsw-alias-menu-group-header-fill);
+/* MenuGroup has no heading/separator API. Use text and hairlines to separate
+   groups; an opaque neutral surface keeps sticky headings readable. */
+.pstack-skill-menu[data-menu-popup] [data-menu-group-heading] {
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+  border-radius: 0;
   font-size: 12px;
   font-weight: 600;
   padding-block: 6px;
 }
+.pstack-skill-menu[data-menu-popup] [data-menu-group-heading][data-stuck] {
+  background: rgb(from var(--dsw-menu-surface-fill) r g b / 1);
+}
 .pstack-skill-menu [data-menu-group] + [data-menu-group] {
-  margin-top: 8px;
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+/* MenuSurface supplies material; CSS anchors keep the controlled description
+   beside its row and within the viewport using the host menu's placement model. */
+.pstack-skill-description {
+  position: fixed;
+  position-area: inline-end span-block-end;
+  position-try-fallbacks:
+    flip-inline, --pstack-description-below, --pstack-description-above, --pstack-description-window;
+  position-visibility: anchors-visible;
+  inset: 0 8px 8px;
+  z-index: 1101;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 24px));
+  max-height: min(420px, calc(100dvh - 24px));
+  overflow: auto;
+  padding: 10px 12px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  box-shadow: var(--dsw-elevation-prominent);
+}
+@position-try --pstack-description-below {
+  position-area: block-end span-inline-end;
+  inset: 8px 8px 8px 0;
+}
+@position-try --pstack-description-above {
+  position-area: block-start span-inline-end;
+  inset: 8px 8px 8px 0;
+}
+@position-try --pstack-description-window {
+  position-area: span-all;
+  justify-self: end;
+  align-self: end;
+  inset: 12px;
 }
 .pstack-skill-copy {
   display: flex;
