@@ -1,6 +1,6 @@
 # 运行
 
-配置以 [config.example.ts](../config.example.ts) 和 `runner/types.ts` 为准。复制为本地 `playground/config.ts`，确认模型选择后执行 `vp run playground:doctor`；需要时用 `vp run playground:image` 构建与运行时匹配的 worker 镜像。
+配置以 [config.example.ts](../config.example.ts) 和 `runner/types.ts` 为准。复制为本地 `playground/config.ts`，确认模型选择后执行 `vp run playground:doctor`；需要时用 `vp run playground:image` 构建与运行时匹配的镜像。
 
 ## 批次
 
@@ -14,11 +14,11 @@ vp run playground:run-batch -- --variant native --environment base --full
 vp run playground:collect -- --variant native --environment base
 ```
 
-adapted 先 `vp run build`，再使用同样顺序，把 variant 改成 `adapted`。`prepare` 安装当前打包产物。其他 environment 以 `runner/scenario/environments.ts` 和场景适用范围为准。
+adapted 先 `vp run build`，再按同样顺序把 variant 改成 `adapted`；`prepare` 安装当前打包产物。其他 environment 以 `runner/scenario/environments.ts` 和场景适用范围为准。
 
-`--full` 运行该组合的全部适用场景；`--scenarios a,b` 只运行选中场景。批次结束后核对本地执行记录，再按 [judge.md](./judge.md) 分析并更新结果。执行失败、断言失败返回非零，但记录齐全时仍可收集已有截图并分析原因。
+`--full` 运行该组合的全部适用场景，`--scenarios a,b` 只运行选中场景。批次结束后核对本地执行记录，再按 [judge.md](./judge.md) 分析并更新结果。执行或断言失败返回非零，记录齐全时仍可收集已有截图并分析原因。
 
-`collect` 默认只读取当前批次，缺少本批记录时报错，不拿更早的结果填充。它只将截图复制为 `results/<id>/<variant>-<environment>.png`，不会写入 JSON 或改写 `result.md`，也不会清理未选中场景。阻塞记录没有截图时删除该组合的旧图，避免把旧图当成这次证据。
+`collect` 只读当前批次，缺少本批记录时报错，不拿更早结果填充。它只把截图复制为 `results/<id>/<variant>-<environment>.png`，不写 JSON、不改 `result.md`、不清理未选中场景；阻塞记录没有截图时删除该组合旧图。
 
 单独运行场景后，显式选择要收集的最近记录：
 
@@ -27,7 +27,7 @@ vp run playground:run -- --worker 0 --scenario <id> --variant native --environme
 vp run playground:collect -- --variant native --environment base --scenarios <id>
 ```
 
-运行记录与 session 位置由命令输出，可从 worker 的 `evidence` 目录读取；重建 worker 前完成所需分析。截图收集不要求不同场景或两侧记录的版本相同。
+运行记录与 session 位置由命令输出，可从 worker 的 `evidence` 目录读取；重建 worker 前完成所需分析。截图收集不要求两侧记录的版本相同。
 
 ## 进度与停止
 
@@ -38,14 +38,12 @@ vp run playground:stop-task -- --variant <variant> --environment <environment> -
 vp run playground:stop -- --variant <variant> --environment <environment>
 ```
 
-长批次定期检查进度、最后事件和 `latestAge`。持续重复工具调用、长期无进展或偏离任务时执行 `stop-task`：写入停止请求并停止该 worker 容器，使服务端模型调用和子进程一并结束。runner 异常或超时也会停止对应容器；批次不再给已停止的 worker 派发任务，有未运行场景时返回非零。复用前重新 `prepare → bootstrap`。结束后用 `stop` 停止剩余 worker 容器。
+长批次定期检查进度、最后事件和 `latestAge`。持续重复工具调用、长期无进展或偏离任务时执行 `stop-task`：写入停止请求并停止该 worker 容器，结束服务端模型调用与子进程。runner 异常或超时也会停止对应容器；批次不再给已停止的 worker 派发任务，有未运行场景时返回非零。复用前重新 `prepare → bootstrap`，结束后用 `stop` 停止剩余容器。
 
-手动预览使用 `playground:open`、`playground:close`、`playground:reset`，对应 adapted/preview，不参与批次场景选择。
+手动预览使用 `playground:open`、`playground:close`、`playground:reset`，对应 adapted/preview，不参与批次场景选择。普通 `prepare`、`--reuse` 和 `playground:open` 复用容器内已有工作区，保留工作区 ID、名称、顺序、会话归属、置顶和归档状态，只补充缺少的场景工作区；`--reset` 和 `playground:reset` 清空对应 worker 的本地数据。
 
-普通 `prepare`、`--reuse` 和 `playground:open` 按容器内目录复用已有工作区，保留工作区 ID、名称、顺序、会话归属、置顶和归档状态，只补充缺少的场景工作区；`--reset` 和 `playground:reset` 会清空对应 worker 的本地数据。
-
-Agent 客户端交互验证使用独立的 `playground:ui:open`，连续操作与截图见 [ui.md](./ui.md)。
+Agent 客户端交互验证使用独立的 `playground:ui:open`，见 [ui.md](./ui.md)。
 
 ## 修改后的检查
 
-修改后运行 `vp run ci`，包含根项目与 playground 的类型检查。场景集合、runner 和结果文档按各自改动验证；真实模型运行由用户按需触发。
+修改后运行 `vp run ci`（含根项目与 playground 类型检查）。场景集合、runner 和结果文档按各自改动验证；真实模型运行由用户按需触发。
