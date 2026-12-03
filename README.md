@@ -70,7 +70,7 @@ Real-session results are in [Port verification](#-port-verification); the Cursor
 
 ## ⌨️ Common commands
 
-Click **PStack skills** at the lower left of the conversation input to browse manual skills outside the workflow or search by command and description. Rows follow the host command menu, showing the skill name on the left and its scenario on the right, with search above and help below. The host tooltip shows the full localized upstream description on hover or keyboard focus. Selecting a skill inserts its command into your draft; add your question and send when ready.
+The **PStack skills** shortcut helps you find and invoke manual skills for specific tasks outside the workflow.
 
 | Task | Commands |
 |---|---|
