@@ -1,69 +1,22 @@
-# native 目录说明
+# native 基准
 
-本子包保存 DSH 标准模式的基准：钉定的上游 pstack、适配答案 dsh.md、缺口清单 gaps.json。本文件覆盖三件事：如何更新上游、如何维护 dsh.md、如何提取缺口。
-
-## 文件职责
-
-| 文件 | 职责 |
-| --- | --- |
-| `dsh.md` | DSH 标准模式的能力答案，逐条填写并经用户确认；生成器把它写进生成树 |
-| `dsh.zh.md` | `dsh.md` 的本地化审阅译文，不参与生成 |
-| `dsh-evidence.md` | `dsh.md` 每个替换项的事实证据 |
-| `gaps.json` | 人工维护的缺口清单，含技能文件全量枚举 |
-| `upstream/` | 钉定的上游 pstack 树，不入库，由 lock 重建，脚本维护 |
-| `upstream.lock.json` | 钉定事实：版本、commit、来源路径 |
-| `pstack/` | 生成树：`upstream/` 加注入行加 `dsh.md`，脚本维护 |
-| `scripts/fetch-upstream.ts` | 维护 `upstream/` 与 lock |
-| `scripts/generate-pstack.ts` | 生成 `pstack/`，转换规则在 `scripts/lib/generate.ts` |
-| `tests/` | 钉定解析、生成转换及缺口文件枚举的离线验证 |
+`upstream.lock.json` 记录已发布上游的版本、commit 和来源路径。`scripts/fetch-upstream.ts` 据此恢复未入库的 `upstream/`。`scripts/generate-pstack.ts` 按 `scripts/lib/generate.ts` 的规则注入映射指引和 `dsh.md`，生成 `pstack/`。两棵树均由脚本维护。
 
 ## 如何更新上游
 
-钉定点是目标版本的 bump commit：把 `upstream/plugin.json` 的版本改成目标值的那个提交。
-
-1. `vp run native:fetch` 按现有 lock 恢复 `upstream/`；没有 lock 时按 main 当前版本钉定。
-2. `vp run native:fetch:latest` 把钉定移到 main 当前版本；`vp run native:fetch -- --version <x.y.z>` 钉定指定版本，加 `--commit <sha>` 钉定指定提交。
-3. `vp run native:generate` 重建 `pstack/`，并按「如何提取缺口」重扫清单。
-4. 对照本次上游差异与生成后的 `pstack/`，复核根 README 及其他依赖该基线的本仓文档，按各自职责与统计口径更新受影响的内容，并同步各本地化版本。README 兼容表、兼容历史和 pstack 徽标按[发布元数据边界](../docs/architecture.md#发布元数据)维护；上游 pin 升级不改写发布记录，也不把 pstack 徽标提前到未发布的移植版本。
-5. `upstream.lock.json`、`pstack/`、`gaps.json` 与需同步的本仓文档同波提交；`upstream/` 不入库。
-
-完成标准：`vp run native:generate:check` 绿，文档中对当前基线的描述与实际产物一致，改动限于升级及其必要同步。
+1. 钉定点是目标版本的 bump commit，即把 `upstream/plugin.json` 的版本改成目标值的那个提交。`vp run native:fetch` 按 lock 恢复，无 lock 时取 main 当前版本。升级到 main 当前版本用 `vp run native:fetch:latest`，指定版本用 `vp run native:fetch -- --version <x.y.z>`，指定提交加 `--commit <sha>`。
+2. `vp run native:generate` 重建生成树，按下文重扫 `gaps.json`。对照上游差异和产物，按各文档职责、统计口径同步受影响的 README、基线说明及译文。已发布兼容记录和 pstack 徽标遵守[发布元数据边界](../docs/architecture.md#发布元数据)。
+3. `vp run native:generate:check` 通过，当前基线说明与产物一致后，同波提交 lock、生成树、缺口清单及必要文档，改动限于升级及其必要同步。
 
 ## 如何维护 dsh.md
 
-- 模板、分块和写作约束见 [../docs/dsh-adapter.md](../docs/dsh-adapter.md)。
-- 每个替换项的事实证据对应写进 `dsh-evidence.md`。
-- 修改 `dsh.md` 后同步 `dsh.zh.md`，再 `vp run native:generate`。
-
-完成标准：`vp run native:generate:check` 绿，并通过[适配答案编写规则](../docs/dsh-adapter.md)中的检查。
+逐项用 DSH 标准模式的事实填写 `dsh.md`，在 `dsh-evidence.md` 记录每项证据，经用户确认。按[适配答案规则](../docs/dsh-adapter.md)自检，并同步仅供审阅的 `dsh.zh.md`。运行 `vp run native:generate` 和 `vp run native:generate:check`。
 
 ## 如何提取缺口
 
-### 判据
+1. **枚举。** 只依据 `pstack/`、`dsh.md`、`dsh-evidence.md` 和已安装 DSH 的公开文档、类型、可复查行为。逐一检查生成树 `skills/**`、`agents/**`、`docs/guide/**` 的全部 Markdown。
+2. **判定。** 从上游要求确定必需的可观察结果，包括图像、图表、视频等交付形态。固定同一动作的调用单位、可选参数和产出，再查标准模式的内建工具、客户端呈现或 agent 自建手段能否保证它。已有适配答案和证据直接沿用，未覆盖的求证运行时。若另一动作仅产出相似结果，说明差别。以 native 实测仲裁，能通过则排除。`dsh.md` 已决定跳过的项不重开。
+3. **登记。** 只把必需且未保证的行为写进 `gaps[]`，描述所需结果，从上游推导，避免从实现反推工具、配置或文件。每条含 `id`、`description`、`sources`、`evidence`、`status`，改判须有 `reason`。`files[]` 列本包相对 `path` 与 `gaps` 数组，无缺口也登记空数组。`sources` 只引用已登记路径、`dsh.md` 或 `dsh-evidence.md`。`tests/gaps.test.ts` 须通过，确保文件全集一致且缺口 id 双向对应。
+4. **审批。** 新项标 `proposed`，由用户逐条确认 `confirmed` 或改判 `refuted`、`excluded`。仅 confirmed 驱动场景。清理或全量重扫也保留历史条目、状态和改判理由，直到每项均经用户处理。
 
-先定对象，再量保证，后过排除。
-
-- 缺口是行为：上游工作流必需、DSH 标准模式不能保证的用户可观察结果。
-- 形态即结果：交付形态本身是可观察结果——上游要求以特定呈现交付（内嵌图像、图表、视频等），标准模式交不出该形态即为缺口。
-- 量尺是同一动作的结果可达，不是工具存在：先固定上游要的是哪个动作，再看标准模式里有没有承接同一个动作的手段。手段可以来自内建工具、客户端的视觉与呈现能力，或 agent 自行构建，但它的调用单位、可选参数、产出形态要和上游那个动作对得上。换一种动作形态产出相似结果，只证明另有一种能力存在，不算本动作已保证。
-- 最终仲裁是 `native` 的实际运行结果：能通过 `native` 的行为不是缺口。
-- 实现不进清单：满足该结果的工具、配置或文件是实现；缺口描述需要什么，不描述用什么补。
-- 舍弃已定：`dsh.md` 标记为跳过的项是已终结的适配决策，不重开为缺口。
-- 推导方向唯一：缺口只从上游要求推导，不从任何现成实现反推。
-
-### 依据
-
-封闭集合只允许：`pstack/` 生成树、`dsh.md`、`dsh-evidence.md`、当前安装 DSH 的公开文档、类型与可复查行为。集合之外的一切都不是依据。
-
-### 流程
-
-1. 枚举 `pstack/` 内 `skills/**`、`agents/**`、`docs/guide/**` 的全部 Markdown，不得只读与当前主题相关的文件。完成标准：文件清单与树内实际集合相等。
-2. 逐文件判定，过每条判据：行为是否为上游工作流所必需；必需时标准模式是否保证它。`dsh.md` 与 `dsh-evidence.md` 是已确认答案，覆盖到的直接沿用；未覆盖的对运行时求证，未提及不等于保证。求证时先写明上游那个动作的调用单位、可选参数与产出形态，再找标准模式里承接同一动作的手段；找不到同一动作的手段才记为缺口，找到相似结果的另一种动作要写明它为什么不是同一动作。
-3. 落盘：必需且未保证写成 `gaps[]` 条目，其余文件在 `files[]` 登记空数组。完成标准：`tests/gaps.test.ts` 绿——`files` 集合与生成树相等，`files[].gaps` 与 `gaps[].id` 双向存在。
-4. 确认：新条目为 `proposed`，由用户逐条确认为 `confirmed`，或改判 `refuted`、`excluded`，改判必须写 `reason`；只有 `confirmed` 驱动后续场景。改判与清理一律在清单内留档，历史条目不直接删除，整轮重扫同样适用。完成标准：每条 `status` 已由用户处理。
-
-### 落盘格式
-
-- `gaps[]` 条目：`{ "id", "description", "sources", "evidence", "status", "reason"? }`。
-- `files[]` 条目：`{ "path", "gaps" }`，`path` 相对本包。
-- `sources` 只能引用 `files[]` 已登记的路径，或 `dsh.md`、`dsh-evidence.md`。
+`tests/` 另验证钉定解析与生成转换。
