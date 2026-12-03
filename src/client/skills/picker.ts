@@ -8,6 +8,7 @@ export function matchingSkills(query: string, t: Translate<SkillsKey>) {
   return MANUAL_SKILLS.filter((skill) => {
     const text = [
       `/${skill.name}`,
+      t(`${skill.name}.label`),
       t(`${skill.name}.title`),
       t(`${skill.name}.description`),
       t(`group.${skill.group}`),

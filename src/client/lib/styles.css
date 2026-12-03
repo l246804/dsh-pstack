@@ -1,95 +1,51 @@
 /* Shared page composition; DSH controls retain their own appearance. */
-/* Menu has no width prop. Leave room for scenario titles and long command names. */
+/* Menu has no width prop. Command names and short purposes share one row. */
 .pstack-skill-menu[data-menu-popup] {
-  width: min(440px, calc(100vw - 24px));
-  max-width: min(440px, calc(100vw - 24px));
+  width: min(760px, calc(100vw - 24px));
+  max-width: min(760px, calc(100vw - 24px));
   /* The empty-session composer sits near mid-screen; leave room above its trigger. */
   max-height: min(480px, calc(50dvh - 24px));
 }
-.pstack-skill-row {
+.pstack-skill-copy,
+.pstack-skill-name {
   display: flex;
-  align-items: center;
-  gap: 4px;
-}
-/* Two-line menu content needs an auto-height Button; MenuItemButton cannot
-   expose the focus/description attributes required by the shared preview. */
-.pstack-skill-option {
-  flex: 1;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
-  height: auto;
-  min-height: 48px;
-  justify-content: flex-start;
-  text-align: left;
-  padding: 6px 8px;
-  font-size: 13px;
-  line-height: 20px;
-}
-.pstack-skill-row > button:last-child:not(:first-child) {
-  flex-shrink: 0;
-}
-/* MenuGroup has no heading/separator API. Use text and hairlines to separate
-   groups; an opaque neutral surface keeps sticky headings readable. */
-.pstack-skill-menu[data-menu-popup] [data-menu-group-heading] {
-  color: var(--dsw-alias-label-primary);
-  background: transparent;
-  border-radius: 0;
-  font-size: 12px;
-  font-weight: 600;
-  padding-block: 6px;
-}
-.pstack-skill-menu[data-menu-popup] [data-menu-group-heading][data-stuck] {
-  background: rgb(from var(--dsw-menu-surface-fill) r g b / 1);
-}
-.pstack-skill-menu [data-menu-group] + [data-menu-group] {
-  margin-top: 10px;
-  padding-top: 6px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
-}
-/* MenuSurface supplies material; CSS anchors keep the controlled description
-   beside its row and within the viewport using the host menu's placement model. */
-.pstack-skill-description {
-  position: fixed;
-  position-area: inline-end span-block-end;
-  position-try-fallbacks:
-    flip-inline, --pstack-description-below, --pstack-description-above, --pstack-description-window;
-  position-visibility: anchors-visible;
-  inset: 0 8px 8px;
-  z-index: 1101;
-  box-sizing: border-box;
-  width: min(320px, calc(100vw - 24px));
-  max-height: min(420px, calc(100dvh - 24px));
-  overflow: auto;
-  padding: 10px 12px;
-  color: var(--dsw-alias-label-primary);
-  font-size: 13px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-  box-shadow: var(--dsw-elevation-prominent);
-}
-@position-try --pstack-description-below {
-  position-area: block-end span-inline-end;
-  inset: 8px 8px 8px 0;
-}
-@position-try --pstack-description-above {
-  position-area: block-start span-inline-end;
-  inset: 8px 8px 8px 0;
-}
-@position-try --pstack-description-window {
-  position-area: span-all;
-  justify-self: end;
-  align-self: end;
-  inset: 12px;
 }
 .pstack-skill-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  justify-content: space-between;
+  gap: 16px;
 }
-.pstack-skill-copy code {
+.pstack-skill-name {
+  flex-shrink: 0;
+}
+.pstack-skill-command,
+.pstack-skill-summary {
   color: var(--dsw-alias-label-tertiary);
-  font-size: 11px;
+  font-size: 12px;
+}
+.pstack-skill-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: end;
+}
+/* Long skill commands need a second line when the composer is narrow. */
+@media (max-width: 600px) {
+  .pstack-skill-copy {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pstack-skill-name {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+  .pstack-skill-summary {
+    text-align: start;
+  }
 }
 
 .pstack-config-modal,

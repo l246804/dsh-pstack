@@ -1,5 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactElement } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import {
   Button,
   IconChevronDownOutlineRegular,
@@ -7,9 +6,9 @@ import {
   IconSparkleRegular,
   Menu,
   MenuGroup,
-  MenuSurface,
+  MenuItemButton,
+  Tooltip,
   observeStickyMenuGroups,
-  pointerModality,
 } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { PropsLocale, PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type { InputState } from "@deepseek-ai/dsh-client-ui-conversation/client";
@@ -26,68 +25,15 @@ export function ManualSkillPicker({
   const input: InputState = useInput((state: InputState) => state);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [touch, setTouch] = useState(false);
-  const [description, setDescription] = useState<ManualSkillName | null>(null);
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const owner = useRef<{ name: ManualSkillName; source: "hover" | "focus" | "touch" } | null>(null);
-  const descriptionId = useId();
-  const anchorName = `--pstack-skill-${descriptionId.replace(/[^\w-]/gu, "")}`;
   const trigger = useRef<HTMLButtonElement>(null);
   const firstRow = useRef<HTMLDivElement>(null);
   const available = input.phase === "plain";
   const matches = matchingSkills(query, t);
 
-  const clearDescription = () => {
-    if (pending.current !== null) clearTimeout(pending.current);
-    pending.current = null;
-    owner.current = null;
-    setDescription(null);
-  };
-  const preview = (name: ManualSkillName, source: "hover" | "focus" | "touch") => {
-    clearDescription();
-    owner.current = { name, source };
-    if (source === "touch") setDescription(name);
-    else
-      pending.current = setTimeout(
-        () => {
-          pending.current = null;
-          setDescription(name);
-        },
-        source === "hover" ? 300 : 120,
-      );
-  };
-  const leave = (name: ManualSkillName, source: "hover" | "focus") => {
-    if (owner.current?.name === name && owner.current.source === source) clearDescription();
-  };
-  useEffect(() => {
-    // Search, dismissal and input locking must also cancel a pending dwell.
-    clearDescription();
-    return () => {
-      if (pending.current !== null) clearTimeout(pending.current);
-    };
-  }, [open, query, available]);
-
   useEffect(() => {
     const viewport = firstRow.current?.closest("[data-menu-group]")?.parentElement;
     if (viewport) return observeStickyMenuGroups(viewport);
   }, [open, query, available]);
-
-  useEffect(() => {
-    if (!open || !touch) return;
-    const useKeyboard = (event: KeyboardEvent) => {
-      if (!["ArrowDown", "ArrowUp", "Home", "End", "Tab"].includes(event.key)) return;
-      const focused = document.activeElement;
-      const row = focused
-        ?.closest(".pstack-skill-row")
-        ?.querySelector<HTMLButtonElement>("[role='menuitem']");
-      // Remove touch-only buttons before Menu's document key handler enumerates
-      // its next stop, including when a tablet gains a physical keyboard.
-      flushSync(() => setTouch(false));
-      if (row && focused !== row) row.focus();
-    };
-    document.addEventListener("keydown", useKeyboard, true);
-    return () => document.removeEventListener("keydown", useKeyboard, true);
-  }, [open, touch]);
 
   // InputActions has no focus action. Focus this composer's editable root before
   // insertion so Lexical also moves the DOM caret after the inserted command.
@@ -140,8 +86,6 @@ export function ManualSkillPicker({
           disabled={!available}
           aria-haspopup="menu"
           aria-expanded={open && available}
-          onPointerDown={(event) => setTouch(event.pointerType === "touch")}
-          onKeyDown={() => setTouch(false)}
           onClick={() => {
             if (!open && !editor()) {
               showToast({ tone: "error", text: t("unavailable") });
@@ -162,65 +106,35 @@ export function ManualSkillPicker({
         return (
           <MenuGroup key={group} label={t(`group.${group}`)}>
             {skills.map((skill) => (
-              <div
+              <Tooltip
                 key={skill.name}
-                ref={skill.name === matches[0]?.name ? firstRow : undefined}
-                className="pstack-skill-row"
-                style={description === skill.name ? { anchorName } : undefined}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse" || event.pointerType === "pen") {
-                    setTouch(false);
-                    preview(skill.name, "hover");
-                  }
-                }}
-                onPointerLeave={() => leave(skill.name, "hover")}
+                label={t(`${skill.name}.description`)}
+                portal
+                side="right"
+                maxWidth={360}
+                delayMs={300}
+                focusDelayMs={120}
               >
-                {/* MenuItemButton does not expose focus events or aria-describedby.
-                    Button retains host appearance and joins Menu's native keyboard walk. */}
-                <Button
-                  className="pstack-skill-option"
-                  role="menuitem"
-                  aria-describedby={description === skill.name ? descriptionId : undefined}
-                  onFocus={() => {
-                    if (!pointerModality()) preview(skill.name, "focus");
-                  }}
-                  onBlur={() => leave(skill.name, "focus")}
-                  onClick={() => select(skill.name)}
-                >
-                  <span className="pstack-skill-copy">
-                    <span>{t(`${skill.name}.title`)}</span>
-                    <code>/{skill.name}</code>
-                  </span>
-                </Button>
-                {touch && (
-                  <Button
-                    size="sm"
-                    aria-label={t("details", { name: skill.name })}
-                    aria-describedby={description === skill.name ? descriptionId : undefined}
-                    icon={<IconInfoOutlineRegular />}
-                    onClick={() =>
-                      description === skill.name ? clearDescription() : preview(skill.name, "touch")
-                    }
-                  />
-                )}
-              </div>
+                {/* A non-focusable wrapper forwards hover and bubbling focus to Tooltip;
+                    the official MenuItemButton owns selection and keyboard highlighting. */}
+                <div ref={skill.name === matches[0]?.name ? firstRow : undefined}>
+                  <MenuItemButton onSelect={() => select(skill.name)}>
+                    <span className="pstack-skill-copy">
+                      <span className="pstack-skill-name">
+                        <span>{t(`${skill.name}.label`)}</span>
+                        {t(`${skill.name}.label`).toLocaleLowerCase() !== skill.name && (
+                          <span className="pstack-skill-command">{skill.name}</span>
+                        )}
+                      </span>
+                      <span className="pstack-skill-summary">{t(`${skill.name}.title`)}</span>
+                    </span>
+                  </MenuItemButton>
+                </div>
+              </Tooltip>
             ))}
           </MenuGroup>
         );
       })}
-      {/* Tooltip has no controlled visibility API. One host surface gives pointer,
-          keyboard and touch a single description owner without extra desktop buttons. */}
-      {description !== null && (
-        <MenuSurface
-          compact
-          id={descriptionId}
-          role="tooltip"
-          className="pstack-skill-description"
-          style={{ positionAnchor: anchorName }}
-        >
-          {t(`${description}.description`)}
-        </MenuSurface>
-      )}
     </Menu>
   );
 }
