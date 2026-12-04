@@ -11,6 +11,7 @@ import type { SessionId } from "@deepseek-ai/dsh-session";
 import { renderSkillContent } from "@deepseek-ai/dsh-skill";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
 import { TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
+import type {} from "@deepseek-ai/dsh-token-meter";
 import type {} from "@deepseek-ai/dsh-tools";
 import type {} from "@deepseek-ai/dsh-system-prompt";
 import type {} from "@deepseek-ai/dsh-typert-registry";
@@ -26,7 +27,6 @@ import {
   type PotetoCheckpointSettings,
 } from "./poteto/checkpoint-settings.ts";
 import { PotetoMaintenanceService } from "./poteto/maintenance-service.ts";
-import type { TokenMeterReader } from "./poteto/token-meter.ts";
 import {
   potetoWorkflowApplies,
   potetoSupportsPreset,
@@ -194,9 +194,9 @@ export class PotetoModeService extends TypertRemoteService {
             if (agent === undefined) return;
             const state = this.checkpoints.get(agent);
             if (state === undefined) return;
-            const pressureTokens = (
-              this.ctx.get("tokenMeter") as TokenMeterReader | undefined
-            )?.contextPressure(session).pressureTokens;
+            const pressureTokens = this.ctx
+              .get("tokenMeter")
+              ?.contextPressure(session).pressureTokens;
             this.checkpoints.set(
               agent,
               resetCheckpointAfterCompaction(state, event.data.turn ?? state.turn, pressureTokens),
@@ -406,9 +406,7 @@ export class PotetoModeService extends TypertRemoteService {
 
   /** Advance one agent's checkpoint decision for the current user turn. */
   private advanceReminder(agent: Agent, turn: number): void {
-    const pressure = (this.ctx.get("tokenMeter") as TokenMeterReader | undefined)?.contextPressure(
-      agent.session,
-    );
+    const pressure = this.ctx.get("tokenMeter")?.contextPressure(agent.session);
     const state =
       this.checkpoints.get(agent) ?? initialCheckpointState(turn, this.settings.potetoCheckpoint);
     this.checkpoints.set(

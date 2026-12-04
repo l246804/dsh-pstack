@@ -93,6 +93,7 @@
     "@deepseek-ai/dsh-storage-domain": "catalog:types",
     "@deepseek-ai/dsh-subagent": "catalog:types",
     "@deepseek-ai/dsh-system-prompt": "catalog:types",
+    "@deepseek-ai/dsh-token-meter": "catalog:types",
     "@deepseek-ai/dsh-tool-subagent": "catalog:types",
     "@deepseek-ai/dsh-tool-subagent-control": "catalog:types",
     "@deepseek-ai/dsh-tools": "catalog:types",
