@@ -82,6 +82,13 @@
 | 验证 | `/create-verification-skill`、`/statechart` |
 | 审查与维护 | `/show-me-your-work`、`/retro`、`/docs-drift` |
 
+<details>
+<summary>查看 PStack 技能选择器</summary>
+
+![PStack 技能选择器](./assets/manual-skills-picker.png)
+
+</details>
+
 <a id="configuration"></a>
 
 ## 🎛️ 配置

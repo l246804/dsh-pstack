@@ -82,6 +82,13 @@ Use **PStack skills** to find and invoke manual skills for tasks outside the wor
 | Verify | `/create-verification-skill`, `/statechart` |
 | Review and maintain | `/show-me-your-work`, `/retro`, `/docs-drift` |
 
+<details>
+<summary>View the PStack skills picker</summary>
+
+![PStack skills picker](./assets/manual-skills-picker.png)
+
+</details>
+
 <a id="configuration"></a>
 
 ## 🎛️ Configuration
