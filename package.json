@@ -48,7 +48,9 @@
   },
   "scripts": {
     "prepare": "vp config && skills sync -y -a universal --copy && skills add ./skills/authored -y -a universal --copy",
-    "ci": "vp check && vp run typecheck && vp run playground:typecheck && vp test && vp run native:generate:check && vp run surface:check && vp run metadata:check && vp run build",
+    "ci": "vp check && vp run typecheck && vp run playground:typecheck && vp test && vp run native:generate:check && vp run skills:check && vp run surface:check && vp run metadata:check && vp run build",
+    "skills:audit": "vpx scripts/manual-skills.ts",
+    "skills:check": "vpx scripts/manual-skills.ts --check",
     "surface:generate": "vpx scripts/release-surface.ts --write",
     "surface:check": "vpx scripts/release-surface.ts --check",
     "prerelease": "vp run ci",
@@ -102,6 +104,7 @@
     "agent-browser": "catalog:browser",
     "bumpp": "catalog:cli",
     "happy-dom": "catalog:testing",
+    "js-yaml": "catalog:testing",
     "react": "catalog:ui",
     "react-dom": "catalog:ui",
     "skills": "catalog:agentic",

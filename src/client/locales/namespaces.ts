@@ -5,4 +5,5 @@ export const NS = {
   plugins: "pstack.plugins",
   roles: "pstack.roles",
   poteto: "pstack.poteto",
+  skills: "pstack.skills",
 } as const;

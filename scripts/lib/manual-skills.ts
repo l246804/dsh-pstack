@@ -1,0 +1,178 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, posix } from "node:path";
+import { load } from "js-yaml";
+
+export interface SkillDocument {
+  path: string;
+  text: string;
+}
+
+export interface CoverageReview {
+  routingDigest: string;
+  indirect: readonly { from: string; to: string; reason: string }[];
+  excluded: Readonly<Record<string, string>>;
+}
+
+interface Mention {
+  path: string;
+  line: number;
+  text: string;
+  kind: "mention" | "principle-title";
+}
+
+interface ManualEntry {
+  name: string;
+  description: string;
+}
+
+export function readSkillDocuments(directory: string): SkillDocument[] {
+  const walk = (relative: string): SkillDocument[] =>
+    readdirSync(join(directory, relative), { withFileTypes: true }).flatMap((entry) => {
+      const path = posix.join(relative, entry.name);
+      return entry.isDirectory()
+        ? walk(path)
+        : path.endsWith(".md")
+          ? [{ path, text: readFileSync(join(directory, path), "utf8") }]
+          : [];
+    });
+  return walk("").sort((a, b) => a.path.localeCompare(b.path, "en"));
+}
+
+export function auditManualSkills(
+  documents: readonly SkillDocument[],
+  review: CoverageReview,
+  manual: readonly ManualEntry[],
+) {
+  const errors: string[] = [];
+  const sources = documents.filter((doc) => /^[^/]+\/SKILL\.md$/u.test(doc.path));
+  const skills = sources.map((doc) => {
+    const frontmatter = doc.text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u)?.[1];
+    const meta = load(frontmatter ?? "") as {
+      name?: string;
+      description?: string;
+      "user-invocable"?: boolean;
+      "disable-model-invocation"?: boolean;
+    } | null;
+    const name = doc.path.split("/")[0]!;
+    if (meta?.name !== name || typeof meta.description !== "string") {
+      throw new Error(`${doc.path}: expected matching name and description in frontmatter`);
+    }
+    return {
+      name,
+      description: meta.description,
+      userInvocable: meta["user-invocable"] !== false,
+      disableModelInvocation: meta["disable-model-invocation"] === true,
+      mentions: [] as Mention[],
+    };
+  });
+  const byName = new Map(skills.map((skill) => [skill.name, skill]));
+  for (const doc of documents) {
+    const lines = doc.text.split(/\r?\n/u);
+    const headerEnd = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
+    let principles = false;
+    lines.forEach((text, index) => {
+      if (index <= headerEnd) return;
+      if (text.startsWith("## ")) principles = text === "## Principles";
+      for (const skill of skills) {
+        const name = skill.name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+        const pattern = new RegExp(
+          `\\*\\*${name}\\*\\*|(?<![\\w-])/${name}(?![\\w-])|\x60${name}\x60`,
+          "u",
+        );
+        if (pattern.test(text)) {
+          skill.mentions.push({ path: doc.path, line: index + 1, text, kind: "mention" });
+        }
+      }
+      if (doc.path !== "poteto-mode/SKILL.md" || !principles) return;
+      const title = /^- \*\*([^*]+)\*\*/u.exec(text)?.[1];
+      if (!title) return;
+      const name =
+        /\*\*(principle-[a-z-]+)\*\*/u.exec(text)?.[1] ??
+        `principle-${title
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/gu, "")
+          .trim()
+          .replace(/\s+/gu, "-")}`;
+      const skill = byName.get(name);
+      if (!skill) errors.push(`Unknown principle title mapping: ${title} → ${name}`);
+      else if (!skill.mentions.some((ref) => ref.path === doc.path && ref.line === index + 1)) {
+        skill.mentions.push({ path: doc.path, line: index + 1, text, kind: "principle-title" });
+      }
+    });
+  }
+
+  const routingSources = documents.filter(
+    (doc) =>
+      doc.path.startsWith("poteto-mode/") ||
+      review.indirect.some((edge) => doc.path.startsWith(`${edge.from}/`)),
+  );
+  const routingDigest = createHash("sha256")
+    .update(
+      JSON.stringify(routingSources.map(({ path, text }) => [path, text.replace(/\r\n/gu, "\n")])),
+    )
+    .digest("hex");
+  if (routingDigest !== review.routingDigest) {
+    errors.push(
+      "Workflow sources changed. Review routing and exclusions before updating routingDigest in scripts/manual-skills.review.json; inspect the --json report for current evidence.",
+    );
+  }
+
+  const workflow = new Map(
+    skills.map((skill) => [
+      skill.name,
+      skill.mentions.filter(
+        (ref) => ref.path.startsWith("poteto-mode/") && !(skill.name in review.excluded),
+      ),
+    ]),
+  );
+  for (const edge of review.indirect) {
+    const evidence =
+      byName.get(edge.to)?.mentions.filter((ref) => ref.path.startsWith(`${edge.from}/`)) ?? [];
+    if (!workflow.get(edge.from)?.length || evidence.length === 0 || !edge.reason.trim()) {
+      errors.push(
+        `Indirect route needs reachable source, reference and reason: ${edge.from} → ${edge.to}`,
+      );
+    } else {
+      workflow.get(edge.to)!.push(...evidence);
+    }
+  }
+  for (const [name, reason] of Object.entries(review.excluded)) {
+    if (!byName.has(name) || !reason.trim()) errors.push(`Invalid exclusion: ${name}`);
+  }
+  const selected = new Map(manual.map((skill) => [skill.name, skill]));
+  if (selected.size !== manual.length) errors.push("Duplicate manual skill entries");
+  for (const entry of manual) {
+    const skill = byName.get(entry.name);
+    if (!skill) errors.push(`Manual skill removed or renamed: ${entry.name}`);
+    else {
+      if (entry.description !== skill.description)
+        errors.push(
+          `${entry.name}: upstream description changed. Review translations, title and group before updating catalogue.ts.`,
+        );
+      if (!skill.userInvocable)
+        errors.push(`${entry.name}: no longer user-invocable; review its entry.`);
+    }
+  }
+  const rows = skills.map((skill) => {
+    const workflowEvidence = workflow.get(skill.name)!;
+    const exclusion = review.excluded[skill.name];
+    const destinations =
+      Number(selected.has(skill.name)) +
+      Number(workflowEvidence.length > 0) +
+      Number(exclusion !== undefined);
+    if (destinations !== 1)
+      errors.push(
+        `${skill.name}: expected one destination (manual, workflow or excluded), found ${destinations}`,
+      );
+    const destination = selected.has(skill.name)
+      ? "manual"
+      : exclusion !== undefined
+        ? "excluded"
+        : workflowEvidence.length > 0
+          ? "workflow"
+          : "unreviewed";
+    return { ...skill, destination, workflowEvidence, exclusion };
+  });
+  return { routingDigest, skills: rows, errors };
+}

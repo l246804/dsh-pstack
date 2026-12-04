@@ -1,0 +1,15 @@
+{
+  "routingDigest": "a7e70d9d2555c83bbfa5f146be600c2052c52d5eed2f31dc870602eb78162f5a",
+  "indirect": [
+    {
+      "from": "principle-type-system-discipline",
+      "to": "typescript-best-practices",
+      "reason": "The workflow loads Type System Discipline, whose TypeScript guidance explicitly delegates syntax to this skill."
+    }
+  ],
+  "excluded": {
+    "poteto-mode": "Already available through the conversation workflow toggle.",
+    "setup-pstack": "Already available through plugin role settings; workflow mentions describe configuration, not automatic invocation.",
+    "make-bot-ui": "Requires Cursor Automations, Grok Bot webhooks and sender secrets, which the DSH adaptation excludes (src/dsh.md)."
+  }
+}
