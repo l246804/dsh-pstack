@@ -11,7 +11,7 @@
 | Tools | 每项工具或操作的替代名称和缺失处理。映射到插件工具时只补调用者必知的一条约束，用途见 Plugin tools。 |
 | Subagent fields | 跟随当前上游 harness 字段逐项更新。写明省略、放入 prompt 或 agent 文件、或改用哪个字段。 |
 | Models | provider、model、reasoning effort 的映射和发现不可用时的默认或继承行为。角色文件写位置、读取者、读取时机及缺失行为，字段和默认值指向配置或类型。模型清单由运行时提供。 |
-| setup-pstack | 写 DSH 的路由发现、确认、保存及回读步骤。给出路径、`version`、`roles` 和结构化路由的最小形状。整文件覆盖，保留用户未改动的选择，缺失角色继承父路由。构建把 `src/dsh.md` 中本节嵌入发布包的 `/setup-pstack`。 |
+| setup-pstack | 写 DSH 的路由发现、确认、保存及回读步骤。给出路径、`version`、`roles` 和结构化路由的最小形状。保留用户未改动的选择，档位来自当前模型能力，预算预设指向对应入口。构建把 `src/dsh.md` 中本节嵌入发布包的 `/setup-pstack`。 |
 | Paths | 每个路径差异的 DSH 位置、读取限制与生成物边界。 |
 | Cursor-only features | 逐项明确跳过、替代、阻止或报告的默认动作。专用本地工具或技能归 Local replacements。 |
 

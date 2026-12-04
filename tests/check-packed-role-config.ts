@@ -33,7 +33,7 @@ try {
     signal: new AbortController().signal,
   } as never)) as { roles: readonly RoleCapability[] };
   assert.deepEqual(result.roles.find((entry) => entry.role === "bug-fix")?.routes, [
-    { provider: "example-provider", model: "example-model", reasoning_effort: "medium" },
+    { provider: "example-provider", model: "example-model", reasoning_effort: "example-effort" },
   ]);
   assert.deepEqual(result.roles.find((entry) => entry.role === "judgment and prose")?.routes, [
     { inherit: true },

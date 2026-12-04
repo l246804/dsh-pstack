@@ -66,15 +66,14 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 1. 用 `pstack_models` 发现可用路由。检测不到时请用户提供其可用路由。通过 `pstack_roles` 查询角色名称以及每个角色接受单条路由还是有序列表。
 2. 定位角色文件 `$DSH_HOME/pstack/models.json`。使用 DSH 环境的家目录，`DSH_HOME` 未设置或为空白时默认为 `~/.dsh`。如果 JSON 已存在，读取其中的路由和预算作为当前选择。缺失的角色继承父路由。
-3. 展示拟保存的角色和预算，请用户确认。保留用户未改动的选择。调整预算时，以 `large`（`xhigh`）、`medium`（`high`）或 `small`（`medium`）为目标，选择最接近且不超过目标的可用推理强度。路由不可用时指出该项，请用户换路由或选择继承。面板的每条配置对应一位候选，Arena 的交叉评审池则是为一位评审提供的有序列表。
-4. 将整份已确认的文档保存到 `$DSH_HOME/pstack/models.json`。目录缺失时创建它。使用 `version: 2`、可选的 `budget` 字符串，以及以结构化条目数组为值的 `roles` 对象。示例用占位路由标识展示两种条目。
+3. 展示拟保存的角色配置，请用户确认。保留用户未改动的选择，包括已保存的 `budget`。单条路由使用 `pstack_models` 公布的推理强度。要向多个角色应用预算预设，引导用户使用**角色模型**中的**调整预算**。路由不可用时，请用户换路由或选择继承。
+4. 将整份已确认的文档保存到 `$DSH_HOME/pstack/models.json`。目录缺失时创建它。使用 `version: 2`、可选的 `budget` 字符串，以及以结构化条目数组为值的 `roles` 对象。示例用占位值展示两种条目。
 
    ```json
    {
      "version": 2,
-     "budget": "small (medium)",
      "roles": {
-       "bug-fix": [{ "kind": "route", "provider": "example-provider", "model": "example-model", "effort": "medium" }],
+       "bug-fix": [{ "kind": "route", "provider": "example-provider", "model": "example-model", "effort": "example-effort" }],
        "judgment and prose": [{ "kind": "inherit", "alias": "inherit-parent" }]
      }
    }

@@ -45,13 +45,11 @@ Use the calling interface DSH provides for each mapped tool:
 
 ## setup-pstack
 
-`setup-pstack` writes the role file the calling agent uses to choose a route. Use `list_subagent_models` to discover the live `provider`, `model`, and `effort` routes; do not infer them from Cursor slugs.
+Use `$DSH_HOME/pstack/models.json` for the setup skill's load and save steps. DSH home defaults to `~/.dsh`.
 
-- Detect: write each real route found by `list_subagent_models` as a structured `{ kind: "route", provider, model, effort? }` object. If none is detectable, ask the user to paste the routes; never write an unconfirmed one.
-- Defaults: map each found route; use `{ kind: "inherit", alias: "inherit-parent" }` (or alias `"auto"`) for an unserved route. Apply the selected budget to the closest advertised effort and say what you chose.
-- Write: write `$DSH_HOME/pstack/models.json` with `version: 2`, an optional `budget`, and a `roles` object whose arrays contain route or inherit objects. Overwrite the whole file so a rerun is idempotent; a missing role inherits the parent route.
-
-Done when the file parses as version 2, every configured role has route or inherit objects, and a rerun produces the same file.
+1. Discover available routes with `list_subagent_models`, or ask the user for routes when discovery is unavailable. Follow the setup skill's role and budget choices using confirmed routes and advertised efforts.
+2. Save the confirmed choices as a complete JSON document with `version: 2`, an optional `budget` string, and a `roles` object. Each role maps to an ordered array of `{ kind: "route", provider, model, effort? }` or `{ kind: "inherit", alias: "inherit-parent" }` entries. `"auto"` is also an inherit alias. Preserve existing choices the user leaves alone. A missing role inherits the parent route.
+3. Read the saved JSON and confirm that the role entries match the choices before reporting success.
 
 ## Paths
 
