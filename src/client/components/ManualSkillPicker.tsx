@@ -2,7 +2,6 @@ import { useRef, useState, type ReactElement } from "react";
 import {
   Button,
   IconChevronDownOutlineRegular,
-  IconInfoOutlineRegular,
   IconSkillOutlineRegular,
   IconSparkleRegular,
   Menu,
@@ -57,10 +56,7 @@ export function ManualSkillPicker({
       side="top"
       listClassName="pstack-skill-menu"
       maxVisibleRows={12}
-      footer={[
-        { id: "poteto-help", label: t("help"), icon: <IconInfoOutlineRegular /> },
-        { type: "label", id: "hint", text: t("hint") },
-      ]}
+      footer={[{ type: "label", id: "hint", text: t("hint") }]}
       search={{
         label: t("search"),
         clearLabel: t("clearSearch"),
@@ -70,7 +66,6 @@ export function ManualSkillPicker({
         skipAutoFocusOnTouch: true,
       }}
       onClose={() => setOpen(false)}
-      onSelect={() => select("poteto-help")}
       anchor={
         <Button
           ref={trigger}
@@ -94,7 +89,7 @@ export function ManualSkillPicker({
         </Button>
       }
     >
-      {SKILL_GROUPS.filter((group) => group !== "help" || query.trim() !== "").map((group) => {
+      {SKILL_GROUPS.map((group) => {
         const skills = matches.filter((skill) => skill.group === group);
         if (skills.length === 0) return null;
         return (

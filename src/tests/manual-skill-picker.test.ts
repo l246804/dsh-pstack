@@ -1,6 +1,7 @@
 import type { InputActions, InputState } from "@deepseek-ai/dsh-client-ui-conversation/client";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { skills } from "../client/locales/skills.ts";
+import { MANUAL_SKILLS, SKILL_GROUPS } from "../client/skills/catalogue.ts";
 import { insertManualSkill, matchingSkills } from "../client/skills/picker.ts";
 
 function draft(text: string, phase: InputState["phase"] = "plain") {
@@ -31,6 +32,15 @@ function draft(text: string, phase: InputState["phase"] = "plain") {
 }
 
 describe("manual skill selection", () => {
+  it("keeps every manual skill inside a declared group", () => {
+    const groups = new Set<string>(SKILL_GROUPS);
+    expect(new Set(SKILL_GROUPS).size).toBe(SKILL_GROUPS.length);
+    expect(MANUAL_SKILLS.map((skill) => skill.group).filter((group) => !groups.has(group))).toEqual(
+      [],
+    );
+    expect(new Set(MANUAL_SKILLS.map((skill) => skill.group))).toEqual(new Set(SKILL_GROUPS));
+  });
+
   it("finds commands, localized scenarios, descriptions and groups", () => {
     const t = (key: keyof typeof skills.zh) => skills.zh[key];
     expect(matchingSkills("/HOW", t).map((s) => s.name)).toEqual(["how"]);

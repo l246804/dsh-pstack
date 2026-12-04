@@ -36,7 +36,6 @@ const en = {
   "create-formal-verification-skill.scenario": "Create formal checks",
   "maintain-formal-verification-skill.scenario": "Maintain formal checks",
   "poteto-help.scenario": "Poteto help",
-  help: "Poteto help",
 } as const;
 
 const zh = {
@@ -102,7 +101,6 @@ const zh = {
     "定期校准项目的验证技能和功能映射：为各功能并行阅读源码，在一个真实会话中操作所有功能，最多提交一个包含已验证修正的 PR。通过 /maintain-verification-skill 或“审查验证技能”使用。",
   "maintain-formal-verification-skill.description":
     "代码变更后，让项目的形式化验证重新与代码一致：找出涉及已验证代码的提交，更新模型、验证程序或性质以描述当前代码，重新运行，并说明每次失败源于验证内容过时还是代码缺陷。通过 /maintain-formal-verification-skill、“模型还符合代码吗”使用，或在合并、重构涉及已验证代码却未重新检查后使用。",
-  help: "Poteto 帮助",
   "poteto-help.description":
     "引导用户完成 pstack 配置、使用 /poteto-mode，并为任务选择技能、playbook 或原则。输入 /poteto-help 并附上问题。",
 } as const satisfies Record<keyof typeof en, string>;

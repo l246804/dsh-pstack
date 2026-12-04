@@ -1,4 +1,3 @@
-/** Reviewed upstream descriptions. Update only after reviewing the translations and scenario copy. */
 export const SKILL_GROUPS = ["understand", "clarify", "resume", "verify", "help"] as const;
 
 export const MANUAL_SKILLS = [
