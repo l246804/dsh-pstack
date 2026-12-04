@@ -1,17 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, posix, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 
 import { defineConfig } from "vite-plus";
 
-const pstackOverrides = "src/pstack-overrides/pstack";
-const overrideDirectory = fileURLToPath(new URL(`./${pstackOverrides}/`, import.meta.url));
-const overridePaths = readdirSync(overrideDirectory, { recursive: true, withFileTypes: true })
-  .filter((entry) => entry.isFile())
-  .map((entry) =>
-    relative(overrideDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"),
-  )
-  .sort();
+import { listPstackOverrides, PSTACK_OVERRIDES } from "./scripts/lib/pstack-overrides.ts";
+
+const overridePaths = listPstackOverrides();
 
 /** The client bundle registers this sheet as module metadata; the config loader cannot import CSS. */
 const pstackCss = readFileSync(new URL("./src/client/lib/styles.css", import.meta.url), "utf8");
@@ -57,7 +51,7 @@ export default defineConfig({
         },
         { from: "src/dsh.md", to: "dist/pstack/docs/harness" },
         ...overridePaths.map((path) => ({
-          from: `${pstackOverrides}/${path}`,
+          from: `${PSTACK_OVERRIDES}/${path}`,
           to: `dist/pstack/${posix.dirname(path)}`,
         })),
         { from: "skills/.agents/skills", to: "dist/skills", rename: "vendored" },

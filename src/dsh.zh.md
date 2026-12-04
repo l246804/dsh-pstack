@@ -62,8 +62,6 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 子代理换路由时，省略 `reasoning_effort` 使用目标模型默认档位；沿用父路由时，省略则保留父级 effort。
 
-## setup-pstack
-
 通过随包的 [`/setup-pstack`](../../skills/setup-pstack/SKILL.md) 或插件配置中的**角色模型**修改角色路由。当前会话下次调用 `pstack_roles` 时会读取已保存的选择。
 
 ## Paths

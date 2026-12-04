@@ -45,9 +45,9 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 ## setup-pstack
 
-setup 技能从 `$DSH_HOME/pstack/models.json` 加载并保存配置。DSH 家目录默认为 `~/.dsh`。
+`/setup-pstack` 从 `$DSH_HOME/pstack/models.json` 加载并保存配置。DSH 家目录默认为 `~/.dsh`。
 
-1. 用 `list_subagent_models` 发现可用路由，发现不可用时请用户提供路由。按 setup 技能中的角色和预算选项配置，使用已确认的路由和已公布的推理强度。
+1. 用 `list_subagent_models` 发现可用路由，发现不可用时请用户提供路由。按 `/setup-pstack` 中的角色和预算选项配置，使用已确认的路由和已公布的推理强度。
 2. 将确认后的选择保存为完整 JSON 文档，包含 `version: 2`、可选的 `budget` 字符串及 `roles` 对象。每个角色对应一个有序数组，条目为 `{ kind: "route", provider, model, effort? }` 或 `{ kind: "inherit", alias: "inherit-parent" }`。`"auto"` 也是继承别名。保留用户未改动的选择。缺失的角色继承父路由。
 3. 读回已保存的 JSON，确认角色条目与已确认的选择一致后报告成功。
 

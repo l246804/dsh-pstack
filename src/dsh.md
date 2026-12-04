@@ -62,8 +62,6 @@ On the board path, create the task first, start the child with a `name`, reassig
 
 When the child route changes, omitting `reasoning_effort` uses the target model's default. Keeping the parent route also keeps its effort unless explicitly overridden.
 
-## setup-pstack
-
 Use the bundled [`/setup-pstack`](../../skills/setup-pstack/SKILL.md) or **Role models** in the plugin configuration to change role routes. The next `pstack_roles` query reads the saved choices in the current session.
 
 ## Paths

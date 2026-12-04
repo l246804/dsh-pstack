@@ -11,7 +11,7 @@
 | Tools | 每项工具或操作的替代名称和缺失处理。映射到插件工具时只补调用者必知的一条约束，用途见 Plugin tools。 |
 | Subagent fields | 跟随当前上游 harness 字段逐项更新。写明省略、放入 prompt 或 agent 文件、或改用哪个字段。 |
 | Models | provider、model、reasoning effort 的映射和发现不可用时的默认或继承行为。角色文件写位置、读取者、读取时机及缺失行为，字段和默认值指向配置或类型。模型清单由运行时提供。 |
-| setup-pstack | 原生适配写路由发现、保存和回读方式。发布适配指向随包技能与角色设置，发现、确认和写入步骤由随包技能维护。 |
+| setup-pstack（native） | 写 `/setup-pstack` 在原生环境下发现、保存和回读路由的方式。发布适配在 Models 指向随包技能与角色设置。 |
 | Paths | 每个路径差异的 DSH 位置、读取限制与生成物边界。 |
 | Cursor-only features | 逐项明确跳过、替代、阻止或报告的默认动作。专用本地工具或技能归 Local replacements。 |
 

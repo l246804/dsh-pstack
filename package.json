@@ -48,7 +48,8 @@
   },
   "scripts": {
     "prepare": "vp config && skills sync -y -a universal --copy && skills add ./skills/authored -y -a universal --copy",
-    "ci": "vp check && vp run typecheck && vp run playground:typecheck && vp test && vp run native:generate:check && vp run skills:check && vp run surface:check && vp run metadata:check && vp run build",
+    "ci": "vp check && vp run typecheck && vp run playground:typecheck && vp test && vp run native:generate:check && vp run overrides:check && vp run skills:check && vp run surface:check && vp run metadata:check && vp run build",
+    "overrides:check": "vpx scripts/pstack-overrides.ts --check",
     "skills:audit": "vpx scripts/manual-skills.ts",
     "skills:check": "vpx scripts/manual-skills.ts --check",
     "surface:generate": "vpx scripts/release-surface.ts --write",
