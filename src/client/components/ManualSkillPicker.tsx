@@ -104,17 +104,13 @@ export function ManualSkillPicker({
                 delayMs={300}
                 focusDelayMs={120}
               >
-                {/* A non-focusable wrapper forwards hover and bubbling focus to Tooltip;
-                    the official MenuItemButton owns selection and keyboard highlighting. */}
-                <div className="pstack-skill-row">
-                  <MenuItemButton
-                    icon={<IconSkillOutlineRegular />}
-                    onSelect={() => select(skill.name)}
-                  >
-                    <span className="pstack-skill-name">{skill.name}</span>
-                    <span className="pstack-skill-scenario">{t(`${skill.name}.scenario`)}</span>
-                  </MenuItemButton>
-                </div>
+                <MenuItemButton
+                  icon={<IconSkillOutlineRegular />}
+                  onSelect={() => select(skill.name)}
+                >
+                  <span className="pstack-skill-name">{skill.name}</span>
+                  <span className="pstack-skill-scenario">{t(`${skill.name}.scenario`)}</span>
+                </MenuItemButton>
               </Tooltip>
             ))}
           </MenuGroup>

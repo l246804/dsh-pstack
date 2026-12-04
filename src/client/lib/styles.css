@@ -15,7 +15,7 @@
 /* MenuItemButton supplies the same 34px row, 6px gap and 14px icon as
    input-trigger MenuView. Its label wrapper has no layout API; flatten it
    so name/scenario use MenuView's row-relative name limit and flex layout. */
-.pstack-skill-row [role="menuitem"] > span:last-child {
+.pstack-skill-menu [role="menuitem"] > span:last-child {
   display: contents;
 }
 .pstack-skill-name,
