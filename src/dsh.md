@@ -64,13 +64,23 @@ When the child route changes, omitting `reasoning_effort` uses the target model'
 
 ## setup-pstack
 
-`setup-pstack` writes the role file the calling agent uses to choose a route. Discover the routes with `pstack_models` (Plugin tools); do not infer them from Cursor slugs.
+1. Discover available routes with `pstack_models`. If none can be detected, ask the user for their available routes. Query `pstack_roles` for the role names and which accept a single route or an ordered list.
+2. Resolve the role file at `$DSH_HOME/pstack/models.json`. Use the DSH environment's home, which defaults to `~/.dsh` when `DSH_HOME` is unset or blank. Read the existing JSON if present and use its routes and budget as the current choices. A missing role inherits the parent route.
+3. Show the proposed roles and budget and ask the user to confirm. Preserve choices they leave alone. When changing the budget, use `large` (`xhigh`), `medium` (`high`), or `small` (`medium`) as the target and choose the closest advertised effort at or below it. When a route is unavailable, show that and ask the user to choose another route or inherit. Each configured panel entry is a candidate, except the arena cross-judge pool, which is an ordered list for one judge.
+4. Save the complete confirmed document to `$DSH_HOME/pstack/models.json`. The directory is created if needed. Use `version: 2`, an optional `budget` string, and a `roles` object with arrays of structured entries. The example uses placeholder route IDs and shows both route kinds.
 
-- Detect: write each real route found by `pstack_models` as a structured `{ kind: "route", provider, model, effort? }` object. If none is detectable, ask the user to paste the routes.
-- Defaults: map each found route; use `{ kind: "inherit", alias: "inherit-parent" }` (or alias `"auto"`) for an unserved route. Apply the selected budget to the closest advertised effort and say what you chose.
-- Write: write `$DSH_HOME/pstack/models.json` with `version: 2`, an optional `budget`, and a `roles` object whose arrays contain route or inherit objects. Overwrite the whole file so a rerun is idempotent; a missing role inherits the parent route.
+   ```json
+   {
+     "version": 2,
+     "budget": "small (medium)",
+     "roles": {
+       "bug-fix": [{ "kind": "route", "provider": "example-provider", "model": "example-model", "effort": "medium" }],
+       "judgment and prose": [{ "kind": "inherit", "alias": "inherit-parent" }]
+     }
+   }
+   ```
 
-Done when the file parses as version 2, every configured role has route or inherit objects, and a rerun produces the same file.
+5. Query `pstack_roles` again. Compare each changed role's returned routes, in order, with the confirmed choices. Compare `effort` in the file to `reasoning_effort` in the result and check inherit entries by their `inherit` flag. Report success when write and readback agree. If writing or readback fails, report the failure and offer **Role models** in the plugin configuration.
 
 ## Paths
 

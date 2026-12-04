@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { defineConfig } from "vite-plus";
 
+import { packedRoleDocPaths, writePackedRoleDocs } from "./scripts/lib/packed-role-docs.ts";
+
 /** The client bundle registers this sheet as module metadata; the config loader cannot import CSS. */
 const pstackCss = readFileSync(new URL("./src/client/lib/styles.css", import.meta.url), "utf8");
 
@@ -34,9 +36,12 @@ export default defineConfig({
         },
       },
       copy: [
-        // Copy entries run concurrently; only the adapter writes this harness file.
         {
-          from: ["native/pstack/**/*", "!native/pstack/docs/harness/dsh.md"],
+          from: [
+            "native/pstack/**/*",
+            "!native/pstack/docs/harness/dsh.md",
+            ...packedRoleDocPaths.map((path) => `!native/pstack/${path}`),
+          ],
           to: "dist",
           flatten: false,
         },
@@ -44,6 +49,10 @@ export default defineConfig({
         { from: "skills/.agents/skills", to: "dist/skills", rename: "vendored" },
         { from: "skills/authored", to: "dist/skills", rename: "authored" },
       ],
+      hooks: {
+        "build:done": ({ options }) =>
+          writePackedRoleDocs("native/pstack", `${options.outDir}/pstack`),
+      },
     },
     {
       name: "dsh-pstack/client",
@@ -79,7 +88,7 @@ export default defineConfig({
     tasks: {
       // Repository level: build, static checks, release consistency.
       build: {
-        command: "vp pack",
+        command: "vp pack && vpx tests/check-packed-role-config.ts",
         dependsOn: ["native:generate"],
       },
       typecheck: {
