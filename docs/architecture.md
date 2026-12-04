@@ -36,7 +36,7 @@
 ## 生成与发布
 
 1. `native/scripts/fetch-upstream.ts` 按 `native/upstream.lock.json` 恢复已发布上游。`generate-pstack.ts` 从 `native/upstream/` 和 `native/dsh.md` 生成唯一的 `native/pstack/`。CLI 处理 I/O，`native/scripts/lib/` 负责纯转换和 Git 版本解析。基准能力、依据及缺口分别见 `native/dsh.md`、`dsh-evidence.md`、`gaps.json`。[基准维护](../native/AGENTS.md)
-2. 移植上游技能时先在 playground 审核，再改生成器或手写来源并重新生成。`vite.config.ts` 构建 Host/Client，把生成树复制到 `dist/pstack/`，用 `src/dsh.md` 盖章产品答案。`scripts/lib/packed-role-docs.ts` 将该适配答案中的配置步骤放进随包的 `/setup-pstack`，并改写工作流和指南中的角色配置说明。`vp run build` 检查发布产物中的配置路径和格式。`src/lib/paths.ts` 定位发布资源。
+2. 移植上游技能时先在 playground 审核，再改生成器或手写来源并重新生成。`vite.config.ts` 构建 Host/Client，将生成树、`src/dsh.md` 和 `src/pstack-overrides/pstack/` 中的替换文件装配到 `dist/pstack/`。每个替换文件沿用上游相对路径，原因和升级核对项见[替换记录](../src/pstack-overrides/OVERRIDES.md)。`src/lib/paths.ts` 定位发布资源。
 3. 构建按原样将 `skills/.agents/skills/`、`skills/authored/` 复制至 `dist/skills/vendored/`、`dist/skills/authored/`，补丁通过 `bundledSkillDir` 定位。[技能来源与同步](../skills/AGENTS.md)
 
 ## 发布元数据

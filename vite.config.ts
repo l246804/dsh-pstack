@@ -1,8 +1,17 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, posix, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vite-plus";
 
-import { packedRoleDocPaths, writePackedRoleDocs } from "./scripts/lib/packed-role-docs.ts";
+const pstackOverrides = "src/pstack-overrides/pstack";
+const overrideDirectory = fileURLToPath(new URL(`./${pstackOverrides}/`, import.meta.url));
+const overridePaths = readdirSync(overrideDirectory, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) =>
+    relative(overrideDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"),
+  )
+  .sort();
 
 /** The client bundle registers this sheet as module metadata; the config loader cannot import CSS. */
 const pstackCss = readFileSync(new URL("./src/client/lib/styles.css", import.meta.url), "utf8");
@@ -36,23 +45,24 @@ export default defineConfig({
         },
       },
       copy: [
+        // Copy entries run concurrently. Each output file has one source.
         {
           from: [
             "native/pstack/**/*",
             "!native/pstack/docs/harness/dsh.md",
-            ...packedRoleDocPaths.map((path) => `!native/pstack/${path}`),
+            ...overridePaths.map((path) => `!native/pstack/${path}`),
           ],
           to: "dist",
           flatten: false,
         },
         { from: "src/dsh.md", to: "dist/pstack/docs/harness" },
+        ...overridePaths.map((path) => ({
+          from: `${pstackOverrides}/${path}`,
+          to: `dist/pstack/${posix.dirname(path)}`,
+        })),
         { from: "skills/.agents/skills", to: "dist/skills", rename: "vendored" },
         { from: "skills/authored", to: "dist/skills", rename: "authored" },
       ],
-      hooks: {
-        "build:done": ({ options }) =>
-          writePackedRoleDocs("native/pstack", `${options.outDir}/pstack`),
-      },
     },
     {
       name: "dsh-pstack/client",
@@ -88,7 +98,7 @@ export default defineConfig({
     tasks: {
       // Repository level: build, static checks, release consistency.
       build: {
-        command: "vp pack && vpx tests/check-packed-role-config.ts",
+        command: "vp pack",
         dependsOn: ["native:generate"],
       },
       typecheck: {

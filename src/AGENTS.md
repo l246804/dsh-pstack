@@ -4,7 +4,7 @@
 
 ## 适配交付物
 
-- `dsh.md` 与 `dsh.zh.md` 是随包适配答案的唯一手写来源，构建时盖章进 `dist/pstack/docs/harness/dsh.md`；规则见 [../docs/dsh-adapter.md](../docs/dsh-adapter.md)。
+- `dsh.md` 与 `dsh.zh.md` 维护随包适配答案，规则见 [../docs/dsh-adapter.md](../docs/dsh-adapter.md)。按上游路径替换发布资源时，同步[替换记录](./pstack-overrides/OVERRIDES.md)。
 - `surface.json` 由 `vpx scripts/release-surface.ts --write` 从工具工厂导出，不手改。
 - `docs/extensions.md` 登记非缺口扩展，`docs/regressions.md` 登记跨移植回归，`docs/dsh-tool-adapters.md` 定义包装原生工具的契约与升级核查。
 

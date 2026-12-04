@@ -55,31 +55,16 @@ On the board path, create the task first, start the child with a `name`, reassig
 | Cursor | DeepSeek Harness |
 | --- | --- |
 | `claude-<family>-<version>-<effort>[-fast]` | Drop `-fast`; DeepSeek Harness has no speed parameter. Read the role's `provider`, `model`, and `reasoning_effort` from `pstack_roles`, and use a served `effort` when you change it. |
-| A `grok-*`, `gpt-*`, or other non-Claude slug | Pick the closest advertised route, or omit the route and let the child inherit the parent route; say which you did. |
+| A `grok-*`, `gpt-*`, or other non-Claude slug requested for a specific task | Pick the closest advertised route, or omit the route and let the child inherit the parent route. Say which you did. |
 | `auto` or `inherit-parent` | Omit the route; the child inherits the parent route. |
-| The pstack role file | `$DSH_HOME/pstack/models.json`. Read it through `pstack_roles`; `pstack_subagent` does not parse it. A missing file leaves the parent route in effect. |
-| A role value such as `<model> <effort>` | Use the structured route object described under setup-pstack; never join or split a `provider/model` string. |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | Use `pstack_roles` for every role lookup and configuration check. It reads `$DSH_HOME/pstack/models.json`. For an empty role or an inherit entry, omit `provider`, `model`, and `reasoning_effort` to use the parent route. |
+| A role line or skill default slug | Use the role's structured route from `pstack_roles`. Apply the parent-route fallback even when the skill lists a Cursor default. Use the skill's selection rules for ordered lists, such as choosing a cross-judge from another vendor. |
 
 When the child route changes, omitting `reasoning_effort` uses the target model's default. Keeping the parent route also keeps its effort unless explicitly overridden.
 
 ## setup-pstack
 
-1. Discover available routes with `pstack_models`. If none can be detected, ask the user for their available routes. Query `pstack_roles` for the role names and which accept a single route or an ordered list.
-2. Resolve the role file at `$DSH_HOME/pstack/models.json`. Use the DSH environment's home, which defaults to `~/.dsh` when `DSH_HOME` is unset or blank. Read the existing JSON if present and use its routes and budget as the current choices. A missing role inherits the parent route.
-3. Show the proposed roles and ask the user to confirm. Preserve choices they leave alone, including the saved `budget`. Use the efforts advertised by `pstack_models` for individual routes. For a preset that applies across roles, direct the user to **Adjust budget** in **Role models**. When a route is unavailable, ask the user to choose another route or inherit.
-4. Save the complete confirmed document to `$DSH_HOME/pstack/models.json`. Create the directory if needed. Use `version: 2`, an optional `budget` string, and a `roles` object with arrays of structured entries. The example shows both route kinds with placeholder values.
-
-   ```json
-   {
-     "version": 2,
-     "roles": {
-       "bug-fix": [{ "kind": "route", "provider": "example-provider", "model": "example-model", "effort": "example-effort" }],
-       "judgment and prose": [{ "kind": "inherit", "alias": "inherit-parent" }]
-     }
-   }
-   ```
-
-5. Query `pstack_roles` again. Compare each changed role's returned routes, in order, with the confirmed choices. Compare `effort` in the file to `reasoning_effort` in the result and check inherit entries by their `inherit` flag. Report success when write and readback agree. If writing or readback fails, report the failure and offer **Role models** in the plugin configuration.
+Use the bundled [`/setup-pstack`](../../skills/setup-pstack/SKILL.md) or **Role models** in the plugin configuration to change role routes. The next `pstack_roles` query reads the saved choices in the current session.
 
 ## Paths
 

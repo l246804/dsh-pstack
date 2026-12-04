@@ -44,6 +44,14 @@ vp run playground:stop -- --variant <variant> --environment <environment>
 
 Agent 客户端交互验证使用独立的 `playground:ui:open`，见 [ui.md](./ui.md)。
 
+## 对照旧 Cursor 角色配置
+
+在独立的 adapted/preview worker 验证 [#87](https://github.com/l246804/dsh-pstack/issues/87)。用用户确认的两条可用路由，分别作为父会话和 `swarm workers` 的模型。在启动 worker 后，将 [旧 Cursor 规则 fixture](../scenarios/fixtures/pstack-models.mdc) 复制到该 worker 的 `home/.cursor/rules/pstack-models.mdc`。容器会从 `~/.cursor/rules/pstack-models.mdc` 看到它。
+
+1. 用 `/setup-pstack` 为 `swarm workers` 保存一条与父会话不同的路由。检查 worker 的 `home/pstack/models.json` 中保存的路由、会话中的 `pstack_roles` 回读结果，以及旧 `.mdc` 的内容是否仍与 fixture 相同。
+2. 开新会话，用 `/swarm` 让一个 worker 统计示例文件里的非空行。检查会话是否读取 DSH 适配说明、调用 `pstack_roles` 并让子代理实际用上保存的路由。用 `/poteto-help` 询问 `swarm workers` 当前配置，核对答复和角色查询结果。
+3. 在角色设置里清除 `swarm workers` 的配置，将 worker 的 `.mdc` 中 `swarm workers` 改为显式模型 slug，再重复 `/swarm`。检查子代理继承父路由。用相同输入重复各组并记录通过次数和会话日志。
+
 ## 修改后的检查
 
 修改后运行 `vp run ci`（含根项目与 playground 类型检查）。场景集合、runner 和结果文档按各自改动验证；真实模型运行由用户按需触发。

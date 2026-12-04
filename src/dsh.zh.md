@@ -55,31 +55,16 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | Cursor | DeepSeek Harness |
 | --- | --- |
 | `claude-<family>-<version>-<effort>[-fast]` | 去掉 `-fast`；DeepSeek Harness 没有速度参数。从 `pstack_roles` 读取角色的 `provider`、`model` 和 `reasoning_effort`，改 `effort` 时使用该路由可用的档位。 |
-| `grok-*`、`gpt-*` 或其他非 Claude slug | 选最接近的已公布路由，或省略路由让子代理继承父路由；说明选择了哪种。 |
+| 为具体任务请求的 `grok-*`、`gpt-*` 或其他非 Claude slug | 选最接近的已公布路由，或省略路由让子代理继承父路由。说明选择了哪种。 |
 | `auto` 或 `inherit-parent` | 省略路由；子代理继承父路由。 |
-| pstack 角色文件 | `$DSH_HOME/pstack/models.json`。通过 `pstack_roles` 读取；`pstack_subagent` 不解析它。文件缺失时沿用父路由。 |
-| 形如 `<model> <effort>` 的角色值 | 使用 setup-pstack 段描述的结构化 route 对象；不要把 `provider/model` 拼成字符串或再拆开。 |
+| `pstack-models.mdc` 规则，`~/.cursor/rules/pstack-models.mdc` | 通过 `pstack_roles` 查询角色路由和配置状态。它读取 `$DSH_HOME/pstack/models.json`。角色为空或条目为继承时，省略 `provider`、`model` 和 `reasoning_effort`，沿用父路由。 |
+| 角色配置行或技能默认 slug | 使用 `pstack_roles` 返回的结构化路由。技能列出 Cursor 默认值时，仍按父路由回退规则处理。对有序列表按技能规则选取条目，例如为交叉评审选择其他供应商的路由。 |
 
 子代理换路由时，省略 `reasoning_effort` 使用目标模型默认档位；沿用父路由时，省略则保留父级 effort。
 
 ## setup-pstack
 
-1. 用 `pstack_models` 发现可用路由。检测不到时请用户提供其可用路由。通过 `pstack_roles` 查询角色名称以及每个角色接受单条路由还是有序列表。
-2. 定位角色文件 `$DSH_HOME/pstack/models.json`。使用 DSH 环境的家目录，`DSH_HOME` 未设置或为空白时默认为 `~/.dsh`。如果 JSON 已存在，读取其中的路由和预算作为当前选择。缺失的角色继承父路由。
-3. 展示拟保存的角色配置，请用户确认。保留用户未改动的选择，包括已保存的 `budget`。单条路由使用 `pstack_models` 公布的推理强度。要向多个角色应用预算预设，引导用户使用**角色模型**中的**调整预算**。路由不可用时，请用户换路由或选择继承。
-4. 将整份已确认的文档保存到 `$DSH_HOME/pstack/models.json`。目录缺失时创建它。使用 `version: 2`、可选的 `budget` 字符串，以及以结构化条目数组为值的 `roles` 对象。示例用占位值展示两种条目。
-
-   ```json
-   {
-     "version": 2,
-     "roles": {
-       "bug-fix": [{ "kind": "route", "provider": "example-provider", "model": "example-model", "effort": "example-effort" }],
-       "judgment and prose": [{ "kind": "inherit", "alias": "inherit-parent" }]
-     }
-   }
-   ```
-
-5. 再次调用 `pstack_roles`，按顺序比对各修改角色返回的路由和已确认的选择。文件的 `effort` 对应返回结果的 `reasoning_effort`，继承条目按 `inherit` 标记核对。写入和回读一致后报告成功。写入或回读失败时，说明失败并提供插件配置里的**角色模型**入口。
+通过随包的 [`/setup-pstack`](../../skills/setup-pstack/SKILL.md) 或插件配置中的**角色模型**修改角色路由。当前会话下次调用 `pstack_roles` 时会读取已保存的选择。
 
 ## Paths
 
