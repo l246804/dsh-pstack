@@ -39,7 +39,6 @@ export function readSkillDocuments(directory: string): SkillDocument[] {
   return walk("").sort((a, b) => a.path.localeCompare(b.path, "en"));
 }
 
-/** Extract references as evidence; only reviewed routing sources establish workflow coverage. */
 export function auditManualSkills(
   documents: readonly SkillDocument[],
   review: CoverageReview,
@@ -76,7 +75,6 @@ export function auditManualSkills(
       if (index <= headerEnd) return;
       if (text.startsWith("## ")) principles = text === "## Principles";
       for (const skill of skills) {
-        // Names come from bundled skill directory names, not arbitrary search input.
         const name = skill.name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
         const pattern = new RegExp(
           `\\*\\*${name}\\*\\*|(?<![\\w-])/${name}(?![\\w-])|\x60${name}\x60`,

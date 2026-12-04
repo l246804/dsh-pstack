@@ -33,7 +33,6 @@ export function insertManualSkill(
   );
   const tokenEnd = leading === undefined ? 0 : leading.name.length + 1;
   const separator = leading === undefined ? " " : (input.draft[tokenEnd] ?? " ");
-  // Replace an existing separator too so the caret lands after it, ready for a question.
   const end = tokenEnd + (leading !== undefined && tokenEnd < input.draft.length ? 1 : 0);
   return actions.insertText(`/${name}${separator}`, { start: 0, end, draftRev: input.draftRev });
 }
