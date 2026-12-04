@@ -54,15 +54,13 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
-| `claude-<family>-<version>-<effort>[-fast]` | 去掉 `-fast`；DeepSeek Harness 没有速度参数。从 `pstack_roles` 读取角色的 `provider`、`model` 和 `reasoning_effort`，改 `effort` 时使用该路由可用的档位。 |
-| 为具体任务请求的 `grok-*`、`gpt-*` 或其他非 Claude slug | 选最接近的已公布路由，或省略路由让子代理继承父路由。说明选择了哪种。 |
-| `auto` 或 `inherit-parent` | 省略路由；子代理继承父路由。 |
-| `pstack-models.mdc` 规则，`~/.cursor/rules/pstack-models.mdc` | 通过 `pstack_roles` 查询角色路由和配置状态。它读取 `$DSH_HOME/pstack/models.json`。角色为空或条目为继承时，省略 `provider`、`model` 和 `reasoning_effort`，沿用父路由。 |
-| 角色配置行或技能默认 slug | 使用 `pstack_roles` 返回的结构化路由。技能列出 Cursor 默认值时，仍按父路由回退规则处理。对有序列表按技能规则选取条目，例如为交叉评审选择其他供应商的路由。 |
+| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | 去掉 `-fast`。从 `pstack_roles` 读取角色的 `provider`、`model` 和 `reasoning_effort`，调整推理强度时使用已公布的档位。 |
+| A `gemini-*` or other non-Claude slug | 用户为任务明确指定模型时，选择最接近的已公布路由，或省略路由以继承父路由。说明选择了哪种。 |
+| `auto` or `inherit-parent` | 省略路由，子代理继承父路由。 |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | 通过 `pstack_roles` 查询角色路由和配置状态。每次调用都读取 `$DSH_HOME/pstack/models.json`。即使技能列出 Cursor 默认值，角色为空或条目为继承时也省略 `provider`、`model` 和 `reasoning_effort`，沿用父路由。 |
+| A role value `<model> <effort>`, such as `opus high` | 使用 `pstack_roles` 返回的结构化路由。对有序角色列表保留顺序，并按技能规则选取条目。 |
 
 子代理换路由时，省略 `reasoning_effort` 使用目标模型默认档位；沿用父路由时，省略则保留父级 effort。
-
-通过随包的 [`/setup-pstack`](../../skills/setup-pstack/SKILL.md) 或插件配置中的**角色模型**修改角色路由。当前会话下次调用 `pstack_roles` 时会读取已保存的选择。
 
 ## Paths
 

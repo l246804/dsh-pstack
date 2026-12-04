@@ -1,6 +1,0 @@
----
-description: Cursor role rule for the DSH role configuration comparison
-alwaysApply: true
----
-# defaults: 3
-swarm workers: inherit-parent

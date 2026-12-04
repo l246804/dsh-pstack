@@ -54,15 +54,13 @@ On the board path, create the task first, start the child with a `name`, reassig
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
-| `claude-<family>-<version>-<effort>[-fast]` | Drop `-fast`; DeepSeek Harness has no speed parameter. Read the role's `provider`, `model`, and `reasoning_effort` from `pstack_roles`, and use a served `effort` when you change it. |
-| A `grok-*`, `gpt-*`, or other non-Claude slug requested for a specific task | Pick the closest advertised route, or omit the route and let the child inherit the parent route. Say which you did. |
+| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | Drop `-fast`. Read the role's `provider`, `model`, and `reasoning_effort` from `pstack_roles`, and use an advertised effort when you change it. |
+| A `gemini-*` or other non-Claude slug | For a model explicitly requested for the task, choose the closest advertised route or omit the route to inherit the parent. Say which you chose. |
 | `auto` or `inherit-parent` | Omit the route; the child inherits the parent route. |
-| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | Use `pstack_roles` for every role lookup and configuration check. It reads `$DSH_HOME/pstack/models.json`. For an empty role or an inherit entry, omit `provider`, `model`, and `reasoning_effort` to use the parent route. |
-| A role line or skill default slug | Use the role's structured route from `pstack_roles`. Apply the parent-route fallback even when the skill lists a Cursor default. Use the skill's selection rules for ordered lists, such as choosing a cross-judge from another vendor. |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | Use `pstack_roles` for every role lookup and configuration check. Each call reads `$DSH_HOME/pstack/models.json`. An empty role or inherit entry uses the parent route even when the skill lists a Cursor default, so omit `provider`, `model`, and `reasoning_effort`. |
+| A role value `<model> <effort>`, such as `opus high` | Use the structured route from `pstack_roles`. For ordered role lists, preserve the order and apply the skill's selection rules. |
 
 When the child route changes, omitting `reasoning_effort` uses the target model's default. Keeping the parent route also keeps its effort unless explicitly overridden.
-
-Use the bundled [`/setup-pstack`](../../skills/setup-pstack/SKILL.md) or **Role models** in the plugin configuration to change role routes. The next `pstack_roles` query reads the saved choices in the current session.
 
 ## Paths
 
