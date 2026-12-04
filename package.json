@@ -79,6 +79,7 @@
     "@deepseek-ai/dsh-client-ui-renderer": "catalog:types",
     "@deepseek-ai/dsh-client-ui-settings": "catalog:types",
     "@deepseek-ai/dsh-client-ui-slots": "catalog:types",
+    "@deepseek-ai/dsh-compaction": "catalog:types",
     "@deepseek-ai/dsh-config-editor": "catalog:types",
     "@deepseek-ai/dsh-llm": "catalog:types",
     "@deepseek-ai/dsh-plugin-manager": "catalog:types",

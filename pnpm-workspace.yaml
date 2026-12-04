@@ -33,6 +33,7 @@ catalogs:
     "@deepseek-ai/dsh-agent-instructions": 0.2.3-alpha.3
     "@deepseek-ai/dsh-agent-preset-registry": 0.2.3-alpha.3
     "@deepseek-ai/dsh-agent-team": 0.2.3-alpha.3
+    "@deepseek-ai/dsh-compaction": 0.2.3-alpha.3
     "@deepseek-ai/dsh-api-gateway": 0.2.3-alpha.3
     "@deepseek-ai/dsh-api-remotes": 0.2.3-alpha.3
     "@deepseek-ai/dsh-client-locale": 0.2.3-alpha.3
@@ -108,6 +109,7 @@ minimumReleaseAgeExclude:
   - "@deepseek-ai/dsh-agent-instructions@0.2.3-alpha.3"
   - "@deepseek-ai/dsh-agent-preset-registry@0.2.3-alpha.3"
   - "@deepseek-ai/dsh-agent-team@0.2.3-alpha.3"
+  - "@deepseek-ai/dsh-compaction@0.2.3-alpha.3"
   - "@deepseek-ai/dsh-agent@0.2.3-alpha.3"
   - "@deepseek-ai/dsh-api-gateway@0.2.3-alpha.3"
   - "@deepseek-ai/dsh-api-remotes@0.2.3-alpha.3"

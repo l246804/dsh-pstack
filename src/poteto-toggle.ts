@@ -5,6 +5,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type {} from "@deepseek-ai/dsh-agent-team";
 import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry";
+import type {} from "@deepseek-ai/dsh-compaction/types";
 import type { ConfigEditor } from "@deepseek-ai/dsh-config-editor";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import { renderSkillContent } from "@deepseek-ai/dsh-skill";
@@ -14,7 +15,6 @@ import type {} from "@deepseek-ai/dsh-tools";
 import type {} from "@deepseek-ai/dsh-system-prompt";
 import type {} from "@deepseek-ai/dsh-typert-registry";
 
-import "./poteto/compaction-events.ts";
 import {
   advanceCheckpoint,
   initialCheckpointState,
