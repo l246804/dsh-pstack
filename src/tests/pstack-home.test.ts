@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { EMPTY_SETTINGS, readSettings } from "../poteto/settings.ts";
+import { DEFAULT_POTETO_CHECKPOINT_SETTINGS } from "../poteto/checkpoint-settings.ts";
 import { migratePstackHome } from "../compat/migrate-pstack-home.ts";
 import { pstackHomePaths } from "../pstack/home.ts";
 import { snapshotFromConfiguration } from "../roles/role-editor.ts";
@@ -55,6 +56,7 @@ describe("migratePstackHome", () => {
     expect(existsSync(pstackHomePaths(home).settings)).toBe(true);
     expect(readSettings(pstackHomePaths(home).settings)).toEqual({
       potetoDefault: true,
+      potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS,
     });
     expect(existsSync(join(home, "pstack-models.json"))).toBe(false);
     expect(existsSync(join(home, "pstack-settings.json"))).toBe(false);

@@ -12,6 +12,7 @@ import {
 import { IconAlert, IconInfo } from "./icons.tsx";
 
 export { PrimitiveButton as Button, PrimitiveSwitch as Switch };
+export { Input } from "@deepseek-ai/dsh-client-ui-primitives/client";
 export { SegmentedTabs } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 export interface IconButtonProps extends ComponentProps<typeof PrimitiveButton> {

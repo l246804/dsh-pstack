@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { DEFAULT_POTETO_CHECKPOINT_SETTINGS } from "../poteto/checkpoint-settings.ts";
 import {
   EMPTY_SETTINGS,
   readSettings,
@@ -41,9 +42,17 @@ describe("pstack settings file", () => {
 
   it("round-trips a written value and leaves no temp file behind", () => {
     inTempFile((path, dir) => {
-      writeSettings({ potetoDefault: true }, path);
-      expect(readSettings(path)).toEqual({ potetoDefault: true });
-      expect(readFileSync(path, "utf8")).toBe('{\n  "potetoDefault": true\n}\n');
+      writeSettings(
+        { potetoDefault: true, potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS },
+        path,
+      );
+      expect(readSettings(path)).toEqual({
+        potetoDefault: true,
+        potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+      });
+      expect(readFileSync(path, "utf8")).toBe(
+        '{\n  "potetoDefault": true,\n  "potetoCheckpoint": {\n    "contextPercent": 50,\n    "triggerTurns": 10,\n    "repeatTurns": 10\n  }\n}\n',
+      );
       expect(readdirSync(dir)).toEqual(["settings.json"]);
     });
   });

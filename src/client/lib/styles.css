@@ -296,6 +296,19 @@
 .pstack-setting-item > :last-child {
   flex: none;
 }
+.pstack-number-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pstack-number-input {
+  width: 96px;
+}
+.pstack-number-suffix {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
 .pstack-poteto-row {
   display: flex;
   align-items: center;

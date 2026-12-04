@@ -111,6 +111,16 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       const result = await potetoApi.setAgentTeamDefault(enabled);
       return result.ok ? null : result.error.message;
     },
+    readCheckpoint: async () => {
+      if (potetoApi === undefined) throw new Error(commonT("notAvailable"));
+      const result = await potetoApi.getCheckpointSettings();
+      return unwrap(result);
+    },
+    writeCheckpoint: async (settings) => {
+      if (potetoApi === undefined) return commonT("notAvailable");
+      const result = await potetoApi.setCheckpointSettings(settings);
+      return result.ok ? null : result.error.message;
+    },
   };
 
   const maintenanceApi: MaintenanceSettingsApi = {

@@ -3,17 +3,46 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import { messageOf } from "../lib/message.ts";
-import { Notice, Loading, Button, Switch, SettingRow } from "../components/ui.tsx";
+import { Notice, Loading, Button, Switch, SettingRow, Input } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
+import {
+  DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+  type PotetoCheckpointSettings,
+} from "../../poteto/checkpoint-settings.ts";
 
 export interface PotetoSettingsApi {
   readDefault(): Promise<boolean>;
   writeDefault(enabled: boolean): Promise<string | null>;
   readAgentTeamDefault(): Promise<boolean>;
   writeAgentTeamDefault(enabled: boolean): Promise<string | null>;
+  readCheckpoint(): Promise<PotetoCheckpointSettings>;
+  writeCheckpoint(settings: PotetoCheckpointSettings): Promise<string | null>;
 }
 
-type SettingKey = "poteto" | "agentTeam";
+type SettingKey = "poteto" | "agentTeam" | "checkpoint";
+type FieldKey = "contextPercent" | "triggerTurns" | "repeatTurns";
+type ErrorKey = SettingKey | FieldKey;
+
+interface CheckpointDraft {
+  readonly contextPercent: string;
+  readonly triggerTurns: string;
+  readonly repeatTurns: string;
+}
+
+function draftOf(settings: PotetoCheckpointSettings): CheckpointDraft {
+  return {
+    contextPercent: String(settings.contextPercent),
+    triggerTurns: String(settings.triggerTurns),
+    repeatTurns: String(settings.repeatTurns),
+  };
+}
+
+function parseDraftValue(text: string, min: number, max: number): number | undefined {
+  const trimmed = text.trim();
+  if (!/^\d+$/u.test(trimmed)) return undefined;
+  const value = Number(trimmed);
+  return Number.isInteger(value) && value >= min && value <= max ? value : undefined;
+}
 
 export function GeneralSettingsView(props: {
   api: PotetoSettingsApi;
@@ -23,25 +52,31 @@ export function GeneralSettingsView(props: {
   const t = translations.poteto;
   const [enabled, setEnabled] = useState(false);
   const [agentTeamEnabled, setAgentTeamEnabled] = useState(false);
+  const [draft, setDraft] = useState<CheckpointDraft>(() =>
+    draftOf(DEFAULT_POTETO_CHECKPOINT_SETTINGS),
+  );
+  const [saved, setSaved] = useState<PotetoCheckpointSettings>(DEFAULT_POTETO_CHECKPOINT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<SettingKey | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
-  const [error, setError] = useState<{ key: SettingKey; message: string } | undefined>();
+  const [error, setError] = useState<{ key: ErrorKey; message: string } | undefined>();
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     let live = true;
-    void Promise.all([api.readDefault(), api.readAgentTeamDefault()]).then(
-      ([poteto, agentTeam]) => {
+    void Promise.all([api.readDefault(), api.readAgentTeamDefault(), api.readCheckpoint()]).then(
+      ([poteto, agentTeam, checkpoint]) => {
         if (live) {
           setEnabled(poteto);
           setAgentTeamEnabled(agentTeam);
+          setDraft(draftOf(checkpoint));
+          setSaved(checkpoint);
           setLoading(false);
         }
       },
       (reason: unknown) => {
         if (!live) return;
-        setLoadError(t("defaultFailed", { message: messageOf(reason) }));
+        setLoadError(t("checkpointLoadFailed", { message: messageOf(reason) }));
         setLoading(false);
       },
     );
@@ -70,6 +105,55 @@ export function GeneralSettingsView(props: {
         },
         (reason: unknown) => {
           setError({ key, message: messageOf(reason) });
+        },
+      )
+      .finally(() => setPending(null));
+  };
+
+  const editDraft = (key: FieldKey, value: string): void => {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setError(undefined);
+  };
+
+  const saveCheckpoint = (): void => {
+    if (pending !== null) return;
+    const contextPercent = parseDraftValue(draft.contextPercent, 1, 100);
+    if (contextPercent === undefined) {
+      setError({ key: "contextPercent", message: t("checkpointInvalid") });
+      return;
+    }
+    const triggerTurns = parseDraftValue(draft.triggerTurns, 1, 1000);
+    if (triggerTurns === undefined) {
+      setError({ key: "triggerTurns", message: t("checkpointInvalid") });
+      return;
+    }
+    const repeatTurns = parseDraftValue(draft.repeatTurns, 1, 1000);
+    if (repeatTurns === undefined) {
+      setError({ key: "repeatTurns", message: t("checkpointInvalid") });
+      return;
+    }
+    if (
+      contextPercent === saved.contextPercent &&
+      triggerTurns === saved.triggerTurns &&
+      repeatTurns === saved.repeatTurns
+    ) {
+      setDraft(draftOf(saved));
+      return;
+    }
+    setPending("checkpoint");
+    setError(undefined);
+    void api
+      .writeCheckpoint({ contextPercent, triggerTurns, repeatTurns })
+      .then(
+        (failure) => {
+          if (failure === null) {
+            const next = { contextPercent, triggerTurns, repeatTurns };
+            setSaved(next);
+            setDraft(draftOf(next));
+          } else setError({ key: "checkpoint", message: failure });
+        },
+        (reason: unknown) => {
+          setError({ key: "checkpoint", message: messageOf(reason) });
         },
       )
       .finally(() => setPending(null));
@@ -116,6 +200,64 @@ export function GeneralSettingsView(props: {
           onChange={(next) => change("agentTeam", next)}
         />
       </SettingRow>
+      <SettingRow
+        title={t("checkpointContextLabel")}
+        description={t("checkpointContextDescription")}
+        error={error?.key === "contextPercent" ? error.message : undefined}
+      >
+        <div className="pstack-number-field">
+          <Input
+            className="pstack-number-input"
+            type="number"
+            min={1}
+            max={100}
+            step={1}
+            value={draft.contextPercent}
+            disabled={pending !== null}
+            aria-label={t("checkpointContextLabel")}
+            onChange={(event) => editDraft("contextPercent", event.target.value)}
+            onBlur={saveCheckpoint}
+          />
+          <span className="pstack-number-suffix">%</span>
+        </div>
+      </SettingRow>
+      <SettingRow
+        title={t("checkpointTriggerLabel")}
+        description={t("checkpointTriggerDescription")}
+        error={error?.key === "triggerTurns" ? error.message : undefined}
+      >
+        <Input
+          className="pstack-number-input"
+          type="number"
+          min={1}
+          max={1000}
+          step={1}
+          value={draft.triggerTurns}
+          disabled={pending !== null}
+          aria-label={t("checkpointTriggerLabel")}
+          onChange={(event) => editDraft("triggerTurns", event.target.value)}
+          onBlur={saveCheckpoint}
+        />
+      </SettingRow>
+      <SettingRow
+        title={t("checkpointRepeatLabel")}
+        description={t("checkpointRepeatDescription")}
+        error={error?.key === "repeatTurns" ? error.message : undefined}
+      >
+        <Input
+          className="pstack-number-input"
+          type="number"
+          min={1}
+          max={1000}
+          step={1}
+          value={draft.repeatTurns}
+          disabled={pending !== null}
+          aria-label={t("checkpointRepeatLabel")}
+          onChange={(event) => editDraft("repeatTurns", event.target.value)}
+          onBlur={saveCheckpoint}
+        />
+      </SettingRow>
+      {error?.key === "checkpoint" ? <Notice tone="error">{error.message}</Notice> : null}
     </section>
   );
 }
