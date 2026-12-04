@@ -72,6 +72,13 @@
 
 使用 **PStack 技能** 按场景查找和调用工作流之外的手动技能。
 
+<details>
+<summary>查看 PStack 技能选择器</summary>
+
+![PStack 技能选择器](./assets/manual-skills-picker.png)
+
+</details>
+
 | 工作流 | 命令 |
 |---|---|
 | 帮助 | `/poteto-help` |
@@ -81,13 +88,6 @@
 | 理解与调查 | `/how`、`/why`、`/teach` |
 | 验证 | `/create-verification-skill`、`/statechart` |
 | 审查与维护 | `/show-me-your-work`、`/retro`、`/docs-drift` |
-
-<details>
-<summary>查看 PStack 技能选择器</summary>
-
-![PStack 技能选择器](./assets/manual-skills-picker.png)
-
-</details>
 
 <a id="configuration"></a>
 

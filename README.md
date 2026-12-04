@@ -72,6 +72,13 @@ Real-session results are in [Port verification](#-port-verification); the Cursor
 
 Use **PStack skills** to find and invoke manual skills for tasks outside the workflow.
 
+<details>
+<summary>View the PStack skills picker</summary>
+
+![PStack skills picker](./assets/manual-skills-picker.png)
+
+</details>
+
 | Task | Commands |
 |---|---|
 | Help | `/poteto-help` |
@@ -81,13 +88,6 @@ Use **PStack skills** to find and invoke manual skills for tasks outside the wor
 | Understand and investigate | `/how`, `/why`, `/teach` |
 | Verify | `/create-verification-skill`, `/statechart` |
 | Review and maintain | `/show-me-your-work`, `/retro`, `/docs-drift` |
-
-<details>
-<summary>View the PStack skills picker</summary>
-
-![PStack skills picker](./assets/manual-skills-picker.png)
-
-</details>
 
 <a id="configuration"></a>
 
