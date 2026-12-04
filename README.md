@@ -111,7 +111,7 @@ Open **Plugins → Installed plugins → pstack → Configure**.
 
 The switches are independent and can be enabled together. Change them for the **current Session** in the model and reasoning menu. Set defaults for **new Sessions** on the configuration dialog's **General** tab.
 
-The **General** tab also configures checkpoint reminders. The context usage threshold defaults to 50%, the first checkpoint turn defaults to 10, and the repeat interval defaults to 10. A checkpoint repeats at that interval after either first condition, and compaction starts the count again.
+The **General** tab sets checkpoint defaults for new sessions. At the start of a user turn, the first checkpoint fires if the last reported context usage reaches 50% or the session reaches 10 turns by default. Reminders then repeat every 10 turns by default. Successful compaction restarts the count.
 
 <details>
 <summary>View workflow switches and keyboard shortcut setup</summary>

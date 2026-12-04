@@ -93,9 +93,7 @@ describe("Poteto checkpoint state machine", () => {
   });
 
   it("resets the cycle after compaction and ignores the stale pressure sample", () => {
-    let state = initialCheckpointState(1, settings);
-    state = advanceCheckpoint(state, { turn: 10, settings });
-    state = resetCheckpointAfterCompaction(state, 15, 600);
+    let state = resetCheckpointAfterCompaction(15, 600);
     expect(state.triggered).toBe(false);
     expect(state.epochStartTurn).toBe(15);
     expect(state.lastReminderTurn).toBe(15);
@@ -126,5 +124,15 @@ describe("Poteto checkpoint state machine", () => {
       settings,
     });
     expect(state.remindTurn).toBe(25);
+  });
+
+  it("restarts the count after manual compaction before the first step of a resumed session", () => {
+    let state = resetCheckpointAfterCompaction(30);
+    for (let turn = 31; turn < 40; turn += 1) {
+      state = advanceCheckpoint(state, { turn, settings });
+      expect(state.remindTurn).toBeNull();
+    }
+    state = advanceCheckpoint(state, { turn: 40, settings });
+    expect(state.remindTurn).toBe(40);
   });
 });

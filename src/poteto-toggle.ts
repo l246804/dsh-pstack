@@ -9,7 +9,7 @@ import type {} from "@deepseek-ai/dsh-compaction/types";
 import type { ConfigEditor } from "@deepseek-ai/dsh-config-editor";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import { renderSkillContent } from "@deepseek-ai/dsh-skill";
-import type { Domain } from "@deepseek-ai/dsh-storage-domain";
+import type { Domain, KvTable } from "@deepseek-ai/dsh-storage-domain";
 import { TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 import type {} from "@deepseek-ai/dsh-token-meter";
 import type {} from "@deepseek-ai/dsh-tools";
@@ -76,11 +76,16 @@ export class PotetoModeService extends TypertRemoteService {
   private readonly restricting = new WeakSet<Agent>();
   private readonly seededDefaults = new WeakSet<Agent>();
   private readonly checkpoints = new WeakMap<Agent, CheckpointState>();
+  private readonly checkpointSettingsWrites = new WeakMap<
+    Agent,
+    Promise<PotetoCheckpointSettings>
+  >();
   private defaultEnabled = false;
   private settings: PstackSettings = EMPTY_SETTINGS;
   private sectionText = "";
   private domain!: Domain<typeof potetoDomainSpec>;
   private modeTable!: PotetoModeTable;
+  private checkpointTable!: KvTable<string, PotetoCheckpointSettings>;
 
   constructor(ctx: Context) {
     super(ctx, POTETO_SERVICE);
@@ -91,6 +96,7 @@ export class PotetoModeService extends TypertRemoteService {
     this.defaultEnabled = this.settings.potetoDefault;
     this.domain = await this.ctx.storageDomain.open(potetoDomainSpec);
     this.modeTable = this.domain.table("poteto_modes");
+    this.checkpointTable = this.domain.table("poteto_checkpoints");
     this.ctx.effect(() => () => this.domain.close(), "pstack.poteto-toggle.domain");
     this.ctx.effect(
       () => () => {
@@ -159,6 +165,7 @@ export class PotetoModeService extends TypertRemoteService {
       () =>
         this.ctx.on("agent/created", async ({ agent }) => {
           if (agent.session.header.origin === "subagent") return undefined;
+          if (potetoSupportsPreset(this.presetOf(agent))) await this.checkpointSettingsFor(agent);
           await this.seedDefaultMode(agent);
           if (this.isEnabledFor(agent)) this.ensureNativeToolsRestricted(agent);
           return undefined;
@@ -175,7 +182,8 @@ export class PotetoModeService extends TypertRemoteService {
             if (decision.kind === "reject") return decision;
             if (this.workflowAppliesTo(agent)) {
               this.ensureNativeToolsRestricted(agent);
-              this.advanceReminder(agent, turn);
+              const settings = await this.checkpointSettingsFor(agent);
+              this.advanceReminder(agent, turn, settings);
             }
             return decision;
           },
@@ -191,16 +199,12 @@ export class PotetoModeService extends TypertRemoteService {
           (session, event) => {
             if (event.type !== "compaction/end" || event.data.error !== undefined) return;
             const agent = this.ctx.agents.get(session.id);
-            if (agent === undefined) return;
-            const state = this.checkpoints.get(agent);
-            if (state === undefined) return;
+            if (agent === undefined || !this.workflowAppliesTo(agent)) return;
+            const turn = event.data.turn ?? this.ctx.agents.turnBoundaryOf(session).lastTurn;
             const pressureTokens = this.ctx
               .get("tokenMeter")
               ?.contextPressure(session).pressureTokens;
-            this.checkpoints.set(
-              agent,
-              resetCheckpointAfterCompaction(state, event.data.turn ?? state.turn, pressureTokens),
-            );
+            this.checkpoints.set(agent, resetCheckpointAfterCompaction(turn, pressureTokens));
           },
           { global: true },
         ),
@@ -228,6 +232,14 @@ export class PotetoModeService extends TypertRemoteService {
     );
 
     // Agents created before this service finished initializing missed agent/created; catch them up.
+    for (const agent of this.ctx.agents.list()) {
+      if (
+        agent.session.header.origin !== "subagent" &&
+        potetoSupportsPreset(this.presetOf(agent))
+      ) {
+        await this.checkpointSettingsFor(agent);
+      }
+    }
     this.reconcileNativeTools();
   }
 
@@ -282,12 +294,12 @@ export class PotetoModeService extends TypertRemoteService {
     return { enabled };
   }
 
-  /** Read the checkpoint reminder settings. */
+  /** Read the checkpoint reminder defaults for new sessions. */
   getCheckpointSettings(): PotetoCheckpointSettings {
     return this.settings.potetoCheckpoint;
   }
 
-  /** Save the checkpoint reminder settings. */
+  /** Save the checkpoint reminder defaults for new sessions. */
   setCheckpointSettings(
     settings: PotetoCheckpointSettings,
     signal?: AbortSignal,
@@ -295,7 +307,6 @@ export class PotetoModeService extends TypertRemoteService {
     signal?.throwIfAborted();
     const normalized = parsePotetoCheckpointSettings(settings);
     this.persistSettings({ potetoCheckpoint: normalized });
-    for (const agent of this.ctx.agents.list()) this.checkpoints.delete(agent);
     return normalized;
   }
 
@@ -404,18 +415,33 @@ export class PotetoModeService extends TypertRemoteService {
     this.settings = next;
   }
 
+  private checkpointSettingsFor(agent: Agent): Promise<PotetoCheckpointSettings> {
+    const sessionId = agent.session.id;
+    const saved = this.checkpointTable.get(sessionId);
+    if (saved !== undefined) return Promise.resolve(saved);
+    const pending = this.checkpointSettingsWrites.get(agent);
+    if (pending !== undefined) return pending;
+
+    const settings = this.settings.potetoCheckpoint;
+    const write = this.checkpointTable
+      .put(sessionId, settings)
+      .then(() => settings)
+      .finally(() => this.checkpointSettingsWrites.delete(agent));
+    this.checkpointSettingsWrites.set(agent, write);
+    return write;
+  }
+
   /** Advance one agent's checkpoint decision for the current user turn. */
-  private advanceReminder(agent: Agent, turn: number): void {
+  private advanceReminder(agent: Agent, turn: number, settings: PotetoCheckpointSettings): void {
     const pressure = this.ctx.get("tokenMeter")?.contextPressure(agent.session);
-    const state =
-      this.checkpoints.get(agent) ?? initialCheckpointState(turn, this.settings.potetoCheckpoint);
+    const state = this.checkpoints.get(agent) ?? initialCheckpointState(turn, settings);
     this.checkpoints.set(
       agent,
       advanceCheckpoint(state, {
         turn,
         pressureTokens: pressure?.pressureTokens,
         contextWindow: pressure?.contextWindow,
-        settings: this.settings.potetoCheckpoint,
+        settings,
       }),
     );
   }

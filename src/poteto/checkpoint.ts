@@ -45,14 +45,12 @@ export function initialCheckpointState(
   };
 }
 
-/** Reset the cycle after a successful compaction; keep the next turn as the new epoch. */
+/** Start a new cycle from the turn where compaction finished. */
 export function resetCheckpointAfterCompaction(
-  state: CheckpointState,
   turn: number,
   pressureTokens?: number,
 ): CheckpointState {
   return {
-    ...state,
     turn,
     epochStartTurn: turn,
     lastReminderTurn: turn,

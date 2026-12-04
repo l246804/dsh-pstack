@@ -20,16 +20,19 @@ function memoryTable(): PotetoModeTable {
 }
 
 describe("poteto storage domain", () => {
-  it("declares one per-record table for session sidecar state", () => {
+  it("keeps the existing switch table and stores checkpoint settings per session", () => {
     expect(potetoDomainSpec).toMatchObject({
       name: "pstack",
       version: 1,
       layout: "per-record",
     });
-    expect(Object.keys(potetoDomainSpec.tables)).toEqual(["poteto_modes"]);
     expect(
       potetoDomainSpec.tables["poteto_modes"]?.valueSchema.safeParse({ enabled: true }).success,
     ).toBe(true);
+    const schema = potetoDomainSpec.tables.poteto_checkpoints.valueSchema;
+    const settings = { contextPercent: 50, triggerTurns: 10, repeatTurns: 10 };
+    expect(schema.parse(settings)).toEqual(settings);
+    expect(schema.safeParse({ ...settings, contextPercent: 0 }).success).toBe(false);
   });
 
   it("round-trips the saved selection", async () => {

@@ -1,5 +1,7 @@
 /** Poteto checkpoint reminder settings shared by Host storage and the client form. */
 
+import { z } from "zod";
+
 export interface PotetoCheckpointSettings {
   /** Context occupancy percentage that starts a checkpoint cycle. */
   readonly contextPercent: number;
@@ -17,6 +19,12 @@ export const DEFAULT_POTETO_CHECKPOINT_SETTINGS: PotetoCheckpointSettings = {
 
 const MIN_TURNS = 1;
 const MAX_TURNS = 1000;
+
+export const potetoCheckpointSettingsSchema = z.strictObject({
+  contextPercent: z.number().int().min(1).max(100),
+  triggerTurns: z.number().int().min(MIN_TURNS).max(MAX_TURNS),
+  repeatTurns: z.number().int().min(MIN_TURNS).max(MAX_TURNS),
+}) satisfies z.ZodType<PotetoCheckpointSettings>;
 
 function isIntegerInRange(value: unknown, min: number, max: number): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
