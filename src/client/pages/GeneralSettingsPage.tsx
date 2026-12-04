@@ -226,36 +226,42 @@ export function GeneralSettingsView(props: {
         description={t("checkpointTriggerDescription")}
         error={error?.key === "triggerTurns" ? error.message : undefined}
       >
-        <Input
-          className="pstack-number-input"
-          type="number"
-          min={1}
-          max={1000}
-          step={1}
-          value={draft.triggerTurns}
-          disabled={pending !== null}
-          aria-label={t("checkpointTriggerLabel")}
-          onChange={(event) => editDraft("triggerTurns", event.target.value)}
-          onBlur={saveCheckpoint}
-        />
+        <div className="pstack-number-field">
+          <Input
+            className="pstack-number-input"
+            type="number"
+            min={1}
+            max={1000}
+            step={1}
+            value={draft.triggerTurns}
+            disabled={pending !== null}
+            aria-label={t("checkpointTriggerLabel")}
+            onChange={(event) => editDraft("triggerTurns", event.target.value)}
+            onBlur={saveCheckpoint}
+          />
+          <span className="pstack-number-suffix">{t("checkpointTurnUnit")}</span>
+        </div>
       </SettingRow>
       <SettingRow
         title={t("checkpointRepeatLabel")}
         description={t("checkpointRepeatDescription")}
         error={error?.key === "repeatTurns" ? error.message : undefined}
       >
-        <Input
-          className="pstack-number-input"
-          type="number"
-          min={1}
-          max={1000}
-          step={1}
-          value={draft.repeatTurns}
-          disabled={pending !== null}
-          aria-label={t("checkpointRepeatLabel")}
-          onChange={(event) => editDraft("repeatTurns", event.target.value)}
-          onBlur={saveCheckpoint}
-        />
+        <div className="pstack-number-field">
+          <Input
+            className="pstack-number-input"
+            type="number"
+            min={1}
+            max={1000}
+            step={1}
+            value={draft.repeatTurns}
+            disabled={pending !== null}
+            aria-label={t("checkpointRepeatLabel")}
+            onChange={(event) => editDraft("repeatTurns", event.target.value)}
+            onBlur={saveCheckpoint}
+          />
+          <span className="pstack-number-suffix">{t("checkpointTurnUnit")}</span>
+        </div>
       </SettingRow>
       {error?.key === "checkpoint" ? <Notice tone="error">{error.message}</Notice> : null}
     </section>
