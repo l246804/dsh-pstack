@@ -44,8 +44,8 @@
 | dsh.md 行 | DSH 证据 |
 | --- | --- |
 | DSH 无 rules 目录、角色文件位置 | `dsh-agent-instructions/src/config.ts` 的默认文件候选与 `src/render.ts` 的 `USER_GLOBAL_FILE`；`dsh-home-paths/src/index.ts` 的 `resolveDshHome`（`$DSH_HOME` 默认 `~/.dsh`）；base 无读取 `$DSH_HOME/pstack/models.json` 的路径 |
-| Detect / Defaults 用的模型发现 | `dsh-tool-subagent` 的 `list_subagent_models` 注册与 `modelDiscovery`：`dsh-base` 不注册，Web standard preset 注册 |
-| profile 与补丁文件 | `dsh-app-boot/src/profile.ts` 的 `PROFILES_DIR`（`profiles`）与 `PROFILE_PATCH_FILENAME`（`cordis.patch.yml`） |
+| 模型发现与可用推理强度 | `dsh-tool-subagent` 的 `list_subagent_models` 受 `modelDiscovery` 控制。`dsh-base` 不注册，Web standard preset 注册。 |
+| 角色文件格式与回读 | [角色文件契约](../src/roles/role-store.ts) 定义版本 2、可选 `budget` 和 `roles` 数组条目，[路由定义](../src/roles/route.ts) 定义显式路由及继承条目。原生会话用文件读取回查写入的 JSON。 |
 
 ## Paths
 

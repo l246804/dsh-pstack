@@ -54,23 +54,13 @@ On the board path, create the task first, start the child with a `name`, reassig
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
-| `claude-<family>-<version>-<effort>[-fast]` | Drop `-fast`; DeepSeek Harness has no speed parameter. Read the role's `provider`, `model`, and `reasoning_effort` from `pstack_roles`, and use a served `effort` when you change it. |
-| A `grok-*`, `gpt-*`, or other non-Claude slug | Pick the closest advertised route, or omit the route and let the child inherit the parent route; say which you did. |
+| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | Drop `-fast`. Read the role's `provider`, `model`, and `reasoning_effort` from `pstack_roles`, and use an advertised effort when you change it. |
+| A `gemini-*` or other non-Claude slug | For a model explicitly requested for the task, choose the closest advertised route or omit the route to inherit the parent. Say which you chose. |
 | `auto` or `inherit-parent` | Omit the route; the child inherits the parent route. |
-| The pstack role file | `$DSH_HOME/pstack/models.json`. Read it through `pstack_roles`; `pstack_subagent` does not parse it. A missing file leaves the parent route in effect. |
-| A role value such as `<model> <effort>` | Use the structured route object described under setup-pstack; never join or split a `provider/model` string. |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | Use `pstack_roles` for every role lookup and configuration check. Each call reads `$DSH_HOME/pstack/models.json`. An empty role or inherit entry uses the parent route even when the skill lists a Cursor default, so omit `provider`, `model`, and `reasoning_effort`. |
+| A role value `<model> <effort>`, such as `opus high` | Use the structured route from `pstack_roles`. For ordered role lists, preserve the order and apply the skill's selection rules. |
 
 When the child route changes, omitting `reasoning_effort` uses the target model's default. Keeping the parent route also keeps its effort unless explicitly overridden.
-
-## setup-pstack
-
-`setup-pstack` writes the role file the calling agent uses to choose a route. Discover the routes with `pstack_models` (Plugin tools); do not infer them from Cursor slugs.
-
-- Detect: write each real route found by `pstack_models` as a structured `{ kind: "route", provider, model, effort? }` object. If none is detectable, ask the user to paste the routes.
-- Defaults: map each found route; use `{ kind: "inherit", alias: "inherit-parent" }` (or alias `"auto"`) for an unserved route. Apply the selected budget to the closest advertised effort and say what you chose.
-- Write: write `$DSH_HOME/pstack/models.json` with `version: 2`, an optional `budget`, and a `roles` object whose arrays contain route or inherit objects. Overwrite the whole file so a rerun is idempotent; a missing role inherits the parent route.
-
-Done when the file parses as version 2, every configured role has route or inherit objects, and a rerun produces the same file.
 
 ## Paths
 

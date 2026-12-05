@@ -45,13 +45,11 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 ## setup-pstack
 
-`setup-pstack` 写调用方用来选择路由的角色文件。先用 `list_subagent_models` 发现当前可用的 `provider`、`model` 和 `effort` 路由，不要根据 Cursor slug 猜测。
+`/setup-pstack` 从 `$DSH_HOME/pstack/models.json` 加载并保存配置。DSH 家目录默认为 `~/.dsh`。
 
-- Detect：把 `list_subagent_models` 找到的每条真实路由写成结构化对象 `{ kind: "route", provider, model, effort? }`；都检测不到时请用户粘贴路由，绝不写入未确认的路由。
-- Defaults：映射找到的路由；不可用路由用 `{ kind: "inherit", alias: "inherit-parent" }`（或 alias `"auto"`）。把选定预算映射到最接近的可用 effort，并说明选择。
-- Write：写 `$DSH_HOME/pstack/models.json`，包含 `version: 2`、可选的 `budget` 和各角色数组包含 route 或 inherit 对象的 `roles`。覆盖整个文件，保证重跑幂等；缺失角色继承父路由。
-
-完成标准：文件能按 version 2 解析，每个已配置角色都使用 route 或 inherit 对象，重跑产生相同文件。
+1. 用 `list_subagent_models` 发现可用路由，发现不可用时请用户提供路由。按 `/setup-pstack` 中的角色和预算选项配置，使用已确认的路由和已公布的推理强度。
+2. 将确认后的选择保存为完整 JSON 文档，包含 `version: 2`、可选的 `budget` 字符串及 `roles` 对象。每个角色对应一个有序数组，条目为 `{ kind: "route", provider, model, effort? }` 或 `{ kind: "inherit", alias: "inherit-parent" }`。`"auto"` 也是继承别名。保留用户未改动的选择。缺失的角色继承父路由。
+3. 读回已保存的 JSON，确认角色条目与已确认的选择一致后报告成功。
 
 ## 路径
 
