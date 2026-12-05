@@ -111,6 +111,8 @@ Open **Plugins → Installed plugins → pstack → Configure**.
 
 The switches are independent and can be enabled together. Change them for the **current Session** in the model and reasoning menu. Set defaults for **new Sessions** on the configuration dialog's **General** tab.
 
+When Poteto is enabled, checkpoints remind the model to follow the workflow at the start of a user turn. The first reminder fires when the last reported context usage or the number of user turns reaches its configured threshold. Later reminders follow the configured turn interval. Successful compaction starts a new cycle, and reopening the session resumes its saved progress. View or change the defaults for new sessions on the **General** tab.
+
 <details>
 <summary>View workflow switches and keyboard shortcut setup</summary>
 
@@ -118,11 +120,9 @@ The switches are independent and can be enabled together. Change them for the **
 
 ![Session workflow switches](./assets/session-workflow-switches.png)
 
-**Defaults for new Sessions**
+**General settings example**
 
-Use **Default for new sessions** and **Default Agent Teams for new sessions** on the **General** tab.
-
-![General settings](./assets/plugin-general.png)
+![General settings with workflow switches and Poteto checkpoint settings](./assets/plugin-general.png)
 
 **Keyboard shortcut**
 

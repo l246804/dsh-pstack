@@ -3,6 +3,10 @@
 import type { RemoteResult, TypertRemoteInfo } from "@deepseek-ai/dsh-typert-protocol";
 
 import { REMOTE_PACKAGE, codec, directMethod, parameter } from "../lib/typert-method.ts";
+import {
+  parsePotetoCheckpointSettings,
+  type PotetoCheckpointSettings,
+} from "./checkpoint-settings.ts";
 
 /** npm package owning these methods. */
 export { REMOTE_PACKAGE };
@@ -21,6 +25,8 @@ const booleanValue = (value: unknown): boolean => {
 const modeStatus = (value: unknown): { readonly enabled: boolean } => ({
   enabled: booleanValue((value as { enabled?: unknown } | null)?.enabled),
 });
+const checkpointValue = (value: unknown): PotetoCheckpointSettings =>
+  parsePotetoCheckpointSettings(value);
 
 const statusMethod = directMethod<{ sessionId: string }, { enabled: boolean }>(POTETO_SERVICE, {
   method: "status",
@@ -67,6 +73,23 @@ const setAgentTeamDefaultMethod = directMethod<{ enabled: boolean }, { enabled: 
     cancellation: true,
   },
 );
+const getCheckpointSettingsMethod = directMethod<Record<string, never>, PotetoCheckpointSettings>(
+  POTETO_SERVICE,
+  {
+    method: "getCheckpointSettings",
+    parameters: [],
+    result: codec("PstackPotetoCheckpointSettings", checkpointValue),
+  },
+);
+const setCheckpointSettingsMethod = directMethod<
+  { settings: PotetoCheckpointSettings },
+  PotetoCheckpointSettings
+>(POTETO_SERVICE, {
+  method: "setCheckpointSettings",
+  parameters: [parameter("settings", "PstackPotetoCheckpointSettings", checkpointValue)],
+  result: codec("PstackPotetoCheckpointSettings", checkpointValue),
+  cancellation: true,
+});
 
 export interface PstackPotetoModeNamespace {
   readonly pstackPotetoMode: {
@@ -83,6 +106,11 @@ export interface PstackPotetoModeNamespace {
       enabled: boolean,
       signal?: AbortSignal,
     ): Promise<RemoteResult<{ enabled: boolean }>>;
+    getCheckpointSettings(): Promise<RemoteResult<PotetoCheckpointSettings>>;
+    setCheckpointSettings(
+      settings: PotetoCheckpointSettings,
+      signal?: AbortSignal,
+    ): Promise<RemoteResult<PotetoCheckpointSettings>>;
   };
 }
 
@@ -95,6 +123,8 @@ export const pstackPotetoRemote: TypertRemoteInfo = {
     setDefaultMethod,
     getAgentTeamDefaultMethod,
     setAgentTeamDefaultMethod,
+    getCheckpointSettingsMethod,
+    setCheckpointSettingsMethod,
   ],
   methods: {
     [`${POTETO_SERVICE}/status`]: statusMethod,
@@ -103,5 +133,7 @@ export const pstackPotetoRemote: TypertRemoteInfo = {
     [`${POTETO_SERVICE}/setDefault`]: setDefaultMethod,
     [`${POTETO_SERVICE}/getAgentTeamDefault`]: getAgentTeamDefaultMethod,
     [`${POTETO_SERVICE}/setAgentTeamDefault`]: setAgentTeamDefaultMethod,
+    [`${POTETO_SERVICE}/getCheckpointSettings`]: getCheckpointSettingsMethod,
+    [`${POTETO_SERVICE}/setCheckpointSettings`]: setCheckpointSettingsMethod,
   },
 };

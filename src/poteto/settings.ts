@@ -4,14 +4,23 @@ import { readFileSync } from "node:fs";
 
 import { writeFileAtomically } from "../lib/atomic-write.ts";
 import { pstackHomePaths } from "../pstack/home.ts";
+import {
+  DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+  normalizePotetoCheckpointSettings,
+  type PotetoCheckpointSettings,
+} from "./checkpoint-settings.ts";
 
 /** The whole settings document. */
 export interface PstackSettings {
   readonly potetoDefault: boolean;
+  readonly potetoCheckpoint: PotetoCheckpointSettings;
 }
 
 /** Defaults used when the file is missing or corrupt. */
-export const EMPTY_SETTINGS: PstackSettings = { potetoDefault: false };
+export const EMPTY_SETTINGS: PstackSettings = {
+  potetoDefault: false,
+  potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+};
 
 /** Absolute path of the settings file for one DSH home. */
 export function settingsFilePath(dshHome?: string): string {
@@ -33,7 +42,10 @@ export function readSettings(path: string = settingsFilePath()): PstackSettings 
   }
   try {
     const parsed = JSON.parse(text) as Record<string, unknown>;
-    return { potetoDefault: parsed["potetoDefault"] === true };
+    return {
+      potetoDefault: parsed["potetoDefault"] === true,
+      potetoCheckpoint: normalizePotetoCheckpointSettings(parsed["potetoCheckpoint"]),
+    };
   } catch {
     return EMPTY_SETTINGS;
   }

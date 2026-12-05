@@ -12,6 +12,7 @@ import {
 import { IconAlert, IconInfo } from "./icons.tsx";
 
 export { PrimitiveButton as Button, PrimitiveSwitch as Switch };
+export { Input } from "@deepseek-ai/dsh-client-ui-primitives/client";
 export { SegmentedTabs } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 export interface IconButtonProps extends ComponentProps<typeof PrimitiveButton> {
@@ -107,6 +108,22 @@ export function SelectField({
         }
       />
     </div>
+  );
+}
+
+export function SettingGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}): ReactElement {
+  const headingId = useId();
+  return (
+    <section className="pstack-setting-group" aria-labelledby={headingId}>
+      <h3 id={headingId}>{title}</h3>
+      <div className="pstack-card pstack-setting-card">{children}</div>
+    </section>
   );
 }
 

@@ -1,15 +1,28 @@
-/** Copy for the session poteto-mode switch. */
+/** Copy for the Poteto switch and workflow settings. */
 
 const en = {
   label: "Poteto workflow",
-  description: "Keep the poteto-mode workflow in the system prompt on every turn.",
+  description:
+    "Apply the Poteto workflow to this session to guide skill use, delegation, and verification.",
   failed: "Could not switch poteto mode: {message}",
   enabledLabel: "Poteto workflow is on",
-  defaultLabel: "Default for new sessions",
+  sessionPreferencesTitle: "Session preferences",
   defaultDescription: "New sessions start with the Poteto workflow enabled.",
-  defaultFailed: "Could not save the default: {message}",
-  agentTeamLabel: "Default Agent Teams for new sessions",
+  agentTeamLabel: "Agent Teams",
   agentTeamDescription: "New sessions start with Agent Teams enabled.",
+  checkpointTitle: "Poteto checkpoint reminders for new sessions",
+  checkpointContextLabel: "Context usage for the first reminder",
+  checkpointContextDescription:
+    "When Poteto is enabled, check the last reported context usage at the start of each user turn.",
+  checkpointTriggerLabel: "User turns to the first reminder",
+  checkpointTriggerDescription:
+    "The first reminder fires when either this turn count or the context usage threshold is reached.",
+  checkpointRepeatLabel: "Interval between later reminders",
+  checkpointRepeatDescription:
+    "After the first reminder, remind the model at this interval. Successful context compaction restarts the count.",
+  checkpointTurnUnit: "turns",
+  checkpointLoadFailed: "Could not load settings: {message}",
+  checkpointInvalid: "Enter a whole number in the allowed range.",
   shortcutLabel: "Toggle Poteto workflow",
   enabledNotice: "Poteto workflow enabled",
   disabledNotice: "Poteto workflow disabled",
@@ -17,14 +30,24 @@ const en = {
 
 const zh = {
   label: "Poteto 工作流",
-  description: "每轮把 poteto-mode 工作流保留在系统提示里。",
+  description: "为当前会话启用 Poteto 工作流，指导模型按需使用技能、委派任务并验证结果。",
   failed: "切换 Poteto 模式失败：{message}",
   enabledLabel: "Poteto 工作流已开启",
-  defaultLabel: "新会话默认开启",
+  sessionPreferencesTitle: "会话偏好",
   defaultDescription: "新建会话默认开启 Poteto 工作流。",
-  defaultFailed: "保存默认值失败：{message}",
-  agentTeamLabel: "新会话默认开启智能体团队协作",
+  agentTeamLabel: "智能体团队协作",
   agentTeamDescription: "新建会话默认开启智能体团队协作。",
+  checkpointTitle: "新会话的 Poteto 检查点提醒",
+  checkpointContextLabel: "首次提醒的上下文占用",
+  checkpointContextDescription: "开启 Poteto 工作流时，每轮开始检查最近上报的上下文占用。",
+  checkpointTriggerLabel: "首次提醒的用户轮数",
+  checkpointTriggerDescription: "用户轮数或上下文占用达到设定值，满足任一条件就会触发首次提醒。",
+  checkpointRepeatLabel: "后续提醒间隔",
+  checkpointRepeatDescription:
+    "首次提醒后，每隔这么多轮提醒模型继续遵循工作流。压缩成功后重新计数。",
+  checkpointTurnUnit: "轮",
+  checkpointLoadFailed: "加载设置失败：{message}",
+  checkpointInvalid: "请输入允许范围内的整数。",
   shortcutLabel: "切换 Poteto 工作流",
   enabledNotice: "Poteto 工作流已开启",
   disabledNotice: "Poteto 工作流已关闭",

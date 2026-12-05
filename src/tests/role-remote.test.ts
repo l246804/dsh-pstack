@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { TypertClientRemote } from "@deepseek-ai/dsh-typert-protocol";
 
 import { pstackRolesRemote } from "../roles/role-remote.ts";
+import { pstackPotetoRemote } from "../poteto/remote.ts";
 
 import { pstackHostContribution } from "../shared/remote.ts";
 
@@ -25,6 +26,8 @@ describe("pstack role Remote contribution", () => {
       "pstackPotetoMode/setDefault",
       "pstackPotetoMode/getAgentTeamDefault",
       "pstackPotetoMode/setAgentTeamDefault",
+      "pstackPotetoMode/getCheckpointSettings",
+      "pstackPotetoMode/setCheckpointSettings",
       "pstackPotetoMaintenance/scanLegacySessions",
       "pstackPotetoMaintenance/queueLegacyRepair",
       "pstackPotetoMaintenance/consumeLegacyRepairResult",
@@ -49,6 +52,29 @@ describe("pstack role Remote contribution", () => {
       expect(descriptor.result.mode).toBe("strict");
       if (descriptor.result.mode === "strict") expect(descriptor.result.decode).toBeDefined();
     }
+  });
+
+  it("validates checkpoint settings through the strict poteto codec", () => {
+    const method = pstackPotetoRemote.methods["pstackPotetoMode/setCheckpointSettings"];
+    if (method === undefined) throw new Error("checkpoint method missing");
+    expect(
+      method
+        .input()
+        .create()
+        .parse({
+          settings: { contextPercent: 60, triggerTurns: 12, repeatTurns: 8 },
+        }),
+    ).toEqual({
+      settings: { contextPercent: 60, triggerTurns: 12, repeatTurns: 8 },
+    });
+    expect(() =>
+      method
+        .input()
+        .create()
+        .parse({
+          settings: { contextPercent: 101, triggerTurns: 10, repeatTurns: 10 },
+        }),
+    ).toThrow("contextPercent");
   });
 
   it("rejects a malformed save request before invocation", () => {

@@ -1,7 +1,13 @@
-/** Durable per-session poteto selection kept outside the Session event log. */
+/** Durable per-session Poteto settings kept outside the Session event log. */
 
 import { z } from "zod";
 import type { DomainSpec, DomainTableSpec } from "@deepseek-ai/dsh-storage-domain";
+
+import type { CheckpointState } from "./checkpoint.ts";
+import {
+  potetoCheckpointSettingsSchema,
+  type PotetoCheckpointSettings,
+} from "./checkpoint-settings.ts";
 
 /** One Session's saved poteto selection. */
 export interface PotetoModeRecord {
@@ -19,6 +25,22 @@ const potetoModesTable: DomainTableSpec<string, PotetoModeRecord> = {
   valueSchema: z.object({ enabled: z.boolean() }).strict() satisfies z.ZodType<PotetoModeRecord>,
 };
 
+const potetoCheckpointsTable: DomainTableSpec<string, PotetoCheckpointSettings> = {
+  valueSchema: potetoCheckpointSettingsSchema,
+};
+
+const turn = z.number().int().nonnegative();
+const potetoCheckpointStatesTable: DomainTableSpec<string, CheckpointState> = {
+  valueSchema: z.strictObject({
+    turn,
+    epochStartTurn: turn,
+    lastReminderTurn: turn,
+    triggered: z.boolean(),
+    remindTurn: turn.nullable(),
+    awaitingContextUsage: z.boolean(),
+  }),
+};
+
 /** Storage-domain declaration for the sidecar state. */
 export const potetoDomainSpec = {
   name: "pstack",
@@ -26,6 +48,8 @@ export const potetoDomainSpec = {
   layout: "per-record",
   tables: {
     poteto_modes: potetoModesTable,
+    poteto_checkpoints: potetoCheckpointsTable,
+    poteto_checkpoint_states: potetoCheckpointStatesTable,
   },
 } satisfies DomainSpec;
 

@@ -19,6 +19,7 @@
 | 推荐插件管理 | 查看推荐插件及状态，并管理与本插件配合的官方插件。 | [推荐插件页](../client/pages/RecommendedPluginsPage.tsx) |
 | 角色模型配置 | 查看和编辑角色路由，无需手写配置文件。 | [角色配置服务](../role-service.ts) |
 | 工作流开关 | 在会话输入区开关 Poteto 工作流，并设置新会话默认值。 | [工作流模块](../poteto-toggle.ts) |
+| 工作流检查点 | 在用户轮次开始时提醒模型继续遵守 Poteto 工作流。通用设置为新会话提供首次提醒条件和重复间隔。 | [工作流模块](../poteto-toggle.ts)、[触发逻辑](../poteto/checkpoint.ts) |
 | 维护修复 | 在配置弹窗的修复页迁移升级后需要处理的旧会话。 | [维护模块](../poteto/maintenance.ts) |
 
 ## 验证
