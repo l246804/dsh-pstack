@@ -20,7 +20,7 @@ description: Configure pstack role models in DeepSeek Harness. Use for /setup-ps
    }
    ```
 
-5. Query `pstack_roles` again. Compare the saved routes for each changed role in order. Compare the file's optional `effort` to `reasoning_effort` in the result and check inherit entries by their `inherit` flag. Report success once the routes agree. If the file cannot be read or saved, or readback fails, report the failure and offer **Role models** in the plugin configuration.
+5. Query `pstack_roles` again. For each changed role, compare the entries after `routes=` in order. Match explicit routes by `provider`, `model`, and optional `reasoning_effort` (the file's `effort`). An inherit entry appears as `inherit-parent`. A role left unconfigured reports `no configured route`. Report success once the routes agree. If the file cannot be read or saved, or readback fails, report the failure and offer **Role models** in the plugin configuration.
 
 ## Offer project verification skills
 
