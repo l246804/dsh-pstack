@@ -296,18 +296,76 @@
 .pstack-setting-item > :last-child {
   flex: none;
 }
+/* Use the spacing and theme tokens of DSH General Settings groups. */
+.pstack-setting-groups,
+.pstack-setting-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pstack-setting-groups {
+  gap: 28px;
+  padding: 8px 0;
+}
+.pstack-setting-group {
+  gap: 10px;
+}
+.pstack-setting-group > h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 22px;
+}
+.pstack-setting-card {
+  padding-block: 0;
+}
+.pstack-setting-card > .pstack-setting-item {
+  gap: 8px;
+  padding: 16px 0;
+}
+.pstack-setting-card > .pstack-setting-item + .pstack-setting-item {
+  border-color: var(--dsw-alias-border-l2);
+}
+.pstack-setting-card > .pstack-setting-item > .pstack-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 48px;
+  font-size: 14px;
+  line-height: 22px;
+}
+@media (width <= 767px) {
+  html:not([data-windows-titlebar]):not([data-platform="darwin"])
+    .pstack-setting-card
+    > .pstack-setting-item
+    > .pstack-copy {
+    padding-right: 16px;
+  }
+}
 .pstack-number-field {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
+/* The public Input has no settings variant. Match the native font-size field. */
 .pstack-number-input {
-  width: 96px;
+  box-sizing: border-box;
+  width: 72px;
+  height: 36px;
+  border-color: transparent;
+  background: var(--dsw-alias-bg-module-platform);
+}
+.pstack-number-input:focus-within {
+  border-color: var(--dsw-alias-state-business-primary);
+}
+.pstack-number-input > input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .pstack-number-suffix {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  line-height: 22px;
 }
 .pstack-poteto-row {
   display: flex;

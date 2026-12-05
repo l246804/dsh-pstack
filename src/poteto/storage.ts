@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { DomainSpec, DomainTableSpec } from "@deepseek-ai/dsh-storage-domain";
 
+import type { CheckpointState } from "./checkpoint.ts";
 import {
   potetoCheckpointSettingsSchema,
   type PotetoCheckpointSettings,
@@ -28,6 +29,18 @@ const potetoCheckpointsTable: DomainTableSpec<string, PotetoCheckpointSettings> 
   valueSchema: potetoCheckpointSettingsSchema,
 };
 
+const turn = z.number().int().nonnegative();
+const potetoCheckpointStatesTable: DomainTableSpec<string, CheckpointState> = {
+  valueSchema: z.strictObject({
+    turn,
+    epochStartTurn: turn,
+    lastReminderTurn: turn,
+    triggered: z.boolean(),
+    remindTurn: turn.nullable(),
+    awaitingContextUsage: z.boolean(),
+  }),
+};
+
 /** Storage-domain declaration for the sidecar state. */
 export const potetoDomainSpec = {
   name: "pstack",
@@ -36,6 +49,7 @@ export const potetoDomainSpec = {
   tables: {
     poteto_modes: potetoModesTable,
     poteto_checkpoints: potetoCheckpointsTable,
+    poteto_checkpoint_states: potetoCheckpointStatesTable,
   },
 } satisfies DomainSpec;
 

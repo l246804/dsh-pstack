@@ -4,7 +4,7 @@ import { Context } from "@deepseek-ai/cordis";
 import { agentEvents, type Agent } from "@deepseek-ai/dsh-agent";
 import type { CompactionId } from "@deepseek-ai/dsh-compaction/types";
 import { createScope, scopeTarget } from "@deepseek-ai/dsh-scope";
-import { SessionSeq } from "@deepseek-ai/dsh-session";
+import { SessionSeq, type SessionEvent } from "@deepseek-ai/dsh-session";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import type { SectionAdmissions } from "@deepseek-ai/dsh-system-prompt/src/projection.ts";
 import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
@@ -15,6 +15,7 @@ import { PtcToolRegistry } from "@deepseek-ai/dsh-tool-registry-ptc";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { PotetoModeService } from "../../src/poteto-toggle.ts";
+import type { CheckpointState } from "../../src/poteto/checkpoint.ts";
 import type { PotetoCheckpointSettings } from "../../src/poteto/checkpoint-settings.ts";
 import type { PotetoMaintenanceService } from "../../src/poteto/maintenance-service.ts";
 
@@ -64,6 +65,17 @@ describe("Poteto service lifecycle", () => {
       const childScope = createScope(hostCtx, child);
       Object.assign(child, { ctx: childScope.ctx });
       let lastTurn = 30;
+      const emitSessionEvent = (event: SessionEvent): void => {
+        hostCtx.emit(
+          scopeTarget(agent.session, agent.session),
+          "session/event",
+          agent.session,
+          event,
+        );
+      };
+      hostCtx.provide("tokenMeter", {
+        contextPressure: () => ({ pressureTokens: 600, contextWindow: 1000 }),
+      });
       hostCtx.provide("agents", {
         list: () => [agent],
         get: () => agent,
@@ -76,19 +88,29 @@ describe("Poteto service lifecycle", () => {
       hostCtx.provide("sessionPersistence", { list: async () => [] });
       const modes = new Map<string, { enabled: boolean }>([[agent.session.id, { enabled: true }]]);
       const checkpointSettings = new Map<string, PotetoCheckpointSettings>();
+      const checkpointStates = new Map<string, CheckpointState>();
       hostCtx.provide("storageDomain", {
         open: async () => ({
-          table: (name: string) =>
-            name === "poteto_modes"
-              ? {
-                  get: (id: string) => modes.get(id),
-                  put: async (id: string, record: { enabled: boolean }) => modes.set(id, record),
-                }
-              : {
-                  get: (id: string) => checkpointSettings.get(id),
-                  put: async (id: string, settings: PotetoCheckpointSettings) =>
-                    checkpointSettings.set(id, settings),
-                },
+          table: (name: string) => {
+            if (name === "poteto_modes") {
+              return {
+                get: (id: string) => modes.get(id),
+                put: async (id: string, record: { enabled: boolean }) => modes.set(id, record),
+              };
+            }
+            if (name === "poteto_checkpoints") {
+              return {
+                get: (id: string) => checkpointSettings.get(id),
+                put: async (id: string, settings: PotetoCheckpointSettings) =>
+                  checkpointSettings.set(id, settings),
+              };
+            }
+            return {
+              get: (id: string) => checkpointStates.get(id),
+              put: async (id: string, state: CheckpointState) => checkpointStates.set(id, state),
+              delete: async (id: string) => checkpointStates.delete(id),
+            };
+          },
           close: async () => {},
         }),
       });
@@ -144,12 +166,15 @@ describe("Poteto service lifecycle", () => {
       expect(visible()).toEqual(["subagent", "workflow"]);
       expect(await prompt()).toBe("");
       for (let reload = 0; reload < 2; reload += 1) {
-        const plugin = hostCtx.plugin(PotetoModeService);
+        let plugin = hostCtx.plugin(PotetoModeService);
         await plugin.await();
-        const service: PotetoModeService = hostCtx.get("pstackPotetoMode");
-        const maintenance = hostCtx.get("pstackPotetoMaintenance") as PotetoMaintenanceService;
+        const reloadPoteto = async (): Promise<void> => {
+          await plugin.dispose();
+          plugin = hostCtx.plugin(PotetoModeService);
+          await plugin.await();
+        };
         const compactedAt = lastTurn;
-        hostCtx.emit(scopeTarget(agent.session, agent.session), "session/event", agent.session, {
+        emitSessionEvent({
           type: "compaction/end",
           seq: SessionSeq(0),
           time: 0,
@@ -158,13 +183,42 @@ describe("Poteto service lifecycle", () => {
         expect(await checkReminder(compactedAt + 1)).toBe(false);
         if (reload === 0) {
           const defaults = { contextPercent: 70, triggerTurns: 2, repeatTurns: 2 };
-          service.setCheckpointSettings(defaults);
+          hostCtx.get("pstackPotetoMode").setCheckpointSettings(defaults);
           const newAgent = { session: { id: "new-session", header: {} } } as Agent;
           await agentEvents(hostCtx, newAgent).serial("agent/created", { source: "startup" });
           expect(checkpointSettings.get(newAgent.session.id)).toEqual(defaults);
+          await reloadPoteto();
         }
         expect(await checkReminder(compactedAt + 2)).toBe(false);
-        expect(await checkReminder(compactedAt + 10)).toBe(true);
+        if (reload === 0) {
+          expect(await checkReminder(compactedAt + 9)).toBe(false);
+          expect(await checkReminder(compactedAt + 10)).toBe(true);
+          await reloadPoteto();
+          expect(await checkReminder(compactedAt + 11)).toBe(false);
+          expect(await checkReminder(compactedAt + 19)).toBe(false);
+          expect(await checkReminder(compactedAt + 20)).toBe(true);
+        } else {
+          emitSessionEvent({
+            type: "assistant/attempt",
+            seq: SessionSeq(1),
+            time: 1,
+            data: {
+              turn: compactedAt + 2,
+              step: 1,
+              stream: [
+                {
+                  type: "chunk",
+                  time: 1,
+                  chunk: { type: "usage", usage: { inputTokens: 600, outputTokens: 0 } },
+                },
+              ],
+            },
+          });
+          await reloadPoteto();
+          expect(await checkReminder(compactedAt + 3)).toBe(true);
+        }
+        const service: PotetoModeService = hostCtx.get("pstackPotetoMode");
+        const maintenance = hostCtx.get("pstackPotetoMaintenance") as PotetoMaintenanceService;
         expect(await maintenance.scanLegacySessions()).toEqual({ sessions: [], failures: [] });
         const enabledPrompt = await prompt();
         expect(enabledPrompt.match(/Poteto workflow is /g)).toHaveLength(1);

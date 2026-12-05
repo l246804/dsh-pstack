@@ -3,7 +3,15 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import { messageOf } from "../lib/message.ts";
-import { Notice, Loading, Button, Switch, SettingRow, Input } from "../components/ui.tsx";
+import {
+  Notice,
+  Loading,
+  Button,
+  Switch,
+  SettingGroup,
+  SettingRow,
+  Input,
+} from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
 import {
   DEFAULT_POTETO_CHECKPOINT_SETTINGS,
@@ -175,95 +183,99 @@ export function GeneralSettingsView(props: {
   }
 
   return (
-    <section aria-label={t("defaultLabel")}>
-      <SettingRow
-        title={t("defaultLabel")}
-        description={t("defaultDescription")}
-        error={error?.key === "poteto" ? error.message : undefined}
-      >
-        <Switch
-          checked={enabled}
-          disabled={pending !== null}
-          label={t("defaultLabel")}
-          onChange={(next) => change("poteto", next)}
-        />
-      </SettingRow>
-      <SettingRow
-        title={t("agentTeamLabel")}
-        description={t("agentTeamDescription")}
-        error={error?.key === "agentTeam" ? error.message : undefined}
-      >
-        <Switch
-          checked={agentTeamEnabled}
-          disabled={pending !== null}
-          label={t("agentTeamLabel")}
-          onChange={(next) => change("agentTeam", next)}
-        />
-      </SettingRow>
-      <SettingRow
-        title={t("checkpointContextLabel")}
-        description={t("checkpointContextDescription")}
-        error={error?.key === "contextPercent" ? error.message : undefined}
-      >
-        <div className="pstack-number-field">
-          <Input
-            className="pstack-number-input"
-            type="number"
-            min={1}
-            max={100}
-            step={1}
-            value={draft.contextPercent}
+    <div className="pstack-setting-groups">
+      <SettingGroup title={t("sessionPreferencesTitle")}>
+        <SettingRow
+          title={t("label")}
+          description={t("defaultDescription")}
+          error={error?.key === "poteto" ? error.message : undefined}
+        >
+          <Switch
+            checked={enabled}
             disabled={pending !== null}
-            aria-label={t("checkpointContextLabel")}
-            onChange={(event) => editDraft("contextPercent", event.target.value)}
-            onBlur={saveCheckpoint}
+            label={t("label")}
+            onChange={(next) => change("poteto", next)}
           />
-          <span className="pstack-number-suffix">%</span>
-        </div>
-      </SettingRow>
-      <SettingRow
-        title={t("checkpointTriggerLabel")}
-        description={t("checkpointTriggerDescription")}
-        error={error?.key === "triggerTurns" ? error.message : undefined}
-      >
-        <div className="pstack-number-field">
-          <Input
-            className="pstack-number-input"
-            type="number"
-            min={1}
-            max={1000}
-            step={1}
-            value={draft.triggerTurns}
+        </SettingRow>
+        <SettingRow
+          title={t("agentTeamLabel")}
+          description={t("agentTeamDescription")}
+          error={error?.key === "agentTeam" ? error.message : undefined}
+        >
+          <Switch
+            checked={agentTeamEnabled}
             disabled={pending !== null}
-            aria-label={t("checkpointTriggerLabel")}
-            onChange={(event) => editDraft("triggerTurns", event.target.value)}
-            onBlur={saveCheckpoint}
+            label={t("agentTeamLabel")}
+            onChange={(next) => change("agentTeam", next)}
           />
-          <span className="pstack-number-suffix">{t("checkpointTurnUnit")}</span>
-        </div>
-      </SettingRow>
-      <SettingRow
-        title={t("checkpointRepeatLabel")}
-        description={t("checkpointRepeatDescription")}
-        error={error?.key === "repeatTurns" ? error.message : undefined}
-      >
-        <div className="pstack-number-field">
-          <Input
-            className="pstack-number-input"
-            type="number"
-            min={1}
-            max={1000}
-            step={1}
-            value={draft.repeatTurns}
-            disabled={pending !== null}
-            aria-label={t("checkpointRepeatLabel")}
-            onChange={(event) => editDraft("repeatTurns", event.target.value)}
-            onBlur={saveCheckpoint}
-          />
-          <span className="pstack-number-suffix">{t("checkpointTurnUnit")}</span>
-        </div>
-      </SettingRow>
-      {error?.key === "checkpoint" ? <Notice tone="error">{error.message}</Notice> : null}
-    </section>
+        </SettingRow>
+      </SettingGroup>
+      <SettingGroup title={t("checkpointTitle")}>
+        <SettingRow
+          title={t("checkpointContextLabel")}
+          description={t("checkpointContextDescription")}
+          error={error?.key === "contextPercent" ? error.message : undefined}
+        >
+          <div className="pstack-number-field">
+            <Input
+              className="pstack-number-input"
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              value={draft.contextPercent}
+              disabled={pending !== null}
+              aria-label={t("checkpointContextLabel")}
+              onChange={(event) => editDraft("contextPercent", event.target.value)}
+              onBlur={saveCheckpoint}
+            />
+            <span className="pstack-number-suffix">%</span>
+          </div>
+        </SettingRow>
+        <SettingRow
+          title={t("checkpointTriggerLabel")}
+          description={t("checkpointTriggerDescription")}
+          error={error?.key === "triggerTurns" ? error.message : undefined}
+        >
+          <div className="pstack-number-field">
+            <Input
+              className="pstack-number-input"
+              type="number"
+              min={1}
+              max={1000}
+              step={1}
+              value={draft.triggerTurns}
+              disabled={pending !== null}
+              aria-label={t("checkpointTriggerLabel")}
+              onChange={(event) => editDraft("triggerTurns", event.target.value)}
+              onBlur={saveCheckpoint}
+            />
+            <span className="pstack-number-suffix">{t("checkpointTurnUnit")}</span>
+          </div>
+        </SettingRow>
+        <SettingRow
+          title={t("checkpointRepeatLabel")}
+          description={t("checkpointRepeatDescription")}
+          error={error?.key === "repeatTurns" ? error.message : undefined}
+        >
+          <div className="pstack-number-field">
+            <Input
+              className="pstack-number-input"
+              type="number"
+              min={1}
+              max={1000}
+              step={1}
+              value={draft.repeatTurns}
+              disabled={pending !== null}
+              aria-label={t("checkpointRepeatLabel")}
+              onChange={(event) => editDraft("repeatTurns", event.target.value)}
+              onBlur={saveCheckpoint}
+            />
+            <span className="pstack-number-suffix">{t("checkpointTurnUnit")}</span>
+          </div>
+        </SettingRow>
+        {error?.key === "checkpoint" ? <Notice tone="error">{error.message}</Notice> : null}
+      </SettingGroup>
+    </div>
   );
 }

@@ -93,11 +93,11 @@ describe("Poteto checkpoint state machine", () => {
   });
 
   it("resets the cycle after compaction and ignores the stale pressure sample", () => {
-    let state = resetCheckpointAfterCompaction(15, 600);
+    let state = resetCheckpointAfterCompaction(15);
     expect(state.triggered).toBe(false);
     expect(state.epochStartTurn).toBe(15);
     expect(state.lastReminderTurn).toBe(15);
-    expect(state.suppressContext).toBe(true);
+    expect(state.awaitingContextUsage).toBe(true);
 
     state = advanceCheckpoint(state, {
       turn: 16,
@@ -106,20 +106,10 @@ describe("Poteto checkpoint state machine", () => {
       settings,
     });
     expect(state.remindTurn).toBeNull();
-    expect(state.suppressContext).toBe(true);
-
-    state = advanceCheckpoint(state, {
-      turn: 16,
-      pressureTokens: 300,
-      contextWindow: 1000,
-      settings,
-    });
-    expect(state.suppressContext).toBe(false);
-    expect(state.remindTurn).toBeNull();
 
     state = advanceCheckpoint(state, {
       turn: 25,
-      pressureTokens: 300,
+      pressureTokens: 600,
       contextWindow: 1000,
       settings,
     });

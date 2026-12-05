@@ -111,6 +111,22 @@ export function SelectField({
   );
 }
 
+export function SettingGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}): ReactElement {
+  const headingId = useId();
+  return (
+    <section className="pstack-setting-group" aria-labelledby={headingId}>
+      <h3 id={headingId}>{title}</h3>
+      <div className="pstack-card pstack-setting-card">{children}</div>
+    </section>
+  );
+}
+
 export function SettingRow({
   title,
   description,

@@ -16,10 +16,8 @@ export interface CheckpointState {
   readonly triggered: boolean;
   /** Turn whose request should carry the reminder, or null. */
   readonly remindTurn: number | null;
-  /** Whether the old context sample must be ignored until a new one arrives. */
-  readonly suppressContext: boolean;
-  /** Occupancy numerator captured when compaction started suppression. */
-  readonly suppressedPressureTokens: number | null;
+  /** Whether compaction is still waiting for the next provider usage sample. */
+  readonly awaitingContextUsage: boolean;
 }
 
 export interface CheckpointInput {
@@ -29,7 +27,7 @@ export interface CheckpointInput {
   readonly settings: PotetoCheckpointSettings;
 }
 
-/** Start a machine for one agent at the given turn. */
+/** The system prompt covers the first observed turn. Checkpoints can fire from the next turn. */
 export function initialCheckpointState(
   turn: number,
   settings: PotetoCheckpointSettings = DEFAULT_POTETO_CHECKPOINT_SETTINGS,
@@ -40,37 +38,20 @@ export function initialCheckpointState(
     lastReminderTurn: 0,
     triggered: false,
     remindTurn: null,
-    suppressContext: false,
-    suppressedPressureTokens: null,
+    awaitingContextUsage: false,
   };
 }
 
 /** Start a new cycle from the turn where compaction finished. */
-export function resetCheckpointAfterCompaction(
-  turn: number,
-  pressureTokens?: number,
-): CheckpointState {
+export function resetCheckpointAfterCompaction(turn: number): CheckpointState {
   return {
     turn,
     epochStartTurn: turn,
     lastReminderTurn: turn,
     triggered: false,
     remindTurn: null,
-    suppressContext: true,
-    suppressedPressureTokens: pressureTokens ?? null,
+    awaitingContextUsage: true,
   };
-}
-
-function clearSuppression(state: CheckpointState, pressureTokens?: number): CheckpointState {
-  if (!state.suppressContext) return state;
-  if (
-    state.suppressedPressureTokens === null ||
-    pressureTokens === undefined ||
-    pressureTokens !== state.suppressedPressureTokens
-  ) {
-    return { ...state, suppressContext: false, suppressedPressureTokens: null };
-  }
-  return state;
 }
 
 /**
@@ -78,26 +59,23 @@ function clearSuppression(state: CheckpointState, pressureTokens?: number): Chec
  * Same-turn steps retain the decision so the reminder does not flicker.
  */
 export function advanceCheckpoint(state: CheckpointState, input: CheckpointInput): CheckpointState {
-  const next = clearSuppression(state, input.pressureTokens);
-  if (next.turn === input.turn) return next;
+  if (state.turn === input.turn) return state;
 
   const contextHigh =
-    !next.suppressContext &&
+    !state.awaitingContextUsage &&
     input.pressureTokens !== undefined &&
     input.contextWindow !== undefined &&
     input.contextWindow > 0 &&
     input.pressureTokens / input.contextWindow >= input.settings.contextPercent / 100;
-  const due = next.triggered
-    ? input.turn - next.lastReminderTurn >= input.settings.repeatTurns
-    : contextHigh || input.turn - next.epochStartTurn >= input.settings.triggerTurns;
+  const due = state.triggered
+    ? input.turn - state.lastReminderTurn >= input.settings.repeatTurns
+    : contextHigh || input.turn - state.epochStartTurn >= input.settings.triggerTurns;
 
   return {
-    ...next,
+    ...state,
     turn: input.turn,
     remindTurn: due ? input.turn : null,
-    triggered: due || next.triggered,
-    lastReminderTurn: due ? input.turn : next.lastReminderTurn,
-    suppressContext: next.suppressContext,
-    suppressedPressureTokens: next.suppressedPressureTokens,
+    triggered: due || state.triggered,
+    lastReminderTurn: due ? input.turn : state.lastReminderTurn,
   };
 }
