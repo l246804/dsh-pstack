@@ -1,8 +1,15 @@
 /** Remote metadata for the session-scoped poteto-mode switch. */
 
-import type { RemoteResult, TypertRemoteInfo } from "@deepseek-ai/dsh-typert-protocol";
+import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
 
-import { REMOTE_PACKAGE, codec, directMethod, parameter } from "../lib/typert-method.ts";
+import {
+  REMOTE_PACKAGE,
+  codec,
+  directMethod,
+  parameter,
+  remoteInfo,
+  type DirectOptions,
+} from "../lib/typert-method.ts";
 import {
   parsePotetoCheckpointSettings,
   type PotetoCheckpointSettings,
@@ -25,88 +32,54 @@ const booleanValue = (value: unknown): boolean => {
 const modeStatus = (value: unknown): { readonly enabled: boolean } => ({
   enabled: booleanValue((value as { enabled?: unknown } | null)?.enabled),
 });
-const checkpointValue = (value: unknown): PotetoCheckpointSettings =>
-  parsePotetoCheckpointSettings(value);
+const sessionId = parameter("sessionId", "PstackSessionId", stringValue);
+const enabled = parameter("enabled", "PstackPotetoModeEnabled", booleanValue);
+const status = codec("PstackPotetoModeStatus", modeStatus);
+const restrictionStatus = codec("PstackSubagentModelRestrictionStatus", modeStatus);
+const checkpoint = codec("PstackPotetoCheckpointSettings", parsePotetoCheckpointSettings);
 
-const statusMethod = directMethod<{ sessionId: string }, { enabled: boolean }>(POTETO_SERVICE, {
-  method: "status",
-  parameters: [parameter("sessionId", "PstackSessionId", stringValue)],
-  result: codec("PstackPotetoModeStatus", modeStatus),
-});
-const setMethod = directMethod<{ sessionId: string; enabled: boolean }, { enabled: boolean }>(
-  POTETO_SERVICE,
-  {
+function modeMethod<Output>(options: DirectOptions<Output>) {
+  return directMethod<object, Output>(POTETO_SERVICE, options);
+}
+
+export const pstackPotetoRemote = remoteInfo([
+  modeMethod({ method: "status", parameters: [sessionId], result: status }),
+  modeMethod({
     method: "setEnabled",
-    parameters: [
-      parameter("sessionId", "PstackSessionId", stringValue),
-      parameter("enabled", "PstackPotetoModeEnabled", booleanValue),
-    ],
-    result: codec("PstackPotetoModeStatus", modeStatus),
+    parameters: [sessionId, enabled],
+    result: status,
     cancellation: true,
-  },
-);
-const getDefaultMethod = directMethod<Record<string, never>, { enabled: boolean }>(POTETO_SERVICE, {
-  method: "getDefault",
-  parameters: [],
-  result: codec("PstackPotetoModeStatus", modeStatus),
-});
-const setDefaultMethod = directMethod<{ enabled: boolean }, { enabled: boolean }>(POTETO_SERVICE, {
-  method: "setDefault",
-  parameters: [parameter("enabled", "PstackPotetoModeEnabled", booleanValue)],
-  result: codec("PstackPotetoModeStatus", modeStatus),
-  cancellation: true,
-});
-const getAgentTeamDefaultMethod = directMethod<Record<string, never>, { enabled: boolean }>(
-  POTETO_SERVICE,
-  {
-    method: "getAgentTeamDefault",
-    parameters: [],
-    result: codec("PstackPotetoModeStatus", modeStatus),
-  },
-);
-const setAgentTeamDefaultMethod = directMethod<{ enabled: boolean }, { enabled: boolean }>(
-  POTETO_SERVICE,
-  {
+  }),
+  modeMethod({ method: "getDefault", parameters: [], result: status }),
+  modeMethod({ method: "setDefault", parameters: [enabled], result: status, cancellation: true }),
+  modeMethod({ method: "getAgentTeamDefault", parameters: [], result: status }),
+  modeMethod({
     method: "setAgentTeamDefault",
-    parameters: [parameter("enabled", "PstackPotetoModeEnabled", booleanValue)],
-    result: codec("PstackPotetoModeStatus", modeStatus),
+    parameters: [enabled],
+    result: status,
     cancellation: true,
-  },
-);
-const getSubagentModelRestrictionDefaultMethod = directMethod<
-  Record<string, never>,
-  { enabled: boolean }
->(POTETO_SERVICE, {
-  method: "getSubagentModelRestrictionDefault",
-  parameters: [],
-  result: codec("PstackSubagentModelRestrictionStatus", modeStatus),
-});
-const setSubagentModelRestrictionDefaultMethod = directMethod<
-  { enabled: boolean },
-  { enabled: boolean }
->(POTETO_SERVICE, {
-  method: "setSubagentModelRestrictionDefault",
-  parameters: [parameter("enabled", "PstackSubagentModelRestrictionEnabled", booleanValue)],
-  result: codec("PstackSubagentModelRestrictionStatus", modeStatus),
-  cancellation: true,
-});
-const getCheckpointSettingsMethod = directMethod<Record<string, never>, PotetoCheckpointSettings>(
-  POTETO_SERVICE,
-  {
-    method: "getCheckpointSettings",
+  }),
+  modeMethod({
+    method: "getSubagentModelRestrictionDefault",
     parameters: [],
-    result: codec("PstackPotetoCheckpointSettings", checkpointValue),
-  },
-);
-const setCheckpointSettingsMethod = directMethod<
-  { settings: PotetoCheckpointSettings },
-  PotetoCheckpointSettings
->(POTETO_SERVICE, {
-  method: "setCheckpointSettings",
-  parameters: [parameter("settings", "PstackPotetoCheckpointSettings", checkpointValue)],
-  result: codec("PstackPotetoCheckpointSettings", checkpointValue),
-  cancellation: true,
-});
+    result: restrictionStatus,
+  }),
+  modeMethod({
+    method: "setSubagentModelRestrictionDefault",
+    parameters: [parameter("enabled", "PstackSubagentModelRestrictionEnabled", booleanValue)],
+    result: restrictionStatus,
+    cancellation: true,
+  }),
+  modeMethod({ method: "getCheckpointSettings", parameters: [], result: checkpoint }),
+  modeMethod({
+    method: "setCheckpointSettings",
+    parameters: [
+      parameter("settings", "PstackPotetoCheckpointSettings", parsePotetoCheckpointSettings),
+    ],
+    result: checkpoint,
+    cancellation: true,
+  }),
+]);
 
 export interface PstackPotetoModeNamespace {
   readonly pstackPotetoMode: {
@@ -135,33 +108,3 @@ export interface PstackPotetoModeNamespace {
     ): Promise<RemoteResult<PotetoCheckpointSettings>>;
   };
 }
-
-export const pstackPotetoRemote: TypertRemoteInfo = {
-  package: REMOTE_PACKAGE,
-  descriptors: [
-    statusMethod,
-    setMethod,
-    getDefaultMethod,
-    setDefaultMethod,
-    getAgentTeamDefaultMethod,
-    setAgentTeamDefaultMethod,
-    getSubagentModelRestrictionDefaultMethod,
-    setSubagentModelRestrictionDefaultMethod,
-    getCheckpointSettingsMethod,
-    setCheckpointSettingsMethod,
-  ],
-  methods: {
-    [`${POTETO_SERVICE}/status`]: statusMethod,
-    [`${POTETO_SERVICE}/setEnabled`]: setMethod,
-    [`${POTETO_SERVICE}/getDefault`]: getDefaultMethod,
-    [`${POTETO_SERVICE}/setDefault`]: setDefaultMethod,
-    [`${POTETO_SERVICE}/getAgentTeamDefault`]: getAgentTeamDefaultMethod,
-    [`${POTETO_SERVICE}/setAgentTeamDefault`]: setAgentTeamDefaultMethod,
-    [`${POTETO_SERVICE}/getSubagentModelRestrictionDefault`]:
-      getSubagentModelRestrictionDefaultMethod,
-    [`${POTETO_SERVICE}/setSubagentModelRestrictionDefault`]:
-      setSubagentModelRestrictionDefaultMethod,
-    [`${POTETO_SERVICE}/getCheckpointSettings`]: getCheckpointSettingsMethod,
-    [`${POTETO_SERVICE}/setCheckpointSettings`]: setCheckpointSettingsMethod,
-  },
-};

@@ -43,13 +43,7 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
   const tabsId = useId();
   const { roleApi, pluginApi, potetoApi, maintenanceApi, translations, onClose } = props;
 
-  const { request: requestDiscard, dialog: discardDialog } = useDiscardConfirm({
-    title: translations.roles("discardTitle"),
-    description: translations.roles("confirmDiscardChanges"),
-    cancel: translations.common("cancel"),
-    close: translations.common("close"),
-    confirm: translations.roles("discardConfirm"),
-  });
+  const { request: requestDiscard, dialog: discardDialog } = useDiscardConfirm(translations);
 
   const requestClose = (): void => {
     if (rolesDirty) {

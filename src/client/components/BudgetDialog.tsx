@@ -17,9 +17,9 @@ import {
 } from "../../roles/budget.ts";
 import type { BudgetApplyResult, RoleFileSnapshot } from "../../roles/role-wire.ts";
 import { routesEqual, type Route } from "../../roles/route.ts";
-import { messageOf } from "../lib/message.ts";
+import { describeError } from "../../lib/errors.ts";
 import { roleLabel } from "../roles/role-copy.ts";
-import { providerIsUsable, providerIssue, providerLabel } from "../roles/role-selectors.ts";
+import { providerIsUsable, providerItems } from "../roles/role-selectors.tsx";
 import { Notice, SelectField, Button, Spinner } from "./ui.tsx";
 import { IconCheckCircle } from "./icons.tsx";
 import type { PstackTranslations, RolesKey } from "../locales/index.ts";
@@ -132,7 +132,7 @@ export function BudgetDialog(props: BudgetDialogProps): ReactElement | null {
       if (result.ok) onApplied(result.snapshot);
       else setError(t("budgetFailed", { reason: result.reason }));
     } catch (reason) {
-      setError(t("budgetFailed", { reason: messageOf(reason) }));
+      setError(t("budgetFailed", { reason: describeError(reason) }));
     } finally {
       setBusy(false);
     }
@@ -195,21 +195,7 @@ export function BudgetDialog(props: BudgetDialogProps): ReactElement | null {
                   ...(usableProviders.length === 0
                     ? [{ id: "", label: t("budgetNoProvider") }]
                     : []),
-                  ...providers.map((provider) => {
-                    const issue = providerIssue(provider);
-                    return {
-                      id: provider.provider,
-                      disabled: issue !== undefined,
-                      label: (
-                        <span title={provider.error}>
-                          {providerLabel(providers, provider.provider)}
-                          {issue === undefined
-                            ? null
-                            : ` (${t(issue === "unavailable" ? "providerUnavailable" : "noModels")})`}
-                        </span>
-                      ),
-                    };
-                  }),
+                  ...providerItems(providers, t),
                 ]}
               />
               <SelectField
@@ -281,7 +267,7 @@ function budgetPlanErrorText(reason: unknown, t: PstackTranslations["roles"]): s
         return t("budgetErrorModel", { model: reason.detail ?? "" });
     }
   }
-  return messageOf(reason);
+  return describeError(reason);
 }
 
 /** Display-only join for a route chip; the structured value is never re-parsed. */

@@ -11,11 +11,10 @@ import { isClearDraft, isDirty, type RoleDraft } from "../roles/role-draft.ts";
 import {
   effortChoices,
   modelChoices,
-  providerIssue,
-  providerLabel,
+  providerItems,
   routeIsIncomplete,
   routeIsInvalid,
-} from "../roles/role-selectors.ts";
+} from "../roles/role-selectors.tsx";
 import { Notice, SelectField, Button, IconButton, Spinner } from "./ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
 
@@ -232,21 +231,7 @@ function RouteRow(props: {
           providers.every((provider) => provider.provider !== route.provider)
             ? [{ id: route.provider, label: route.provider }]
             : []),
-          ...providers.map((provider) => {
-            const issue = providerIssue(provider);
-            return {
-              id: provider.provider,
-              disabled: issue !== undefined,
-              label: (
-                <span title={provider.error}>
-                  {providerLabel(providers, provider.provider)}
-                  {issue === undefined
-                    ? null
-                    : ` (${t(issue === "unavailable" ? "providerUnavailable" : "noModels")})`}
-                </span>
-              ),
-            };
-          }),
+          ...providerItems(providers, t),
         ]}
       />
       {route.kind === "route" ? (

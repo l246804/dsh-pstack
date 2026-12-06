@@ -8,13 +8,14 @@ import type { BudgetApplyRequest } from "../../roles/budget.ts";
 import type {
   BudgetApplyResult,
   RoleFileSnapshot,
+  RoleView,
   RouteView,
   SaveRoleRequest,
   SaveRoleResult,
 } from "../../roles/role-wire.ts";
 import { IconEraser, IconRefresh, IconSave, IconUndo } from "../components/icons.tsx";
 import { BudgetDialog, budgetLabel } from "../components/BudgetDialog.tsx";
-import { messageOf } from "../lib/message.ts";
+import { describeError } from "../../lib/errors.ts";
 import { RoleCard } from "../components/RoleCard.tsx";
 import { useDiscardConfirm } from "../components/DiscardConfirmation.tsx";
 import {
@@ -24,8 +25,9 @@ import {
   isDirty,
   resetRoutes,
   type DraftMap,
+  type RoleDraft,
 } from "../roles/role-draft.ts";
-import { routeIsIncomplete, routeIsInvalid } from "../roles/role-selectors.ts";
+import { routeIsIncomplete, routeIsInvalid } from "../roles/role-selectors.tsx";
 import { showToast } from "../lib/toast.ts";
 import { Notice, Loading, Button, IconButton, Spinner } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
@@ -51,17 +53,11 @@ export function RoleSettingsView(props: {
   const [drafts, setDrafts] = useState<DraftMap>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
-  const [bulkBusy, setBulkBusy] = useState<"save" | undefined>();
+  const [savingAll, setSavingAll] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const abortRef = useRef<AbortController | undefined>(undefined);
 
-  const discard = useDiscardConfirm({
-    title: t("discardTitle"),
-    description: t("confirmDiscardChanges"),
-    cancel: common("cancel"),
-    close: common("close"),
-    confirm: t("discardConfirm"),
-  });
+  const discard = useDiscardConfirm(translations);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -85,7 +81,7 @@ export function RoleSettingsView(props: {
       setCatalogue(nextCatalogue);
     } catch (reason) {
       if (controller.signal.aborted) return;
-      const message = t("rolesLoadFailed", { message: messageOf(reason) });
+      const message = t("rolesLoadFailed", { message: describeError(reason) });
       if (snapshot === undefined) setError(message);
       else showToast({ tone: "error", text: message });
     } finally {
@@ -97,9 +93,9 @@ export function RoleSettingsView(props: {
     void load();
   }, [api, t]);
 
-  const dirtyFlag =
-    snapshot !== undefined &&
-    snapshot.roles.some((role) => isDirty(drafts[role.key] ?? draftOf(role), role));
+  const draftFor = (role: RoleView) => drafts[role.key] ?? draftOf(role);
+  const dirtyRoles = snapshot?.roles.filter((role) => isDirty(draftFor(role), role)) ?? [];
+  const dirtyFlag = dirtyRoles.length > 0;
   useEffect(() => {
     onDirtyChange?.(dirtyFlag);
   }, [dirtyFlag, onDirtyChange]);
@@ -118,106 +114,38 @@ export function RoleSettingsView(props: {
     );
   }
 
-  const draftFor = (role: RoleFileSnapshot["roles"][number]) => drafts[role.key] ?? draftOf(role);
-  const dirtyKeys = snapshot.roles
-    .filter((role) => isDirty(draftFor(role), role))
-    .map((role) => role.key);
-  const dirtyCount = dirtyKeys.length;
+  const dirtyCount = dirtyRoles.length;
   const anyBusy = Object.values(drafts).some((draft) => draft.busy);
-  const anyIncomplete = dirtyKeys.some((key) =>
-    (drafts[key]?.routes ?? []).some(routeIsIncomplete),
-  );
-  const anyInvalid = dirtyKeys.some((key) =>
-    (drafts[key]?.routes ?? []).some((route) => routeIsInvalid(route, catalogue)),
+  const controlsBusy = savingAll || anyBusy || loading;
+  const editingDisabled = !snapshot.canSave || controlsBusy;
+  const routeProblem = dirtyRoles.some(({ key }) =>
+    drafts[key]?.routes.some(
+      (route) => routeIsIncomplete(route) || routeIsInvalid(route, catalogue),
+    ),
   );
   const canClearAll = snapshot.roles.some((role) => {
-    const draft = drafts[role.key] ?? draftOf(role);
+    const draft = draftFor(role);
     return !draft.cleared && (role.configured || isDirty(draft, role));
   });
   const fileStatus = statusPresentation(snapshot, t);
 
-  const updateRoutes = (key: string, routes: RouteView[]): void => {
+  const editRole = (key: string, edit: (draft: RoleDraft) => RoleDraft): void => {
     setDrafts((current) => {
       const draft = current[key];
-      if (draft === undefined) return current;
-      return { ...current, [key]: { ...draft, routes, cleared: false, message: undefined } };
+      return draft === undefined ? current : { ...current, [key]: edit(draft) };
     });
   };
-
-  const clearRole = (key: string): void => {
-    setDrafts((current) => {
-      const draft = current[key];
-      if (draft === undefined) return current;
-      const role = snapshot.roles.find((entry) => entry.key === key);
-      return {
-        ...current,
-        [key]: {
-          ...draft,
-          routes: inheritedRoutes(),
-          cleared: role?.configured ?? false,
-          message: undefined,
-          busy: false,
-        },
-      };
-    });
-  };
-
-  const resetRole = (key: string): void => {
-    setDrafts((current) => {
-      const draft = current[key];
-      if (draft === undefined) return current;
-      return {
-        ...current,
-        [key]: {
-          ...draft,
-          routes: resetRoutes(draft),
-          cleared: false,
-          message: undefined,
-          busy: false,
-        },
-      };
-    });
-  };
-
-  const resetAll = (): void => {
+  const editAll = (edit: (draft: RoleDraft, role: RoleView) => RoleDraft): void => {
     setDrafts((current) =>
       Object.fromEntries(
-        snapshot.roles.map((role) => {
-          const draft = current[role.key] ?? draftOf(role);
-          return [
-            role.key,
-            {
-              ...draft,
-              routes: resetRoutes(draft),
-              cleared: false,
-              message: undefined,
-              busy: false,
-            },
-          ];
-        }),
+        snapshot.roles.map((role) => [role.key, edit(current[role.key] ?? draftOf(role), role)]),
       ),
     );
   };
-
-  const clearAll = (): void => {
-    setDrafts((current) =>
-      Object.fromEntries(
-        snapshot.roles.map((role) => {
-          const draft = current[role.key] ?? draftOf(role);
-          return [
-            role.key,
-            {
-              ...draft,
-              routes: inheritedRoutes(),
-              cleared: role.configured,
-              message: undefined,
-              busy: false,
-            },
-          ];
-        }),
-      ),
-    );
-  };
+  const updateRoutes = (key: string, routes: RouteView[]): void =>
+    editRole(key, (draft) => ({ ...draft, routes, cleared: false, message: undefined }));
+  const resetAll = (): void => editAll(resetDraft);
+  const clearAll = (): void => editAll((draft, role) => clearDraft(draft, role.configured));
 
   const saveRoles = async (keys: readonly string[]): Promise<{ saved: number; failed: number }> => {
     const requests = keys.map((key): SaveRoleRequest => {
@@ -237,7 +165,7 @@ export function RoleSettingsView(props: {
           ? [await api.save(requests[0]!, abortRef.current?.signal)]
           : await api.saveMany(requests, abortRef.current?.signal);
     } catch (reason) {
-      results = requests.map(() => ({ ok: false, reason: messageOf(reason) }));
+      results = requests.map(() => ({ ok: false, reason: describeError(reason) }));
     }
     let saved = 0;
     results.forEach((result, index) => {
@@ -269,11 +197,10 @@ export function RoleSettingsView(props: {
   };
 
   const saveAll = async (): Promise<void> => {
-    if (dirtyCount === 0 || bulkBusy !== undefined || anyBusy || anyIncomplete || anyInvalid)
-      return;
-    setBulkBusy("save");
-    const { saved, failed } = await saveRoles(dirtyKeys);
-    setBulkBusy(undefined);
+    if (!dirtyFlag || savingAll || anyBusy || routeProblem) return;
+    setSavingAll(true);
+    const { saved, failed } = await saveRoles(dirtyRoles.map((role) => role.key));
+    setSavingAll(false);
     showToast(
       failed === 0
         ? { tone: "success", text: t("saveAllDone", { count: saved }) }
@@ -316,9 +243,7 @@ export function RoleSettingsView(props: {
             size="sm"
             className="pstack-danger"
             icon={<IconEraser size={13} />}
-            disabled={
-              !canClearAll || !snapshot.canSave || bulkBusy !== undefined || anyBusy || loading
-            }
+            disabled={!canClearAll || editingDisabled}
             onClick={clearAll}
           >
             {t("clearAll")}
@@ -327,7 +252,7 @@ export function RoleSettingsView(props: {
             variant="outline"
             size="sm"
             icon={<IconUndo size={13} />}
-            disabled={dirtyCount === 0 || bulkBusy !== undefined || anyBusy || loading}
+            disabled={!dirtyFlag || controlsBusy}
             onClick={resetAll}
           >
             {t("resetAll")}
@@ -335,19 +260,11 @@ export function RoleSettingsView(props: {
           <Button
             variant="primary"
             size="sm"
-            icon={bulkBusy === "save" ? <Spinner size={13} /> : <IconSave size={13} />}
-            disabled={
-              dirtyCount === 0 ||
-              bulkBusy !== undefined ||
-              anyBusy ||
-              anyIncomplete ||
-              anyInvalid ||
-              loading ||
-              !snapshot.canSave
-            }
+            icon={savingAll ? <Spinner size={13} /> : <IconSave size={13} />}
+            disabled={!dirtyFlag || editingDisabled || routeProblem}
             onClick={() => void saveAll()}
           >
-            {bulkBusy === "save"
+            {savingAll
               ? t("savingAll")
               : dirtyCount > 0
                 ? t("saveAllCount", { count: dirtyCount })
@@ -355,7 +272,7 @@ export function RoleSettingsView(props: {
           </Button>
           <IconButton
             label={common("refresh")}
-            disabled={loading || bulkBusy !== undefined || anyBusy}
+            disabled={controlsBusy}
             onClick={() => {
               if (dirtyFlag) {
                 discard.request(() => void load());
@@ -376,13 +293,7 @@ export function RoleSettingsView(props: {
         <Button
           variant="outline"
           size="sm"
-          disabled={
-            !snapshot.canSave ||
-            catalogue === undefined ||
-            bulkBusy !== undefined ||
-            anyBusy ||
-            loading
-          }
+          disabled={editingDisabled || catalogue === undefined}
           onClick={openBudget}
         >
           {t("budgetAdjust")}
@@ -421,17 +332,31 @@ export function RoleSettingsView(props: {
             draft={draftFor(role)}
             catalogue={catalogue}
             translations={translations}
-            disabled={!snapshot.canSave || bulkBusy !== undefined || anyBusy || loading}
+            disabled={editingDisabled}
             onRoutesChange={(routes) => updateRoutes(role.key, routes)}
-            onClear={() => clearRole(role.key)}
+            onClear={() => editRole(role.key, (draft) => clearDraft(draft, role.configured))}
             onSave={() => void saveRoles([role.key])}
-            onReset={() => resetRole(role.key)}
+            onReset={() => editRole(role.key, resetDraft)}
           />
         ))}
       </div>
       {discard.dialog}
     </section>
   );
+}
+
+function resetDraft(draft: RoleDraft): RoleDraft {
+  return { ...draft, routes: resetRoutes(draft), cleared: false, message: undefined, busy: false };
+}
+
+function clearDraft(draft: RoleDraft, configured: boolean): RoleDraft {
+  return {
+    ...draft,
+    routes: inheritedRoutes(),
+    cleared: configured,
+    message: undefined,
+    busy: false,
+  };
 }
 
 function statusPresentation(

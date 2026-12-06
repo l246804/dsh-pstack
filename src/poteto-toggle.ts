@@ -91,7 +91,6 @@ export class PotetoModeService extends TypertRemoteService {
     Agent,
     Promise<PotetoCheckpointSettings>
   >();
-  private defaultEnabled = false;
   private settings: PstackSettings = EMPTY_SETTINGS;
   private sectionText = "";
   private domainReady!: Promise<Domain<typeof potetoDomainSpec>>;
@@ -105,7 +104,6 @@ export class PotetoModeService extends TypertRemoteService {
 
   protected async [Service.init](): Promise<void> {
     this.settings = readSettings();
-    this.defaultEnabled = this.settings.potetoDefault;
     this.domainReady = this.ctx.storageDomain.open(potetoDomainSpec);
     this.ctx.effect(
       () =>
@@ -141,7 +139,7 @@ export class PotetoModeService extends TypertRemoteService {
         resolvePotetoEnabled({
           agentPreset: header.agentPreset,
           selected: readPotetoMode(this.modeTable, header.id),
-          byDefault: this.defaultEnabled,
+          byDefault: this.settings.potetoDefault,
         }),
       ),
     );
@@ -294,7 +292,7 @@ export class PotetoModeService extends TypertRemoteService {
     return resolvePotetoEnabled({
       agentPreset: this.presetOf(agent),
       selected: readPotetoMode(this.modeTable, agent.session.id),
-      byDefault: this.defaultEnabled,
+      byDefault: this.settings.potetoDefault,
     });
   }
 
@@ -320,20 +318,20 @@ export class PotetoModeService extends TypertRemoteService {
     const agent = this.ctx.agents.get(sessionId as SessionId);
     const selected = readPotetoMode(this.modeTable, sessionId);
     return {
-      enabled: agent === undefined ? (selected ?? this.defaultEnabled) : this.isEnabledFor(agent),
+      enabled:
+        agent === undefined ? (selected ?? this.settings.potetoDefault) : this.isEnabledFor(agent),
     };
   }
 
   /** Read the global default used by new sessions. */
   getDefault(): { enabled: boolean } {
-    return { enabled: this.defaultEnabled };
+    return { enabled: this.settings.potetoDefault };
   }
 
   /** Save the global default used by new sessions. */
   setDefault(enabled: boolean, signal?: AbortSignal): { enabled: boolean } {
     signal?.throwIfAborted();
     this.persistSettings({ potetoDefault: enabled });
-    this.defaultEnabled = enabled;
     // Only sessions created before this build can still lack an explicit
     // selection and depend on the live default, so re-apply tool denial for them.
     this.reconcileNativeTools();
@@ -441,7 +439,7 @@ export class PotetoModeService extends TypertRemoteService {
     if (!seed) return;
     this.seededDefaults.add(agent);
     try {
-      await writePotetoMode(this.modeTable, agent.session.id, this.defaultEnabled);
+      await writePotetoMode(this.modeTable, agent.session.id, this.settings.potetoDefault);
     } catch {
       // Best effort: a failed seed falls back to the live default in isEnabledFor.
       this.seededDefaults.delete(agent);

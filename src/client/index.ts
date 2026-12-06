@@ -88,48 +88,35 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     () => pluginsT("managerUnavailable"),
   );
 
-  let potetoApi: PstackPotetoModeNamespace["pstackPotetoMode"] | undefined;
+  type PotetoRemote = PstackPotetoModeNamespace["pstackPotetoMode"];
+  let potetoApi: PotetoRemote | undefined;
   let maintenanceRemote: PstackPotetoMaintenanceNamespace["pstackPotetoMaintenance"] | undefined;
+  const readPoteto = async <Value>(
+    read: (remote: PotetoRemote) => Promise<RemoteResult<Value>>,
+  ): Promise<Value> => {
+    if (potetoApi === undefined) throw new Error(commonT("notAvailable"));
+    return unwrap(await read(potetoApi));
+  };
+  const writePoteto = async (
+    write: (remote: PotetoRemote) => Promise<RemoteResult<unknown>>,
+  ): Promise<string | null> => {
+    if (potetoApi === undefined) return commonT("notAvailable");
+    const result = await write(potetoApi);
+    return result.ok ? null : result.error.message;
+  };
   const potetoSettingsApi: PotetoSettingsApi = {
-    readDefault: async () => {
-      if (potetoApi === undefined) throw new Error(commonT("notAvailable"));
-      const result = await potetoApi.getDefault();
-      return unwrap(result).enabled;
-    },
-    writeDefault: async (enabled) => {
-      if (potetoApi === undefined) return commonT("notAvailable");
-      const result = await potetoApi.setDefault(enabled);
-      return result.ok ? null : result.error.message;
-    },
-    readAgentTeamDefault: async () => {
-      if (potetoApi === undefined) throw new Error(commonT("notAvailable"));
-      const result = await potetoApi.getAgentTeamDefault();
-      return unwrap(result).enabled;
-    },
-    writeAgentTeamDefault: async (enabled) => {
-      if (potetoApi === undefined) return commonT("notAvailable");
-      const result = await potetoApi.setAgentTeamDefault(enabled);
-      return result.ok ? null : result.error.message;
-    },
-    readSubagentModelRestriction: async () => {
-      if (potetoApi === undefined) throw new Error(commonT("notAvailable"));
-      return unwrap(await potetoApi.getSubagentModelRestrictionDefault()).enabled;
-    },
-    writeSubagentModelRestriction: async (enabled) => {
-      if (potetoApi === undefined) return commonT("notAvailable");
-      const result = await potetoApi.setSubagentModelRestrictionDefault(enabled);
-      return result.ok ? null : result.error.message;
-    },
-    readCheckpoint: async () => {
-      if (potetoApi === undefined) throw new Error(commonT("notAvailable"));
-      const result = await potetoApi.getCheckpointSettings();
-      return unwrap(result);
-    },
-    writeCheckpoint: async (settings) => {
-      if (potetoApi === undefined) return commonT("notAvailable");
-      const result = await potetoApi.setCheckpointSettings(settings);
-      return result.ok ? null : result.error.message;
-    },
+    readDefault: async () => (await readPoteto((remote) => remote.getDefault())).enabled,
+    writeDefault: (enabled) => writePoteto((remote) => remote.setDefault(enabled)),
+    readAgentTeamDefault: async () =>
+      (await readPoteto((remote) => remote.getAgentTeamDefault())).enabled,
+    writeAgentTeamDefault: (enabled) =>
+      writePoteto((remote) => remote.setAgentTeamDefault(enabled)),
+    readSubagentModelRestriction: async () =>
+      (await readPoteto((remote) => remote.getSubagentModelRestrictionDefault())).enabled,
+    writeSubagentModelRestriction: (enabled) =>
+      writePoteto((remote) => remote.setSubagentModelRestrictionDefault(enabled)),
+    readCheckpoint: () => readPoteto((remote) => remote.getCheckpointSettings()),
+    writeCheckpoint: (settings) => writePoteto((remote) => remote.setCheckpointSettings(settings)),
   };
 
   const maintenanceApi: MaintenanceSettingsApi = {
@@ -274,20 +261,10 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   });
   const injectProps = (sessionId: string) => ({
     sessionId,
-    readMode: async () => {
-      // Reject instead of synthesizing false: the toggle keeps its projection
-      // value when the answer is unavailable, so a late mount or transient
-      // failure cannot overwrite a correct "on" with "off".
-      if (potetoApi === undefined) throw new Error(commonT("notAvailable"));
-      const result = await potetoApi.status(sessionId);
-      if (!result.ok) throw result.error;
-      return result.value.enabled;
-    },
-    selectMode: async (enabled: boolean) => {
-      if (potetoApi === undefined) return commonT("notAvailable");
-      const result = await potetoApi.setEnabled(sessionId, enabled);
-      return result.ok ? null : result.error.message;
-    },
+    // Rejection leaves the toggle's projection value intact.
+    readMode: async () => (await readPoteto((remote) => remote.status(sessionId))).enabled,
+    selectMode: (enabled: boolean) =>
+      writePoteto((remote) => remote.setEnabled(sessionId, enabled)),
   });
   const modelOptionsSlot = "conversation.input.model.options" as const;
   ctx.slots.inject(modelOptionsSlot, () =>
@@ -314,9 +291,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     ),
   );
 
-  return async () => {
-    await disposeRemote();
-  };
+  return disposeRemote;
 }
 
 function unwrap<T>(result: RemoteResult<T>): T {

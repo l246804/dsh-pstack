@@ -1,12 +1,14 @@
 /** Catalogue selectors used by the role route editor. */
 
+import type { MenuItem } from "@deepseek-ai/dsh-client-ui-primitives/client";
+import type { PstackTranslations } from "../locales/index.ts";
 import type { CatalogueResult, ModelEntry, ProviderEntry } from "../../models.ts";
 import type { RouteView } from "../../roles/role-wire.ts";
 
 /** Why a provider cannot supply a selectable route, or undefined when it can. */
-export type ProviderIssue = "unavailable" | "noModels";
+type ProviderIssue = "unavailable" | "noModels";
 
-export function providerIssue(provider: ProviderEntry): ProviderIssue | undefined {
+function providerIssue(provider: ProviderEntry): ProviderIssue | undefined {
   if (provider.error !== undefined) return "unavailable";
   if (!provider.models.some((model) => model.error === undefined)) return "noModels";
   return undefined;
@@ -23,13 +25,34 @@ export function modelChoices(
   return catalogue?.providers.find((entry) => entry.provider === provider)?.models ?? [];
 }
 
-export function providerLabel(providers: CatalogueResult["providers"], providerId: string): string {
+function providerLabel(providers: CatalogueResult["providers"], providerId: string): string {
   const provider = providers.find((entry) => entry.provider === providerId);
   if (provider === undefined) return providerId;
   const duplicated = providers.some(
     (entry) => entry.provider !== providerId && entry.name === provider.name,
   );
   return duplicated ? `${provider.name} (${provider.provider})` : provider.name;
+}
+
+export function providerItems(
+  providers: CatalogueResult["providers"],
+  t: PstackTranslations["roles"],
+): MenuItem[] {
+  return providers.map((provider) => {
+    const issue = providerIssue(provider);
+    return {
+      id: provider.provider,
+      disabled: issue !== undefined,
+      label: (
+        <span title={provider.error}>
+          {providerLabel(providers, provider.provider)}
+          {issue === undefined
+            ? null
+            : ` (${t(issue === "unavailable" ? "providerUnavailable" : "noModels")})`}
+        </span>
+      ),
+    };
+  });
 }
 
 export function effortChoices(

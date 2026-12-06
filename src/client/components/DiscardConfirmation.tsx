@@ -8,14 +8,7 @@ import { useCallback, useState, type ReactElement } from "react";
 import { Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import { Button } from "./ui.tsx";
-
-export interface DiscardConfirmationLabels {
-  readonly title: string;
-  readonly description: string;
-  readonly cancel: string;
-  readonly close: string;
-  readonly confirm: string;
-}
+import type { PstackTranslations } from "../locales/index.ts";
 
 export interface DiscardConfirmation {
   /** Run the action after the user confirms; shows the dialog first. */
@@ -24,7 +17,7 @@ export interface DiscardConfirmation {
 }
 
 /** Track one pending discard action and render its confirmation dialog. */
-export function useDiscardConfirm(labels: DiscardConfirmationLabels): DiscardConfirmation {
+export function useDiscardConfirm({ common, roles }: PstackTranslations): DiscardConfirmation {
   const [pending, setPending] = useState<(() => void) | undefined>(undefined);
 
   const request = useCallback((action: () => void) => {
@@ -46,17 +39,17 @@ export function useDiscardConfirm(labels: DiscardConfirmationLabels): DiscardCon
       <Modal
         open
         tone="warning"
-        title={labels.title}
-        description={labels.description}
-        closeLabel={labels.close}
+        title={roles("discardTitle")}
+        description={roles("confirmDiscardChanges")}
+        closeLabel={common("close")}
         onClose={cancel}
         footer={
           <>
             <Button variant="outline" onClick={cancel}>
-              {labels.cancel}
+              {common("cancel")}
             </Button>
             <Button variant="primary" className="pstack-danger-primary" onClick={confirm}>
-              {labels.confirm}
+              {roles("discardConfirm")}
             </Button>
           </>
         }
