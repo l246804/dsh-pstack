@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ToolArgsError } from "@deepseek-ai/dsh-tools";
 import type { Agent } from "@deepseek-ai/dsh-agent";
+import { readConfiguredRoles } from "../roles/role-store.ts";
 import {
   createPstackInterruptTool,
   createPstackSubagentTool,
@@ -13,7 +14,12 @@ import {
   type DelegationRuntime,
 } from "../subagent.ts";
 
-const parent = { id: "parent-1" } as unknown as Agent;
+vi.mock("../roles/role-store.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../roles/role-store.ts")>()),
+  readConfiguredRoles: vi.fn(),
+}));
+
+const parent = { id: "parent-1", session: { id: "parent-1" } } as unknown as Agent;
 
 function args(overrides: Partial<DelegationArgs> = {}): DelegationArgs {
   return {
@@ -44,6 +50,8 @@ function fakeRuntime(overrides: Partial<DelegationRuntime> = {}): DelegationRunt
     },
     llm: { resolveCallConfig: async () => ({}) },
     potetoModeSkillPath: "/pkg/pstack/skills/poteto-mode/SKILL.md",
+    roleFilePath: "/pstack/models.json",
+    restrictsSubagentModels: async () => false,
     ...overrides,
   } as unknown as DelegationRuntime;
 }
@@ -245,6 +253,63 @@ describe("createPstackSubagentTool", () => {
     expect(parameters.required).toEqual(["description", "prompt"]);
     expect(parameters.properties).toHaveProperty("reasoning_effort");
     expect(parameters.properties).not.toHaveProperty("reasoningEffort");
+  });
+
+  it("enforces the calling session's restriction on the current provider and model pair", async () => {
+    const readRoles = vi.mocked(readConfiguredRoles);
+    const restrictsSubagentModels = vi.fn(async () => true);
+    const runtime = fakeRuntime({ restrictsSubagentModels });
+    const startActivation = vi.spyOn(runtime.subagents, "startActivation");
+    const resolveCallConfig = vi.spyOn(runtime.llm, "resolveCallConfig");
+    const tool = createPstackSubagentTool(runtime);
+    const signal = new AbortController().signal;
+    const exec = { agent: parent, signal } as never;
+    const inherited = { description: "Probe", prompt: "Do the probe" };
+    const explicit = { ...inherited, provider: "cpa", model: "m", reasoning_effort: "high" };
+
+    await tool.execute?.(inherited, exec);
+    expect(restrictsSubagentModels).not.toHaveBeenCalled();
+    expect(readRoles).not.toHaveBeenCalled();
+
+    readRoles.mockReturnValue(
+      new Map([
+        [
+          "arena runners",
+          {
+            key: "arena runners",
+            routes: [
+              { kind: "inherit", alias: "inherit-parent" },
+              { kind: "route", provider: "other", model: "m" },
+            ],
+            issues: [],
+          },
+        ],
+      ]),
+    );
+    await expect(tool.execute?.(explicit, exec)).rejects.toThrow(/not configured in pstack_roles/);
+    expect(restrictsSubagentModels).toHaveBeenCalledWith(parent.session.id);
+    expect(resolveCallConfig).not.toHaveBeenCalled();
+    expect(startActivation).toHaveBeenCalledTimes(1);
+
+    readRoles.mockReturnValue(
+      new Map([
+        [
+          "bug-fix",
+          {
+            key: "bug-fix",
+            routes: [{ kind: "route", provider: "cpa", model: "m", effort: "low" }],
+            issues: [],
+          },
+        ],
+      ]),
+    );
+    await tool.execute?.(explicit, exec);
+    expect(readRoles).toHaveBeenLastCalledWith(runtime.roleFilePath);
+    expect(resolveCallConfig).toHaveBeenCalledWith(
+      { provider: "cpa", model: "m", reasoningEffort: "high" },
+      signal,
+    );
+    expect(startActivation).toHaveBeenCalledTimes(2);
   });
 });
 

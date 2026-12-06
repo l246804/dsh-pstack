@@ -16,7 +16,7 @@ import { collectCatalogue, type CatalogueResult } from "./models.ts";
 import { resolveDshHome } from "./lib/dsh-home.ts";
 import { pstackHomePaths } from "./pstack/home.ts";
 import { ROLE_MANIFEST, type RoleSpec } from "./roles/role-manifest.ts";
-import { readRoleConfiguration } from "./roles/role-store.ts";
+import { readConfiguredRoles } from "./roles/role-store.ts";
 import { isRoute, type Route } from "./roles/route.ts";
 import { describeError } from "./lib/errors.ts";
 import { textOutput } from "./lib/tool-output.ts";
@@ -161,19 +161,7 @@ export function createPstackRolesTool(
     ),
     isConcurrencySafe: () => true,
     async execute(_rawArgs, exec: ToolRunContext) {
-      const roleFile = readRoleConfiguration(pstackHomePaths(dshHome).models);
-      if (roleFile.status === "unreadable") {
-        throw new Error(
-          `the pstack role file at ${roleFile.path} cannot be read: ${roleFile.reason}`,
-        );
-      }
-      if (roleFile.status === "loaded" && roleFile.issues.length > 0) {
-        throw new Error(
-          `the pstack role file at ${roleFile.path} has invalid configuration: ${roleFile.issues.map((issue) => issue.message).join("; ")}`,
-        );
-      }
-      const entries = roleFile.status === "loaded" ? roleFile.roles : undefined;
-      const roles = roleCapabilities(entries);
+      const roles = roleCapabilities(readConfiguredRoles(pstackHomePaths(dshHome).models));
       if (llm === undefined) return { roles };
       try {
         const catalogue = await collectCatalogue(llm, undefined, exec.signal);

@@ -1,4 +1,4 @@
-/** Global poteto-workflow defaults persisted in `$DSH_HOME/pstack/settings.json`. */
+/** Global session defaults persisted in `$DSH_HOME/pstack/settings.json`. */
 
 import { readFileSync } from "node:fs";
 
@@ -14,12 +14,14 @@ import {
 export interface PstackSettings {
   readonly potetoDefault: boolean;
   readonly potetoCheckpoint: PotetoCheckpointSettings;
+  readonly restrictSubagentModels: boolean;
 }
 
 /** Defaults used when the file is missing or corrupt. */
 export const EMPTY_SETTINGS: PstackSettings = {
   potetoDefault: false,
   potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+  restrictSubagentModels: false,
 };
 
 /** Absolute path of the settings file for one DSH home. */
@@ -45,6 +47,7 @@ export function readSettings(path: string = settingsFilePath()): PstackSettings 
     return {
       potetoDefault: parsed["potetoDefault"] === true,
       potetoCheckpoint: normalizePotetoCheckpointSettings(parsed["potetoCheckpoint"]),
+      restrictSubagentModels: parsed["restrictSubagentModels"] === true,
     };
   } catch {
     return EMPTY_SETTINGS;

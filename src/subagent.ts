@@ -13,16 +13,20 @@
 import type { Agent, AgentOptions } from "@deepseek-ai/dsh-agent";
 import type { Context } from "@deepseek-ai/cordis";
 import type { LlmRuntime, ReasoningEffortId } from "@deepseek-ai/dsh-llm";
+import type { SessionId } from "@deepseek-ai/dsh-session";
 import type { SubagentCapabilities, SubagentRuntime } from "@deepseek-ai/dsh-subagent";
 import { ToolArgsError } from "@deepseek-ai/dsh-tools";
 import type { JsonSchemaNode, ToolDefinition, ToolRunContext } from "@deepseek-ai/dsh-tools";
 
 import { POTETO_MODE_SKILL_PATH } from "./lib/paths.ts";
 import { textOutput } from "./lib/tool-output.ts";
+import { pstackHomePaths } from "./pstack/home.ts";
+import { readConfiguredRoles } from "./roles/role-store.ts";
+import { isRoute } from "./roles/route.ts";
 
 export const name = "pstack-subagent";
 
-export const inject = ["tools", "subagents", "llm"];
+export const inject = ["tools", "subagents", "llm", "pstackPotetoMode"];
 
 export const TOOL_NAME = "pstack_subagent";
 
@@ -84,6 +88,8 @@ export interface DelegationRuntime {
   readonly subagents: SubagentRuntime;
   readonly llm: LlmRuntime;
   readonly potetoModeSkillPath: string;
+  readonly roleFilePath: string;
+  restrictsSubagentModels(sessionId: SessionId): Promise<boolean>;
 }
 
 /** Validate the row config; omitted config uses the default backend. */
@@ -207,7 +213,7 @@ export async function startChild(
     throw new Error(`subagent provider "${plan.backend}" is not registered`);
   }
   assertCapabilities(provider.capabilities, plan);
-  await preflightRoute(runtime.llm, plan, signal);
+  await preflightRoute(parent, runtime, plan, signal);
 
   const activation = await runtime.subagents.startActivation({
     provider: plan.backend,
@@ -241,6 +247,8 @@ export function apply(ctx: Context, rawConfig?: unknown): void {
     subagents: ctx.subagents,
     llm: ctx.llm,
     potetoModeSkillPath: POTETO_MODE_SKILL_PATH,
+    roleFilePath: pstackHomePaths().models,
+    restrictsSubagentModels: (sessionId) => ctx.pstackPotetoMode.restrictsSubagentModels(sessionId),
   };
   ctx.tools.register(createPstackSubagentTool(runtime, config));
   ctx.tools.register(createPstackInterruptTool(runtime));
@@ -441,14 +449,31 @@ function assertCapabilities(capabilities: SubagentCapabilities, plan: Delegation
 }
 
 async function preflightRoute(
-  llm: LlmRuntime,
+  parent: Agent,
+  runtime: DelegationRuntime,
   plan: DelegationPlan,
   signal: AbortSignal,
 ): Promise<void> {
   const options = plan.agentOptions;
   if (options === undefined || options.provider === undefined || options.model === undefined)
     return;
-  await llm.resolveCallConfig(
+  if (await runtime.restrictsSubagentModels(parent.session.id)) {
+    const roles = readConfiguredRoles(runtime.roleFilePath);
+    const configured = roles
+      ?.values()
+      .some((role) =>
+        role.routes.some(
+          (route) =>
+            isRoute(route) && route.provider === options.provider && route.model === options.model,
+        ),
+      );
+    if (!configured) {
+      throw new ToolArgsError([
+        `Model "${options.model}" from provider "${options.provider}" is not configured in pstack_roles. Choose a route from pstack_roles or omit provider and model to inherit the parent route.`,
+      ]);
+    }
+  }
+  await runtime.llm.resolveCallConfig(
     {
       provider: options.provider,
       model: options.model,

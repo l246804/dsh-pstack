@@ -26,6 +26,8 @@ describe("pstack role Remote contribution", () => {
       "pstackPotetoMode/setDefault",
       "pstackPotetoMode/getAgentTeamDefault",
       "pstackPotetoMode/setAgentTeamDefault",
+      "pstackPotetoMode/getSubagentModelRestrictionDefault",
+      "pstackPotetoMode/setSubagentModelRestrictionDefault",
       "pstackPotetoMode/getCheckpointSettings",
       "pstackPotetoMode/setCheckpointSettings",
       "pstackPotetoMaintenance/scanLegacySessions",

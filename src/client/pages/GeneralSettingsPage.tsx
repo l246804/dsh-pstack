@@ -23,11 +23,14 @@ export interface PotetoSettingsApi {
   writeDefault(enabled: boolean): Promise<string | null>;
   readAgentTeamDefault(): Promise<boolean>;
   writeAgentTeamDefault(enabled: boolean): Promise<string | null>;
+  readSubagentModelRestriction(): Promise<boolean>;
+  writeSubagentModelRestriction(enabled: boolean): Promise<string | null>;
   readCheckpoint(): Promise<PotetoCheckpointSettings>;
   writeCheckpoint(settings: PotetoCheckpointSettings): Promise<string | null>;
 }
 
-type SettingKey = "poteto" | "agentTeam" | "checkpoint";
+type SessionSwitch = "poteto" | "agentTeam" | "restrictSubagentModels";
+type SettingKey = SessionSwitch | "checkpoint";
 type FieldKey = "contextPercent" | "triggerTurns" | "repeatTurns";
 type ErrorKey = SettingKey | FieldKey;
 
@@ -58,8 +61,11 @@ export function GeneralSettingsView(props: {
 }): ReactElement {
   const { api, translations } = props;
   const t = translations.poteto;
-  const [enabled, setEnabled] = useState(false);
-  const [agentTeamEnabled, setAgentTeamEnabled] = useState(false);
+  const [sessionSwitches, setSessionSwitches] = useState<Record<SessionSwitch, boolean>>({
+    poteto: false,
+    agentTeam: false,
+    restrictSubagentModels: false,
+  });
   const [draft, setDraft] = useState<CheckpointDraft>(() =>
     draftOf(DEFAULT_POTETO_CHECKPOINT_SETTINGS),
   );
@@ -72,11 +78,15 @@ export function GeneralSettingsView(props: {
 
   useEffect(() => {
     let live = true;
-    void Promise.all([api.readDefault(), api.readAgentTeamDefault(), api.readCheckpoint()]).then(
-      ([poteto, agentTeam, checkpoint]) => {
+    void Promise.all([
+      api.readDefault(),
+      api.readAgentTeamDefault(),
+      api.readSubagentModelRestriction(),
+      api.readCheckpoint(),
+    ]).then(
+      ([poteto, agentTeam, restrictSubagentModels, checkpoint]) => {
         if (live) {
-          setEnabled(poteto);
-          setAgentTeamEnabled(agentTeam);
+          setSessionSwitches({ poteto, agentTeam, restrictSubagentModels });
           setDraft(draftOf(checkpoint));
           setSaved(checkpoint);
           setLoading(false);
@@ -99,16 +109,14 @@ export function GeneralSettingsView(props: {
     setReloadToken((token) => token + 1);
   };
 
-  const change = (key: SettingKey, next: boolean): void => {
+  const change = (key: SessionSwitch, next: boolean, write: () => Promise<string | null>): void => {
     setPending(key);
     setError(undefined);
-    const request = key === "poteto" ? api.writeDefault(next) : api.writeAgentTeamDefault(next);
-    void request
+    void write()
       .then(
         (failure) => {
           if (failure === null) {
-            if (key === "poteto") setEnabled(next);
-            else setAgentTeamEnabled(next);
+            setSessionSwitches((current) => ({ ...current, [key]: next }));
           } else setError({ key, message: failure });
         },
         (reason: unknown) => {
@@ -191,10 +199,10 @@ export function GeneralSettingsView(props: {
           error={error?.key === "poteto" ? error.message : undefined}
         >
           <Switch
-            checked={enabled}
+            checked={sessionSwitches.poteto}
             disabled={pending !== null}
             label={t("label")}
-            onChange={(next) => change("poteto", next)}
+            onChange={(next) => change("poteto", next, () => api.writeDefault(next))}
           />
         </SettingRow>
         <SettingRow
@@ -203,10 +211,24 @@ export function GeneralSettingsView(props: {
           error={error?.key === "agentTeam" ? error.message : undefined}
         >
           <Switch
-            checked={agentTeamEnabled}
+            checked={sessionSwitches.agentTeam}
             disabled={pending !== null}
             label={t("agentTeamLabel")}
-            onChange={(next) => change("agentTeam", next)}
+            onChange={(next) => change("agentTeam", next, () => api.writeAgentTeamDefault(next))}
+          />
+        </SettingRow>
+        <SettingRow
+          title={t("subagentModelRestrictionLabel")}
+          description={t("subagentModelRestrictionDescription")}
+          error={error?.key === "restrictSubagentModels" ? error.message : undefined}
+        >
+          <Switch
+            checked={sessionSwitches.restrictSubagentModels}
+            disabled={pending !== null}
+            label={t("subagentModelRestrictionLabel")}
+            onChange={(next) =>
+              change("restrictSubagentModels", next, () => api.writeSubagentModelRestriction(next))
+            }
           />
         </SettingRow>
       </SettingGroup>

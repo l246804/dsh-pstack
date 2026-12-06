@@ -1,4 +1,4 @@
-/** Durable per-session Poteto settings kept outside the Session event log. */
+/** Durable per-session pstack settings kept outside the Session event log. */
 
 import { z } from "zod";
 import type { DomainSpec, DomainTableSpec } from "@deepseek-ai/dsh-storage-domain";
@@ -50,6 +50,7 @@ export const potetoDomainSpec = {
     poteto_modes: potetoModesTable,
     poteto_checkpoints: potetoCheckpointsTable,
     poteto_checkpoint_states: potetoCheckpointStatesTable,
+    restrict_subagent_models: { valueSchema: z.boolean() },
   },
 } satisfies DomainSpec;
 

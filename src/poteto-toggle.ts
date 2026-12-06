@@ -51,6 +51,12 @@ import {
 
 export const name = "pstack-poteto-toggle";
 
+declare module "@deepseek-ai/cordis" {
+  interface Context {
+    pstackPotetoMode: PotetoModeService;
+  }
+}
+
 const SECTION_NAME = "pstack:poteto-workflow";
 const SECTION_ORDER = 0;
 const SECTION_OPENING = "Poteto workflow is active for this session.";
@@ -88,7 +94,7 @@ export class PotetoModeService extends TypertRemoteService {
   private defaultEnabled = false;
   private settings: PstackSettings = EMPTY_SETTINGS;
   private sectionText = "";
-  private domain!: Domain<typeof potetoDomainSpec>;
+  private domainReady!: Promise<Domain<typeof potetoDomainSpec>>;
   private modeTable!: PotetoModeTable;
   private checkpointTable!: KvTable<string, PotetoCheckpointSettings>;
   private checkpointStateTable!: KvTable<string, CheckpointState>;
@@ -100,11 +106,28 @@ export class PotetoModeService extends TypertRemoteService {
   protected async [Service.init](): Promise<void> {
     this.settings = readSettings();
     this.defaultEnabled = this.settings.potetoDefault;
-    this.domain = await this.ctx.storageDomain.open(potetoDomainSpec);
-    this.modeTable = this.domain.table("poteto_modes");
-    this.checkpointTable = this.domain.table("poteto_checkpoints");
-    this.checkpointStateTable = this.domain.table("poteto_checkpoint_states");
-    this.ctx.effect(() => () => this.domain.close(), "pstack.poteto-toggle.domain");
+    this.domainReady = this.ctx.storageDomain.open(potetoDomainSpec);
+    this.ctx.effect(
+      () =>
+        this.ctx.on(
+          "agent/created",
+          async ({ agent, source }) => {
+            if (source === "resume" || source === "compact") return undefined;
+            const enabled = this.settings.restrictSubagentModels;
+            const table = (await this.domainReady).table("restrict_subagent_models");
+            if (table.get(agent.session.id) === undefined)
+              await table.put(agent.session.id, enabled);
+            return undefined;
+          },
+          { global: true },
+        ),
+      "pstack.poteto-toggle.subagent-model-default",
+    );
+    const domain = await this.domainReady;
+    this.modeTable = domain.table("poteto_modes");
+    this.checkpointTable = domain.table("poteto_checkpoints");
+    this.checkpointStateTable = domain.table("poteto_checkpoint_states");
+    this.ctx.effect(() => () => domain.close(), "pstack.poteto-toggle.domain");
     this.ctx.effect(
       () => () => {
         for (const agent of this.ctx.agents.list()) this.clearNativeToolsRestriction(agent);
@@ -315,6 +338,21 @@ export class PotetoModeService extends TypertRemoteService {
     // selection and depend on the live default, so re-apply tool denial for them.
     this.reconcileNativeTools();
     return { enabled };
+  }
+
+  getSubagentModelRestrictionDefault(): { enabled: boolean } {
+    return { enabled: this.settings.restrictSubagentModels };
+  }
+
+  setSubagentModelRestrictionDefault(enabled: boolean, signal?: AbortSignal): { enabled: boolean } {
+    signal?.throwIfAborted();
+    this.persistSettings({ restrictSubagentModels: enabled });
+    return { enabled };
+  }
+
+  async restrictsSubagentModels(sessionId: SessionId): Promise<boolean> {
+    const domain = await this.domainReady;
+    return domain.table("restrict_subagent_models").get(sessionId) ?? false;
   }
 
   /** Read the checkpoint reminder defaults for new sessions. */
