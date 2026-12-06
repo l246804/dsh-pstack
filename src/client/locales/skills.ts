@@ -30,6 +30,7 @@ const en = {
   "statechart.scenario": "Model check",
   "automate-me.scenario": "Personal mode",
   "blast-radius.scenario": "Impact check",
+  "no-prose.scenario": "Audit agent instructions",
   "ketchup-video.scenario": "Video recap",
   "create-verification-skill.scenario": "Create verification",
   "maintain-verification-skill.scenario": "Maintain verification",
@@ -63,6 +64,7 @@ const zh = {
   "statechart.scenario": "模型检查",
   "automate-me.scenario": "个人模式",
   "blast-radius.scenario": "影响范围",
+  "no-prose.scenario": "审查智能体指引",
   "ketchup-video.scenario": "视频回顾",
   "create-verification-skill.scenario": "创建行为验证",
   "maintain-verification-skill.scenario": "维护行为验证",
@@ -91,6 +93,8 @@ const zh = {
     "适用于“自动化我的工作”“创建、更新或刷新我的 -mode 技能”“把我的偏好或工作方式整理成技能”，或希望智能体遵循用户工作方式的情况。通过 create-skill 和 unslop 起草或修订个人 -mode 技能，也可从近期会话记录中补充新的依据。",
   "blast-radius.description":
     "发布前找出改动可能在 diff 之外破坏的地方，并通过运行真实代码证明使它安全的关键事实，而非只写分析。适用于“X 的影响范围”“这可能破坏什么”，或审查一个让你不放心的小 diff。",
+  "no-prose.description":
+    "审查写给智能体的非结构化文本，将可强制执行的规则落实到代码、类型、lint 或测试中，再通过盲测消融精简剩余文本。通过 /no-prose 使用。",
   "ketchup-video.description":
     "像 /ketchup 一样帮助用户跟上进度，用带字幕的短幻灯片视频呈现已发生的事情，并在视频下方以文字列出待决事项。通过 /ketchup-video 使用。",
   "create-verification-skill.description":

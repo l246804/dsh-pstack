@@ -24,6 +24,7 @@
         "pstack/skills/automate-me/SKILL.md",
         "pstack/skills/blast-radius/SKILL.md",
         "pstack/skills/no-comments/SKILL.md",
+        "pstack/skills/no-prose/SKILL.md",
         "pstack/skills/setup-pstack/SKILL.md",
         "pstack/agents/poteto-agent.md",
         "pstack/docs/guide/01-setup.md",
@@ -215,6 +216,10 @@
     },
     {
       "path": "pstack/skills/no-comments/SKILL.md",
+      "gaps": ["subagent-model-routing"]
+    },
+    {
+      "path": "pstack/skills/no-prose/SKILL.md",
       "gaps": ["subagent-model-routing"]
     },
     {

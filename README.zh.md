@@ -20,7 +20,7 @@
 
   <table>
     <tr>
-      <td align="center"><strong>59</strong><br /><sub>pstack 技能</sub></td>
+      <td align="center"><strong>60</strong><br /><sub>pstack 技能</sub></td>
       <td align="center"><strong>22</strong><br /><sub>playbook</sub></td>
       <td align="center"><strong>4</strong><br /><sub>插件工具</sub></td>
       <td align="center"><strong>3</strong><br /><sub>子代理预设</sub></td>
@@ -87,7 +87,7 @@
 | 规划与实现 | `/poteto-mode`、`/architect`、`/arena`、`/swarm` |
 | 理解与调查 | `/how`、`/why`、`/teach` |
 | 验证 | `/create-verification-skill`、`/statechart` |
-| 审查与维护 | `/show-me-your-work`、`/retro`、`/docs-drift` |
+| 审查与维护 | `/show-me-your-work`、`/retro`、`/docs-drift`、`/no-prose` |
 
 <a id="configuration"></a>
 

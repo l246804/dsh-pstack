@@ -46,6 +46,7 @@ describe("manual skill selection", () => {
     expect(matchingSkills("/HOW", t).map((s) => s.name)).toEqual(["how"]);
     expect(matchingSkills("how", t).map((s) => s.name)).toContain("how");
     expect(matchingSkills("需求 重述", t).map((s) => s.name)).toEqual(["reframe"]);
+    expect(matchingSkills("审查智能体指引", t).map((s) => s.name)).toEqual(["no-prose"]);
     expect(matchingSkills("TLC", t).map((s) => s.name)).toEqual(["statechart"]);
     expect(matchingSkills("恢复上下文", t).map((s) => s.name)).toEqual([
       "recall",
@@ -54,7 +55,7 @@ describe("manual skill selection", () => {
       "correct",
       "automate-me",
     ]);
-    expect(matchingSkills("  ", t)).toHaveLength(18);
+    expect(matchingSkills("  ", t)).toEqual(MANUAL_SKILLS);
     expect(matchingSkills("no matching scenario", t)).toEqual([]);
   });
 

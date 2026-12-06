@@ -20,7 +20,7 @@
 
   <table>
     <tr>
-      <td align="center"><strong>59</strong><br /><sub>pstack skills</sub></td>
+      <td align="center"><strong>60</strong><br /><sub>pstack skills</sub></td>
       <td align="center"><strong>22</strong><br /><sub>playbooks</sub></td>
       <td align="center"><strong>4</strong><br /><sub>plugin tools</sub></td>
       <td align="center"><strong>3</strong><br /><sub>subagent presets</sub></td>
@@ -87,7 +87,7 @@ Use **PStack skills** to find and invoke manual skills for tasks outside the wor
 | Plan and build | `/poteto-mode`, `/architect`, `/arena`, `/swarm` |
 | Understand and investigate | `/how`, `/why`, `/teach` |
 | Verify | `/create-verification-skill`, `/statechart` |
-| Review and maintain | `/show-me-your-work`, `/retro`, `/docs-drift` |
+| Review and maintain | `/show-me-your-work`, `/retro`, `/docs-drift`, `/no-prose` |
 
 <a id="configuration"></a>
 
