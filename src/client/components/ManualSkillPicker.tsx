@@ -109,7 +109,7 @@ export function ManualSkillPicker({
                   onSelect={() => select(skill.name)}
                 >
                   <span className="pstack-skill-name">{skill.name}</span>
-                  <span className="pstack-skill-scenario">{t(`${skill.name}.scenario`)}</span>
+                  <span className="pstack-skill-purpose">{t(`${skill.name}.purpose`)}</span>
                 </MenuItemButton>
               </Tooltip>
             ))}

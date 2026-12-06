@@ -1,5 +1,5 @@
 /* Shared page composition; DSH controls retain their own appearance. */
-/* Menu has no width prop. Skill names and scenarios share one row. */
+/* Menu has no width prop. Skill names and purposes share one row. */
 .pstack-skill-menu[data-menu-popup] {
   width: min(760px, calc(100vw - 24px));
   max-width: min(760px, calc(100vw - 24px));
@@ -14,12 +14,12 @@
 }
 /* MenuItemButton supplies the same 34px row, 6px gap and 14px icon as
    input-trigger MenuView. Its label wrapper has no layout API; flatten it
-   so name/scenario use MenuView's row-relative name limit and flex layout. */
+   so names and purposes use MenuView's row-relative name limit and flex layout. */
 .pstack-skill-menu [role="menuitem"] > span:last-child {
   display: contents;
 }
 .pstack-skill-name,
-.pstack-skill-scenario {
+.pstack-skill-purpose {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -28,7 +28,7 @@
   flex: none;
   max-width: 40%;
 }
-.pstack-skill-scenario {
+.pstack-skill-purpose {
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
