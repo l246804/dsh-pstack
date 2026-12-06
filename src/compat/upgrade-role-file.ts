@@ -6,10 +6,9 @@
 
 import { existsSync, readFileSync } from "node:fs";
 
-import { writeFileAtomically } from "../lib/atomic-write.ts";
 import { describeError } from "../lib/errors.ts";
 import { normalizeBudgetValue, isRetiredRoleKey } from "./role-values.ts";
-import { ROLE_FILE_VERSION, serializeRoleDocument } from "../roles/role-store.ts";
+import { ROLE_FILE_VERSION, writeRoleDocument } from "../roles/role-store.ts";
 import { parseRouteEntry, type Route } from "../roles/route.ts";
 import { upgradeVersionOneRoles } from "./version-1-to-2.ts";
 
@@ -40,50 +39,32 @@ export function upgradeRoleFile(jsonPath: string): RoleFileUpgrade {
   }
   const record = raw as Record<string, unknown>;
   const version = record["version"];
-  if (version === ROLE_FILE_VERSION) {
-    const sanitized = sanitizeCurrentRoleFile(record);
-    if (sanitized === undefined || !sanitized.changed) return { status: "current" };
-    try {
-      writeFileAtomically(
-        jsonPath,
-        serializeRoleDocument({
-          version: ROLE_FILE_VERSION,
-          ...(sanitized.budget === undefined ? {} : { budget: sanitized.budget }),
-          roles: sanitized.roles,
-        }),
-      );
-      return { status: "migrated" };
-    } catch (error) {
-      return { status: "unreadable", reason: describeError(error) };
-    }
-  }
-  if (version !== 1) {
+  if (version !== ROLE_FILE_VERSION && version !== 1) {
     return {
       status: "unreadable",
       reason: `unsupported role file version ${JSON.stringify(version)}`,
     };
   }
+
   try {
-    const upgraded = upgradeVersionOneRoles(record["roles"]);
-    const budget = record["budget"];
-    if (budget !== undefined && typeof budget !== "string") {
-      return { status: "unreadable", reason: "the role file budget must be a string" };
+    let document = record;
+    if (version === 1) {
+      const roles = upgradeVersionOneRoles(record["roles"]);
+      const budget = record["budget"];
+      if (budget !== undefined && typeof budget !== "string") {
+        return { status: "unreadable", reason: "the role file budget must be a string" };
+      }
+      document = { roles, budget };
     }
-    const sanitized = sanitizeCurrentRoleFile({
-      roles: upgraded,
-      ...(budget === undefined ? {} : { budget }),
-    });
+    const sanitized = sanitizeCurrentRoleFile(document);
     if (sanitized === undefined) {
-      return { status: "unreadable", reason: "the role file roles must be an object" };
+      return version === ROLE_FILE_VERSION
+        ? { status: "current" }
+        : { status: "unreadable", reason: "the role file roles must be an object" };
     }
-    writeFileAtomically(
-      jsonPath,
-      serializeRoleDocument({
-        version: ROLE_FILE_VERSION,
-        ...(sanitized.budget === undefined ? {} : { budget: sanitized.budget }),
-        roles: sanitized.roles,
-      }),
-    );
+    if (version === ROLE_FILE_VERSION && !sanitized.changed) return { status: "current" };
+    const { changed: _changed, ...fields } = sanitized;
+    writeRoleDocument(jsonPath, { version: ROLE_FILE_VERSION, ...fields });
     return { status: "migrated" };
   } catch (error) {
     return { status: "unreadable", reason: describeError(error) };

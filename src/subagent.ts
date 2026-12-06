@@ -14,7 +14,11 @@ import type { Agent, AgentOptions } from "@deepseek-ai/dsh-agent";
 import type { Context } from "@deepseek-ai/cordis";
 import type { LlmRuntime, ReasoningEffortId } from "@deepseek-ai/dsh-llm";
 import type { SessionId } from "@deepseek-ai/dsh-session";
-import type { SubagentCapabilities, SubagentRuntime } from "@deepseek-ai/dsh-subagent";
+import type {
+  SubagentActivationSpec,
+  SubagentCapabilities,
+  SubagentRuntime,
+} from "@deepseek-ai/dsh-subagent";
 import { ToolArgsError } from "@deepseek-ai/dsh-tools";
 import type { JsonSchemaNode, ToolDefinition, ToolRunContext } from "@deepseek-ai/dsh-tools";
 
@@ -40,13 +44,6 @@ export const AGENT_KINDS = ["poteto-agent", "comment-sicko", "readonly", "genera
 
 export type AgentKind = (typeof AGENT_KINDS)[number];
 
-/** Preset id for each independently composed child kind. */
-const AGENT_PRESETS: Readonly<Record<Exclude<AgentKind, "general">, string>> = {
-  "poteto-agent": "poteto-agent",
-  "comment-sicko": "comment-sicko",
-  readonly: "readonly",
-};
-
 /** Row configuration. `provider` names the subagent backend, not a model route. */
 export interface PstackSubagentConfig {
   readonly provider: string;
@@ -66,15 +63,12 @@ export interface DelegationArgs {
   readonly maxDepth: number | null;
 }
 
-/** One child ready to start. */
-export interface DelegationPlan {
+export interface DelegationPlan extends Pick<
+  SubagentActivationSpec,
+  "label" | "name" | "agentOptions" | "agentPreset" | "maxDepth"
+> {
   readonly backend: string;
-  readonly label: string;
   readonly prompt: string;
-  readonly name?: string;
-  readonly agentOptions?: AgentOptions;
-  readonly agentPreset?: string;
-  readonly maxDepth?: number;
 }
 
 /** The native subagent tool's activation result. */
@@ -101,16 +95,17 @@ export function normalizeConfig(value: unknown): PstackSubagentConfig {
     throw new Error("pstack-subagent: provider must be a non-empty string");
   }
   const maxDepth = record["maxDepth"];
-  if (
-    maxDepth !== undefined &&
-    (typeof maxDepth !== "number" || !Number.isSafeInteger(maxDepth) || maxDepth < 1)
-  ) {
+  if (maxDepth !== undefined && !isValidDepth(maxDepth)) {
     throw new Error("pstack-subagent: maxDepth must be a positive safe integer");
   }
   return {
     provider: provider.trim(),
     ...(maxDepth === undefined ? {} : { maxDepth }),
   };
+}
+
+function isValidDepth(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
 }
 
 function stringArg(value: unknown): string | null {
@@ -125,7 +120,7 @@ export function parseDelegationArgs(raw: unknown): DelegationArgs {
   const description = stringArg(record["description"]);
   if (description === null) throw new ToolArgsError(["description is required"]);
   const agentValue = record["agent_preset"];
-  let agent: AgentKind = "general";
+  const agent = agentValue ?? "general";
   if (agentValue !== undefined && agentValue !== null) {
     if (
       typeof agentValue !== "string" ||
@@ -134,14 +129,9 @@ export function parseDelegationArgs(raw: unknown): DelegationArgs {
       const shown = typeof agentValue === "string" ? agentValue : JSON.stringify(agentValue);
       throw new ToolArgsError([`unknown agent preset "${shown}"`]);
     }
-    agent = agentValue as AgentKind;
   }
   const maxDepth = record["maxDepth"];
-  if (
-    maxDepth !== undefined &&
-    maxDepth !== null &&
-    (typeof maxDepth !== "number" || !Number.isSafeInteger(maxDepth) || maxDepth < 1)
-  ) {
+  if (maxDepth !== undefined && maxDepth !== null && !isValidDepth(maxDepth)) {
     throw new ToolArgsError(["maxDepth must be a positive safe integer"]);
   }
   const name = stringArg(record["name"]);
@@ -162,7 +152,7 @@ export function parseDelegationArgs(raw: unknown): DelegationArgs {
   return {
     description,
     prompt,
-    agent,
+    agent: agent as AgentKind,
     name,
     provider,
     model,
@@ -177,7 +167,7 @@ export function planDelegation(
   runtime: DelegationRuntime,
   config: PstackSubagentConfig = DEFAULT_CONFIG,
 ): DelegationPlan {
-  const agentPreset = args.agent === "general" ? undefined : AGENT_PRESETS[args.agent];
+  const agentPreset = args.agent === "general" ? undefined : args.agent;
   const prompt =
     args.agent === "poteto-agent"
       ? injectPotetoModePath(args.prompt, runtime.potetoModeSkillPath)
@@ -187,8 +177,7 @@ export function planDelegation(
   if (maxDepth !== undefined && limit !== undefined && maxDepth > limit) {
     throw new ToolArgsError([`maxDepth ${maxDepth} exceeds the delegation limit of ${limit}`]);
   }
-  const effort = args.reasoningEffort ?? undefined;
-  const agentOptions = buildAgentOptions(args.provider, args.model, effort);
+  const agentOptions = buildAgentOptions(args.provider, args.model, args.reasoningEffort);
 
   return {
     backend: config.provider,
@@ -379,8 +368,8 @@ export function parseInterruptTarget(raw: unknown): string {
   for (const key of Object.keys(record)) {
     if (key !== "agent") throw new ToolArgsError([`unknown argument "${key}"`]);
   }
-  const agent = record["agent"];
-  if (typeof agent !== "string" || agent.trim() === "") {
+  const agent = stringArg(record["agent"]);
+  if (agent === null) {
     throw new ToolArgsError(["agent must be a non-empty string"]);
   }
   return agent.trim();
@@ -417,13 +406,13 @@ function renderDelegation(result: ActivationResult): string {
 function buildAgentOptions(
   provider: string | null,
   model: string | null,
-  effort: string | undefined,
+  effort: string | null,
 ): AgentOptions | undefined {
-  const effortOption = effort === undefined ? {} : { reasoningEffort: effort as ReasoningEffortId };
+  const effortOption = effort === null ? {} : { reasoningEffort: effort as ReasoningEffortId };
   if (provider !== null && model !== null) {
     return { provider, model, ...effortOption };
   }
-  return effort === undefined ? undefined : effortOption;
+  return effort === null ? undefined : effortOption;
 }
 
 function injectPotetoModePath(task: string, path: string): string {
@@ -456,32 +445,28 @@ async function preflightRoute(
   plan: DelegationPlan,
   signal: AbortSignal,
 ): Promise<void> {
-  const options = plan.agentOptions;
-  if (options === undefined || options.provider === undefined || options.model === undefined)
-    return;
+  const { provider, model, reasoningEffort } = plan.agentOptions ?? {};
+  if (provider === undefined || model === undefined) return;
   if (await runtime.restrictsSubagentModels(parent.session.id)) {
     const roles = readConfiguredRoles(runtime.roleFilePath);
     const configured = roles
       ?.values()
       .some((role) =>
         role.routes.some(
-          (route) =>
-            isRoute(route) && route.provider === options.provider && route.model === options.model,
+          (route) => isRoute(route) && route.provider === provider && route.model === model,
         ),
       );
     if (!configured) {
       throw new ToolArgsError([
-        `Model "${options.model}" from provider "${options.provider}" is not configured in pstack_roles. Choose a route from pstack_roles or omit provider and model to inherit the parent route.`,
+        `Model "${model}" from provider "${provider}" is not configured in pstack_roles. Choose a route from pstack_roles or omit provider and model to inherit the parent route.`,
       ]);
     }
   }
   await runtime.llm.resolveCallConfig(
     {
-      provider: options.provider,
-      model: options.model,
-      ...(options.reasoningEffort === undefined
-        ? {}
-        : { reasoningEffort: options.reasoningEffort }),
+      provider,
+      model,
+      ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
     },
     signal,
   );

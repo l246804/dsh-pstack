@@ -1,9 +1,9 @@
 /** Remote descriptors for the Host maintenance scan and repair queue. */
 
 import { z } from "zod";
-import type { RemoteResult, TypertRemoteInfo } from "@deepseek-ai/dsh-typert-protocol";
+import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
 
-import { REMOTE_PACKAGE, codec, directMethod, parameter } from "../lib/typert-method.ts";
+import { codec, directMethod, parameter, remoteInfo } from "../lib/typert-method.ts";
 export const POTETO_MAINTENANCE_SERVICE = "pstackPotetoMaintenance";
 import type {
   LegacySessionInfo,
@@ -76,12 +76,4 @@ export interface PstackPotetoMaintenanceNamespace {
 }
 
 /** Mountable maintenance contribution, kept separate from the switch methods. */
-export const pstackPotetoMaintenanceRemote: TypertRemoteInfo = {
-  package: REMOTE_PACKAGE,
-  descriptors: [scanMethod, queueMethod, consumeMethod],
-  methods: {
-    [`${POTETO_MAINTENANCE_SERVICE}/scanLegacySessions`]: scanMethod,
-    [`${POTETO_MAINTENANCE_SERVICE}/queueLegacyRepair`]: queueMethod,
-    [`${POTETO_MAINTENANCE_SERVICE}/consumeLegacyRepairResult`]: consumeMethod,
-  },
-};
+export const pstackPotetoMaintenanceRemote = remoteInfo([scanMethod, queueMethod, consumeMethod]);

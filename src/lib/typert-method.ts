@@ -7,11 +7,24 @@ import type {
   TypertClientRemote,
   TypertCodec,
   TypertRemoteMethod,
+  TypertRemoteInfo,
   TypertSchema,
 } from "@deepseek-ai/dsh-typert-protocol";
 
 /** npm package owning every pstack Remote namespace. */
 export const REMOTE_PACKAGE = "dsh-pstack";
+
+export function remoteInfo(
+  descriptors: readonly TypertRemoteMethod<object, unknown>[],
+): TypertRemoteInfo {
+  return {
+    package: REMOTE_PACKAGE,
+    descriptors,
+    methods: Object.fromEntries(
+      descriptors.map((descriptor) => [`${descriptor.namespace}/${descriptor.method}`, descriptor]),
+    ),
+  };
+}
 
 type StrictCodec<Value> = Extract<TypertCodec<Value>, { readonly mode: "strict" }>;
 

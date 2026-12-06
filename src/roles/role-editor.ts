@@ -25,13 +25,11 @@ import {
   serializeRoleDocument,
   writeRoleDocument,
   type RoleConfiguration,
-  type RoleEntry,
   type RoleFileDocument,
 } from "./role-store.ts";
 import {
   type BudgetApplyResult,
   type RoleFileSnapshot,
-  type RoleView,
   type SaveRoleRequest,
   type SaveRoleResult,
 } from "./role-wire.ts";
@@ -41,42 +39,24 @@ const EMPTY_CATALOGUE = { providers: [], truncated: false } as const;
 
 /** Project one parsed file onto the manifest. */
 export function snapshotFromConfiguration(config: RoleConfiguration): RoleFileSnapshot {
-  if (config.status === "unreadable") {
-    return {
-      path: config.path,
-      status: "unreadable",
-      reason: config.reason,
-      roles: ROLE_MANIFEST.map((role) => roleView(role.key, role.shape, undefined)),
-      issues: [],
-      canSave: false,
-    };
-  }
-  if (config.status === "missing") {
-    return {
-      path: config.path,
-      status: "missing",
-      roles: ROLE_MANIFEST.map((role) => roleView(role.key, role.shape, undefined)),
-      issues: [],
-      canSave: true,
-    };
-  }
+  const loaded = config.status === "loaded" ? config : undefined;
   return {
     path: config.path,
-    status: "loaded",
-    ...(config.budget === undefined ? {} : { budget: config.budget }),
-    roles: ROLE_MANIFEST.map((role) => roleView(role.key, role.shape, config.roles.get(role.key))),
-    issues: config.issues.map((issue) => ({ message: issue.message })),
-    canSave: true,
-  };
-}
-
-function roleView(key: string, shape: "single" | "list", entry: RoleEntry | undefined): RoleView {
-  return {
-    key,
-    shape,
-    configured: entry !== undefined,
-    routes: entry === undefined ? [] : [...entry.routes],
-    issues: entry === undefined ? [] : [...entry.issues],
+    status: config.status,
+    ...(config.status === "unreadable" ? { reason: config.reason } : {}),
+    ...(loaded?.budget === undefined ? {} : { budget: loaded.budget }),
+    roles: ROLE_MANIFEST.map(({ key, shape }) => {
+      const entry = loaded?.roles.get(key);
+      return {
+        key,
+        shape,
+        configured: entry !== undefined,
+        routes: [...(entry?.routes ?? [])],
+        issues: [...(entry?.issues ?? [])],
+      };
+    }),
+    issues: loaded?.issues.map(({ message }) => ({ message })) ?? [],
+    canSave: config.status !== "unreadable",
   };
 }
 

@@ -175,8 +175,12 @@ function isLegacyEvent(event: StoredEvent): boolean {
   return event["type"] === RETIRED_EVENT && event["ignorable"] !== true;
 }
 
-function legacyEvents(events: readonly StoredEvent[]): readonly StoredEvent[] {
-  return events.filter(isLegacyEvent);
+function legacyEnabled(events: readonly StoredEvent[]): boolean | undefined {
+  const last = events.filter(isLegacyEvent).at(-1);
+  if (last === undefined) return undefined;
+  const enabled = (last["data"] as { enabled?: unknown } | undefined)?.enabled;
+  if (typeof enabled !== "boolean") throw new Error("invalid poteto/mode payload");
+  return enabled;
 }
 
 function lastTitle(events: readonly StoredEvent[]): string | undefined {
@@ -259,11 +263,8 @@ export function scanLegacySessions(sources: readonly StoredSessionRef[]): Mainte
   for (const source of sources) {
     try {
       const parsed = parseLog(source.logPath);
-      const legacy = legacyEvents(parsed.events);
-      if (legacy.length === 0) continue;
-      const last = legacy[legacy.length - 1];
-      const enabled = (last?.["data"] as { enabled?: unknown } | undefined)?.enabled;
-      if (typeof enabled !== "boolean") throw new Error("invalid poteto/mode payload");
+      const enabled = legacyEnabled(parsed.events);
+      if (enabled === undefined) continue;
       sessions.push({
         sessionId: source.sessionId,
         workspace: source.workspace ?? "",
@@ -297,11 +298,8 @@ export async function repairLegacySession(
   table: PotetoModeTable,
 ): Promise<LegacyRepairResult> {
   const parsed = parseLog(source.logPath);
-  const legacy = legacyEvents(parsed.events);
-  if (legacy.length === 0) return { changed: false };
-  const last = legacy[legacy.length - 1];
-  const enabled = (last?.["data"] as { enabled?: unknown } | undefined)?.enabled;
-  if (typeof enabled !== "boolean") throw new Error("invalid poteto/mode payload");
+  const enabled = legacyEnabled(parsed.events);
+  if (enabled === undefined) return { changed: false };
 
   const previousRecord = table.get(source.sessionId);
   const backupPath = nextBackupPath(source.logPath);

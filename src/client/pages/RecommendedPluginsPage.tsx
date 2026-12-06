@@ -14,7 +14,7 @@ import {
   IconTerminal,
   type IconComponent,
 } from "../components/icons.tsx";
-import { messageOf } from "../lib/message.ts";
+import { describeError } from "../../lib/errors.ts";
 import { showToast, type ToastMessage } from "../lib/toast.ts";
 import { Notice, Button, IconButton, Spinner, Switch } from "../components/ui.tsx";
 import type { PstackTranslations, PluginsKey } from "../locales/index.ts";
@@ -105,7 +105,7 @@ export function RecommendedPluginsView(props: {
     try {
       setBundles(await api.listBundles());
     } catch (reason) {
-      setError(t("loadFailed", { message: messageOf(reason) }));
+      setError(t("loadFailed", { message: describeError(reason) }));
     } finally {
       setLoading(false);
     }
@@ -116,20 +116,15 @@ export function RecommendedPluginsView(props: {
   }, [api, t]);
 
   const byName = new Map(bundles.map((bundle) => [bundle.name, bundle]));
-  const available = (bundle: BundleInfo | undefined): boolean =>
-    bundle !== undefined &&
-    bundle.availability !== "missing" &&
-    bundle.error === undefined &&
-    bundle.readOnlyReason === undefined;
-  const switchable = (bundle: BundleInfo | undefined): boolean => available(bundle);
   const recommended = PLUGIN_GROUPS.find((group) => group.id === "recommended")!;
   const recommendedEnabled = recommended.plugins.filter(
     (plugin) => byName.get(plugin.name)?.enabled === true,
   ).length;
-  const enableable = recommended.plugins.filter((plugin) => {
+  const targets = recommended.plugins.flatMap((plugin) => {
     const bundle = byName.get(plugin.name);
-    return switchable(bundle) && bundle?.enabled !== true;
-  }).length;
+    return switchable(bundle) && !bundle.enabled ? [bundle] : [];
+  });
+  const enableable = targets.length;
 
   const toggle = async (bundle: BundleInfo): Promise<void> => {
     setBusy(bundle.name);
@@ -150,7 +145,7 @@ export function RecommendedPluginsView(props: {
         ...current,
         [bundle.name]: {
           tone: "error",
-          text: t("pluginChangeFailed", { name: bundle.name, reason: messageOf(reason) }),
+          text: t("pluginChangeFailed", { name: bundle.name, reason: describeError(reason) }),
         },
       }));
     } finally {
@@ -159,12 +154,6 @@ export function RecommendedPluginsView(props: {
   };
 
   const enableAll = async (): Promise<void> => {
-    const targets = recommended.plugins
-      .map((plugin) => byName.get(plugin.name))
-      .filter(
-        (bundle): bundle is BundleInfo =>
-          bundle !== undefined && switchable(bundle) && !bundle.enabled,
-      );
     if (targets.length === 0) return;
     setBusy(ALL);
     let settled = 0;
@@ -219,11 +208,9 @@ export function RecommendedPluginsView(props: {
           >
             {busy === ALL
               ? t("enableAllBusy")
-              : enableable > 0
-                ? t("enableAll")
-                : recommendedEnabled === recommended.plugins.length
-                  ? t("enableAllComplete")
-                  : t("enableAll")}
+              : enableable === 0 && recommendedEnabled === recommended.plugins.length
+                ? t("enableAllComplete")
+                : t("enableAll")}
           </Button>
           <IconButton
             label={common("refresh")}
@@ -290,6 +277,15 @@ export function RecommendedPluginsView(props: {
         </section>
       ))}
     </section>
+  );
+}
+
+function switchable(bundle: BundleInfo | undefined): bundle is BundleInfo {
+  return (
+    bundle !== undefined &&
+    bundle.availability !== "missing" &&
+    bundle.error === undefined &&
+    bundle.readOnlyReason === undefined
   );
 }
 

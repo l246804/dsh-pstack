@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactElement } from "react";
 
 import { Button, Checkbox, Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { Loading, SettingRow } from "../components/ui.tsx";
-import { messageOf } from "../lib/message.ts";
+import { describeError } from "../../lib/errors.ts";
 import { showToast } from "../lib/toast.ts";
 import type { PstackTranslations } from "../locales/index.ts";
 import type {
@@ -83,7 +83,7 @@ export function MaintenanceSettingsView(props: {
           setFailures(result.failures);
         },
         (reason: unknown) => {
-          setError(t("maintenanceScanFailed", { message: messageOf(reason) }));
+          setError(t("maintenanceScanFailed", { message: describeError(reason) }));
         },
       )
       .finally(() => setScanning(false));
@@ -131,7 +131,7 @@ export function MaintenanceSettingsView(props: {
           setConfirmOpen(false);
           showToast({
             tone: "error",
-            text: t("maintenanceRepairFailed", { message: messageOf(reason) }),
+            text: t("maintenanceRepairFailed", { message: describeError(reason) }),
           });
         },
       )

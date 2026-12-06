@@ -1,19 +1,6 @@
 /** Icons for pstack client surfaces; DSH primitives are preferred where an equivalent exists. */
 
 import type { ReactElement, SVGProps } from "react";
-import {
-  IconBranchOutlineRegular,
-  IconCheckCircleOutlineRegular,
-  IconInfoOutlineRegular,
-  IconPlusOutlineRegular,
-  IconRefreshOutlineRegular,
-  IconSaveOutlineRegular,
-  IconSearchOutlineRegular,
-  IconSettingsOutlineRegular,
-  IconTrashOutlineRegular,
-  IconWarningTriangleOutlineRegular,
-} from "@deepseek-ai/dsh-client-ui-primitives/client";
-
 export type IconComponent = (props: IconProps) => ReactElement;
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "width" | "height"> {
@@ -53,7 +40,7 @@ export {
   IconSettingsOutlineRegular as IconSettings,
   IconTrashOutlineRegular as IconTrash,
   IconWarningTriangleOutlineRegular as IconAlert,
-};
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 export const IconRoute = icon(
   <>

@@ -6,10 +6,16 @@
  * import no Node runtime.
  */
 
-import type { RemoteResult, TypertRemoteInfo } from "@deepseek-ai/dsh-typert-protocol";
+import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
 
 import type { CatalogueResult } from "../models/catalogue.ts";
-import { REMOTE_PACKAGE, codec, directMethod, parameter } from "../lib/typert-method.ts";
+import {
+  REMOTE_PACKAGE,
+  codec,
+  directMethod,
+  parameter,
+  remoteInfo,
+} from "../lib/typert-method.ts";
 import { type BudgetApplyRequest, parseBudgetApplyRequest } from "./budget.ts";
 import {
   parseBudgetApplyResult,
@@ -89,14 +95,10 @@ export interface PstackRolesNamespace {
 }
 
 /** Mountable contribution shared by Host registration and Client `$mount`. */
-export const pstackRolesRemote: TypertRemoteInfo = {
-  package: REMOTE_PACKAGE,
-  descriptors: [statusMethod, catalogueMethod, saveMethod, saveManyMethod, budgetMethod],
-  methods: {
-    [`${ROLES_SERVICE}/status`]: statusMethod,
-    [`${ROLES_SERVICE}/catalogue`]: catalogueMethod,
-    [`${ROLES_SERVICE}/save`]: saveMethod,
-    [`${ROLES_SERVICE}/saveMany`]: saveManyMethod,
-    [`${ROLES_SERVICE}/budget`]: budgetMethod,
-  },
-};
+export const pstackRolesRemote = remoteInfo([
+  statusMethod,
+  catalogueMethod,
+  saveMethod,
+  saveManyMethod,
+  budgetMethod,
+]);

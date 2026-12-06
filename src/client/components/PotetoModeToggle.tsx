@@ -11,7 +11,7 @@ import {
 import type { PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-model-selection/client";
 import type {} from "../session-projection-types.ts";
-import { messageOf } from "../lib/message.ts";
+import { describeError } from "../../lib/errors.ts";
 import { usePotetoMode, type PotetoModeInjected } from "../lib/poteto-mode.ts";
 import { showToast } from "../lib/toast.ts";
 
@@ -53,7 +53,7 @@ export function PotetoModeToggle(
           }
         },
         (reason: unknown) => {
-          showToast({ tone: "error", text: t("failed", { message: messageOf(reason) }) });
+          showToast({ tone: "error", text: t("failed", { message: describeError(reason) }) });
         },
       )
       .finally(() => setPending(false));
