@@ -72,6 +72,12 @@ export const MANUAL_SKILLS = [
       "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust.",
   },
   {
+    name: "no-prose",
+    group: "verify",
+    description:
+      "Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, and tests, and prune remaining text by blinded ablation. Use for /no-prose.",
+  },
+  {
     name: "create-verification-skill",
     group: "verify",
     description:
