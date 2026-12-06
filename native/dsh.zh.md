@@ -27,7 +27,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | `readonly: true` | 没有沙箱参数。在 `prompt` 写“不要编辑文件”，依赖会话权限模式，并在事后检查 `git status`。 |
 | `readonly: false` | 省略；在会话权限模式下子代理可写。 |
 | `environment: "cloud"` | 没有云代理。有 `enter_worktree` 这类工作树工具时，进入工作树并在其中工作；否则写跳过行。 |
-| `environment: "local"` | 没有这个参数；子代理在调用方的工作目录启动。 |
+| `environment: "local"` | 省略该参数。本地子代理在调用方位于 DSH 宿主上的工作目录启动。 |
 | `cloud_base_branch: <b>` | 没有这个字段。把 `<b>` 作为 `enter_worktree.from` 传入；否则告诉子代理先 checkout `<b>`。 |
 | `run_in_background: true` | 省略。`subagent` 立即返回它的名称并在完成时通知；没有后台开关。 |
 | `resume` | `send_message` 按 `agent` 继续子代理，值取 `list_agents` 里的名称或它的会话 id；运行中的子代理在下一步收到消息，空闲的会恢复。`interrupt_agent` 也用同一个 `agent`，但内置 preset 禁用了它，这种情况下视为无法中断。只有它永久停止时才新建 `subagent`。 |

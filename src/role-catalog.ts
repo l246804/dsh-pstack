@@ -148,6 +148,7 @@ export function createPstackRolesTool(
 ): ToolDefinition {
   return {
     name: TOOL_NAME,
+    environment: "independent",
     description: TOOL_DESCRIPTION,
     parameters: { type: "object", additionalProperties: false, properties: {} },
     output: textOutput<{ roles: readonly RoleCapability[]; catalogueError?: string }>(
