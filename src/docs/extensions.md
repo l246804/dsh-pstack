@@ -20,6 +20,7 @@
 | 角色模型配置 | 查看和编辑角色路由，无需手写配置文件。 | [角色配置服务](../role-service.ts) |
 | 工作流开关 | 在会话输入区开关 Poteto 工作流，并设置新会话默认值。 | [工作流模块](../poteto-toggle.ts) |
 | 工作流检查点 | 在用户轮次开始时提醒模型继续遵守 Poteto 工作流。通用设置为新会话提供首次提醒条件和重复间隔。 | [工作流模块](../poteto-toggle.ts)、[触发逻辑](../poteto/checkpoint.ts) |
+| 子代理模型限制 | 为新会话选择是否将 `pstack_subagent` 的显式模型限定在角色配置中。使用继承时可以直接委派。 | [会话设置](../poteto-toggle.ts)、[委派测试](../tests/subagent.test.ts) |
 | 维护修复 | 在配置弹窗的修复页迁移升级后需要处理的旧会话。 | [维护模块](../poteto/maintenance.ts) |
 
 ## 验证

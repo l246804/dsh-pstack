@@ -4,7 +4,8 @@
 # vendored cursor-team-kit skills, and authored project skills as bundled
 # skills. `pstack-models` reports the live route catalogue; `pstack-role-catalog`
 # reports role routes; `pstack-subagent` starts one child per call with an
-# optional explicit model route. The preset rows below own the child personas
+# optional explicit model route. The session settings service supplies its model
+# restriction. The preset rows below own the child personas
 # and tool compositions. There is no rendering row; charts stay Mermaid text and
 # video rendering is not provided.
 #
@@ -41,13 +42,13 @@
       name: dsh-pstack/role-service
     - id: pstack-role-catalog
       name: dsh-pstack/role-catalog
+    - id: pstack-poteto-toggle
+      name: dsh-pstack/poteto-toggle
     - id: pstack-subagent
       name: dsh-pstack/subagent
       config:
         provider: spawn
         maxDepth: 2
-    - id: pstack-poteto-toggle
-      name: dsh-pstack/poteto-toggle
 
     - id: preset-poteto-agent
       name: "dsh-pstack/preset"

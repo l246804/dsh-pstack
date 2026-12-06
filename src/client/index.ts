@@ -111,6 +111,15 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       const result = await potetoApi.setAgentTeamDefault(enabled);
       return result.ok ? null : result.error.message;
     },
+    readSubagentModelRestriction: async () => {
+      if (potetoApi === undefined) throw new Error(commonT("notAvailable"));
+      return unwrap(await potetoApi.getSubagentModelRestrictionDefault()).enabled;
+    },
+    writeSubagentModelRestriction: async (enabled) => {
+      if (potetoApi === undefined) return commonT("notAvailable");
+      const result = await potetoApi.setSubagentModelRestrictionDefault(enabled);
+      return result.ok ? null : result.error.message;
+    },
     readCheckpoint: async () => {
       if (potetoApi === undefined) throw new Error(commonT("notAvailable"));
       const result = await potetoApi.getCheckpointSettings();

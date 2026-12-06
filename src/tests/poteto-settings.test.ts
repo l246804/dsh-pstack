@@ -42,16 +42,14 @@ describe("pstack settings file", () => {
 
   it("round-trips a written value and leaves no temp file behind", () => {
     inTempFile((path, dir) => {
-      writeSettings(
-        { potetoDefault: true, potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS },
-        path,
-      );
+      writeSettings({ ...EMPTY_SETTINGS, potetoDefault: true, restrictSubagentModels: true }, path);
       expect(readSettings(path)).toEqual({
         potetoDefault: true,
         potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+        restrictSubagentModels: true,
       });
       expect(readFileSync(path, "utf8")).toBe(
-        '{\n  "potetoDefault": true,\n  "potetoCheckpoint": {\n    "contextPercent": 50,\n    "triggerTurns": 10,\n    "repeatTurns": 10\n  }\n}\n',
+        '{\n  "potetoDefault": true,\n  "potetoCheckpoint": {\n    "contextPercent": 50,\n    "triggerTurns": 10,\n    "repeatTurns": 10\n  },\n  "restrictSubagentModels": true\n}\n',
       );
       expect(readdirSync(dir)).toEqual(["settings.json"]);
     });

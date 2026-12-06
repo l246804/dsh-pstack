@@ -111,6 +111,8 @@ Open **Plugins → Installed plugins → pstack → Configure**.
 
 The switches are independent and can be enabled together. Change them for the **current Session** in the model and reasoning menu. Set defaults for **new Sessions** on the configuration dialog's **General** tab.
 
+The **General** tab also offers **Restrict explicit pstack subagent models**, which defaults to off. When enabled for a new session, `pstack_subagent` accepts explicit `provider` and `model` pairs from the current **Role models** configuration. Omit both fields to inherit the parent's model. Existing sessions keep their saved switch value.
+
 When Poteto is enabled, checkpoints remind the model to follow the workflow at the start of a user turn. The first reminder fires when the last reported context usage or the number of user turns reaches its configured threshold. Later reminders follow the configured turn interval. Successful compaction starts a new cycle, and reopening the session resumes its saved progress. View or change the defaults for new sessions on the **General** tab.
 
 <details>

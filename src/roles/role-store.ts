@@ -194,6 +194,21 @@ export function readRoleConfiguration(path: string): RoleConfiguration {
   }
 }
 
+/** Read the configured roles for discovery and delegation. */
+export function readConfiguredRoles(path: string): ReadonlyMap<string, RoleEntry> | undefined {
+  const roleFile = readRoleConfiguration(path);
+  if (roleFile.status === "missing") return undefined;
+  if (roleFile.status === "unreadable") {
+    throw new Error(`the pstack role file at ${path} cannot be read: ${roleFile.reason}`);
+  }
+  if (roleFile.issues.length > 0) {
+    throw new Error(
+      `the pstack role file at ${path} has invalid configuration: ${roleFile.issues.map((issue) => issue.message).join("; ")}`,
+    );
+  }
+  return roleFile.roles;
+}
+
 /** Atomically write an editable role document. */
 export function writeRoleDocument(path: string, document: RoleFileDocument): void {
   writeFileAtomically(path, serializeRoleDocument(document));

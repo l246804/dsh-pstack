@@ -14,7 +14,7 @@
 | 发现 | `src/models.ts`、`src/role-catalog.ts` 分别从实时 DSH 服务和角色配置提供只读目录。共享模型结构在 `src/models/catalogue.ts`。 |
 | 角色 | `src/roles/role-manifest.ts` 驱动角色目录、文件解析、设置页和 `pstack_roles`。修改角色时核对上游来源和测试。角色、路由、预算规划与文件编辑分离。 |
 | 存储 | `src/pstack/home.ts` 定义路径。`src/compat/` 在服务初始化时迁移旧位置和格式，`role-values.ts` 归一化仍支持的旧值。日常只读当前文件。 |
-| 工作流 | `src/poteto-toggle.ts` 和 `src/poteto/` 管理会话提示、检查点提醒、工具限制和 sidecar。全局默认值存于 `$DSH_HOME/pstack/settings.json`。会话开关、检查点配置和提醒进度按会话写入 sidecar，缺少检查点配置的会话首次加载时补存。 |
+| 会话设置与工作流 | `src/poteto-toggle.ts` 和 `src/poteto/` 管理会话设置、Poteto 提示、检查点提醒和工具限制。全局默认值存于 `$DSH_HOME/pstack/settings.json`。会话开关、子代理模型限制、检查点配置和提醒进度按会话写入 DSH `storageDomain` 的 sidecar，缺少检查点配置的会话首次加载时补存。 |
 | 旧日志 | 开关服务打开 sidecar 后挂载 `src/poteto/maintenance-service.ts`，等待修复再注册投影。该子服务及 `maintenance.ts` 负责维护 Remote、修复队列和日志转换，随开关服务卸载。 |
 | Preset | `src/preset.ts` 注册装配组合，`src/readonly.ts` 使用宿主只读策略。文案在 `src/client/locales/` 或 `src/presets/preset-copy.ts`。 |
 | Client | `src/client/index.ts` 通过 `plugins.detail.actions` 打开配置对话框，通过 `conversation.input.left` 提供手动技能选择器。`pages/`、`roles/` 管理配置交互和草稿，`skills/` 维护已复核的手动技能目录与插入逻辑，`components/` 组合宿主 primitives。技能命令经宿主 `InputActions` 写入草稿，角色及工作流数据走 Remote，关联插件管理使用可选宿主接口。 |
@@ -26,6 +26,8 @@
 单行保存只发现请求中的 provider/model。`saveMany` 在请求内共用一次发现，逐行读取最新文件、写入并返回各行结果。
 
 调用方按需读取角色配置并选路。`src/subagent.ts` 校验参数，显式指定 `provider`、`model` 时经 DSH LLM 预检，将路由及可选 `reasoning_effort` 转为 `agentOptions` 后调用 `ctx.subagents.startActivation`。省略路由时继承父级，缺少文件或角色也能委派。每次调用启动一个子代理，同一消息可并行调用多次。中断使用官方服务。
+
+委派工具从会话设置服务读取调用方会话的模型限制。创建会话时将全局默认值存入 sidecar，升级前没有记录的会话按关闭处理。限制开启时，工具在 DSH 预检前读取与 `pstack_roles` 共用的角色配置，显式模型须匹配任一角色中的提供方和模型。
 
 ### 官方类型与依赖
 

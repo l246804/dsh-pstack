@@ -10,6 +10,9 @@ const en = {
   defaultDescription: "New sessions start with the Poteto workflow enabled.",
   agentTeamLabel: "Agent Teams",
   agentTeamDescription: "New sessions start with Agent Teams enabled.",
+  subagentModelRestrictionLabel: "Restrict explicit pstack subagent models",
+  subagentModelRestrictionDescription:
+    "In new sessions, pstack subagents can inherit the parent model. Explicit provider and model pairs must be configured in Role models.",
   checkpointTitle: "Poteto checkpoint reminders for new sessions",
   checkpointContextLabel: "Context usage for the first reminder",
   checkpointContextDescription:
@@ -37,6 +40,9 @@ const zh = {
   defaultDescription: "新建会话默认开启 Poteto 工作流。",
   agentTeamLabel: "智能体团队协作",
   agentTeamDescription: "新建会话默认开启智能体团队协作。",
+  subagentModelRestrictionLabel: "限制 pstack 子代理显式选择的模型",
+  subagentModelRestrictionDescription:
+    "在新建会话中，pstack 子代理仍可继承父代理的模型。显式指定的提供方和模型必须已在角色模型中配置。",
   checkpointTitle: "新会话的 Poteto 检查点提醒",
   checkpointContextLabel: "首次提醒的上下文占用",
   checkpointContextDescription: "开启 Poteto 工作流时，每轮开始检查最近上报的上下文占用。",

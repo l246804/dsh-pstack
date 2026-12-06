@@ -73,6 +73,23 @@ const setAgentTeamDefaultMethod = directMethod<{ enabled: boolean }, { enabled: 
     cancellation: true,
   },
 );
+const getSubagentModelRestrictionDefaultMethod = directMethod<
+  Record<string, never>,
+  { enabled: boolean }
+>(POTETO_SERVICE, {
+  method: "getSubagentModelRestrictionDefault",
+  parameters: [],
+  result: codec("PstackSubagentModelRestrictionStatus", modeStatus),
+});
+const setSubagentModelRestrictionDefaultMethod = directMethod<
+  { enabled: boolean },
+  { enabled: boolean }
+>(POTETO_SERVICE, {
+  method: "setSubagentModelRestrictionDefault",
+  parameters: [parameter("enabled", "PstackSubagentModelRestrictionEnabled", booleanValue)],
+  result: codec("PstackSubagentModelRestrictionStatus", modeStatus),
+  cancellation: true,
+});
 const getCheckpointSettingsMethod = directMethod<Record<string, never>, PotetoCheckpointSettings>(
   POTETO_SERVICE,
   {
@@ -106,6 +123,11 @@ export interface PstackPotetoModeNamespace {
       enabled: boolean,
       signal?: AbortSignal,
     ): Promise<RemoteResult<{ enabled: boolean }>>;
+    getSubagentModelRestrictionDefault(): Promise<RemoteResult<{ enabled: boolean }>>;
+    setSubagentModelRestrictionDefault(
+      enabled: boolean,
+      signal?: AbortSignal,
+    ): Promise<RemoteResult<{ enabled: boolean }>>;
     getCheckpointSettings(): Promise<RemoteResult<PotetoCheckpointSettings>>;
     setCheckpointSettings(
       settings: PotetoCheckpointSettings,
@@ -123,6 +145,8 @@ export const pstackPotetoRemote: TypertRemoteInfo = {
     setDefaultMethod,
     getAgentTeamDefaultMethod,
     setAgentTeamDefaultMethod,
+    getSubagentModelRestrictionDefaultMethod,
+    setSubagentModelRestrictionDefaultMethod,
     getCheckpointSettingsMethod,
     setCheckpointSettingsMethod,
   ],
@@ -133,6 +157,10 @@ export const pstackPotetoRemote: TypertRemoteInfo = {
     [`${POTETO_SERVICE}/setDefault`]: setDefaultMethod,
     [`${POTETO_SERVICE}/getAgentTeamDefault`]: getAgentTeamDefaultMethod,
     [`${POTETO_SERVICE}/setAgentTeamDefault`]: setAgentTeamDefaultMethod,
+    [`${POTETO_SERVICE}/getSubagentModelRestrictionDefault`]:
+      getSubagentModelRestrictionDefaultMethod,
+    [`${POTETO_SERVICE}/setSubagentModelRestrictionDefault`]:
+      setSubagentModelRestrictionDefaultMethod,
     [`${POTETO_SERVICE}/getCheckpointSettings`]: getCheckpointSettingsMethod,
     [`${POTETO_SERVICE}/setCheckpointSettings`]: setCheckpointSettingsMethod,
   },

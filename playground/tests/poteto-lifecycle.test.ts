@@ -89,6 +89,7 @@ describe("Poteto service lifecycle", () => {
       const modes = new Map<string, { enabled: boolean }>([[agent.session.id, { enabled: true }]]);
       const checkpointSettings = new Map<string, PotetoCheckpointSettings>();
       const checkpointStates = new Map<string, CheckpointState>();
+      const subagentModelRestrictions = new Map<string, boolean>();
       hostCtx.provide("storageDomain", {
         open: async () => ({
           table: (name: string) => {
@@ -103,6 +104,13 @@ describe("Poteto service lifecycle", () => {
                 get: (id: string) => checkpointSettings.get(id),
                 put: async (id: string, settings: PotetoCheckpointSettings) =>
                   checkpointSettings.set(id, settings),
+              };
+            }
+            if (name === "restrict_subagent_models") {
+              return {
+                get: (id: string) => subagentModelRestrictions.get(id),
+                put: async (id: string, enabled: boolean) =>
+                  subagentModelRestrictions.set(id, enabled),
               };
             }
             return {
@@ -182,12 +190,25 @@ describe("Poteto service lifecycle", () => {
         });
         expect(await checkReminder(compactedAt + 1)).toBe(false);
         if (reload === 0) {
+          const service = hostCtx.get("pstackPotetoMode")!;
           const defaults = { contextPercent: 70, triggerTurns: 2, repeatTurns: 2 };
-          hostCtx.get("pstackPotetoMode").setCheckpointSettings(defaults);
+          service.setCheckpointSettings(defaults);
           const newAgent = { session: { id: "new-session", header: {} } } as Agent;
           await agentEvents(hostCtx, newAgent).serial("agent/created", { source: "startup" });
           expect(checkpointSettings.get(newAgent.session.id)).toEqual(defaults);
+          expect(subagentModelRestrictions.get(newAgent.session.id)).toBe(false);
+          service.setSubagentModelRestrictionDefault(true);
+          await agentEvents(hostCtx, agent).serial("agent/created", { source: "resume" });
+          await agentEvents(hostCtx, child).serial("agent/created", { source: "startup" });
+          expect(await service.restrictsSubagentModels(agent.session.id)).toBe(false);
+          expect(await service.restrictsSubagentModels(newAgent.session.id)).toBe(false);
+          expect(await service.restrictsSubagentModels(child.session.id)).toBe(true);
+          service.setSubagentModelRestrictionDefault(false);
           await reloadPoteto();
+          await agentEvents(hostCtx, child).serial("agent/created", { source: "resume" });
+          const reloaded = hostCtx.get("pstackPotetoMode")!;
+          expect(reloaded.getSubagentModelRestrictionDefault()).toEqual({ enabled: false });
+          expect(await reloaded.restrictsSubagentModels(child.session.id)).toBe(true);
         }
         expect(await checkReminder(compactedAt + 2)).toBe(false);
         if (reload === 0) {
@@ -217,7 +238,7 @@ describe("Poteto service lifecycle", () => {
           await reloadPoteto();
           expect(await checkReminder(compactedAt + 3)).toBe(true);
         }
-        const service: PotetoModeService = hostCtx.get("pstackPotetoMode");
+        const service = hostCtx.get("pstackPotetoMode")!;
         const maintenance = hostCtx.get("pstackPotetoMaintenance") as PotetoMaintenanceService;
         expect(await maintenance.scanLegacySessions()).toEqual({ sessions: [], failures: [] });
         const enabledPrompt = await prompt();
