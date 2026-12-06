@@ -181,6 +181,7 @@ const TOOL_DESCRIPTION = [
 export function createPstackModelsTool(llm: LlmRuntime): ToolDefinition {
   return {
     name: TOOL_NAME,
+    environment: "independent",
     description: TOOL_DESCRIPTION,
     parameters: {
       type: "object",

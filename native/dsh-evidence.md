@@ -2,7 +2,7 @@
 
 本文件记录 `dsh.md` 每个替换项背后的 DSH 事实和可复查位置，不记录移植实现、插件建议、角色设计或推测结论。
 
-核查运行时：DSH `0.2.3-alpha.3`。下列包路径均相对该运行时安装目录的 `node_modules/`，表内省略官方包的 `@deepseek-ai/` 前缀，符号名用于定位源码。工具名称也可表示 PTC 的 SDK 绑定：`dsh-tool-registry-ptc` 的 `PtcToolRegistry.getAll` 只暴露 `run_code`，`bindings` 与 `renderSdk` 提供程序内可调用项。
+核查运行时为 DSH `0.2.3-alpha.4`。下列包路径均相对该运行时安装目录的 `node_modules/`，表内省略官方包的 `@deepseek-ai/` 前缀，符号名用于定位源码。工具名称也可表示 PTC 的 SDK 绑定。`dsh-tool-registry-ptc` 的 `PtcToolRegistry.getAll` 暴露 `run_code`，`bindings` 与 `renderSdk` 提供程序内可调用项。
 
 ## Tools
 
@@ -23,10 +23,10 @@
 | `readonly: true` | 同包无 sandbox 参数；写入限制由 `dsh-sandbox-policy` 与 `dsh-permission-presets` 决定 |
 | `readonly: false` | 同上；无 writable 字段，受会话权限模式约束 |
 | `environment: "cloud"` | 同包无 cloud 字段；`dsh-experimental-tool-worktree/src/index.ts` 的 `apply` 注册 `enter_worktree`/`exit_worktree`，工作树默认在 `.agents/worktrees/` |
-| `environment: "local"` | 同包已无 `cwd`，子代理在调用方工作目录启动 |
+| `environment: "local"` | `dsh-tool-subagent/src/index.ts` 的 `apply` 注册独立于执行环境的 `subagent`，工具参数无 `cwd` 或 `environment`。`dsh-subagent/src/manager.ts` 的 `resolveDirectory` 经 `dsh-working-directory` 的 `ensure` 读取调用方在宿主上的工作目录，`environment(session)` 单独读取非本地执行环境的目录。 |
 | `cloud_base_branch: <b>` | 同包无该字段；`enter_worktree` 用 `from` 指定本地基线 |
 | `run_in_background: true` | 同包无后台字段；工具立即返回名称，运行时在完成时通知 |
-| `resume` | `dsh-tool-subagent-control` 的 `send_message`/`interrupt_agent` 参数都是 `agent`（名称或会话 id）；`0.2.3-alpha.3` 内置 preset 把 `tool-subagent-control` 的 `config.interrupt` 设为 `false`，模型拿不到 `interrupt_agent`，服务层 `interrupt` API 仍在 |
+| `resume` | `dsh-tool-subagent-control` 的 `send_message`/`interrupt_agent` 参数都是 `agent`（名称或会话 id）。内置 preset 把 `tool-subagent-control` 的 `config.interrupt` 设为 `false`，服务层仍提供 `interrupt` API。 |
 | `file_attachments` | 同包无附件字段；路径只能列在 `prompt`，由子代理用 `read` 读取 |
 
 ## Models

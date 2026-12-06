@@ -17,8 +17,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { ToolArgsError } from "@deepseek-ai/dsh-tools";
 
+import { createPstackModelsTool } from "../models.ts";
+import { createPstackRolesTool } from "../role-catalog.ts";
 import {
   AGENT_KINDS,
+  createPstackInterruptTool,
+  createPstackSubagentTool,
   normalizeConfig,
   parseInterruptTarget,
   parseDelegationArgs,
@@ -156,6 +160,21 @@ describe("mirrored DSH tool facts", () => {
   it("keeps the native interrupt registration and its plugin default", () => {
     expect(packageFile(CONTROL, "lib/types/index.d.ts")).toContain("Defaults to true");
     expect(packageFile(CONTROL, "src/index.ts")).toContain("interrupt_agent");
+  });
+
+  it("keeps host service calls available when a session selects another execution environment", () => {
+    for (const name of [DELEGATION, CONTROL]) {
+      expect(packageFile(name, "src/index.ts")).toContain("environment: 'independent'");
+    }
+    const tools = [
+      createPstackSubagentTool({} as Parameters<typeof createPstackSubagentTool>[0]),
+      createPstackInterruptTool({} as Parameters<typeof createPstackInterruptTool>[0]),
+      createPstackModelsTool({} as Parameters<typeof createPstackModelsTool>[0]),
+      createPstackRolesTool("."),
+    ];
+    for (const tool of tools) {
+      expect(tool.environment, tool.name).toBe("independent");
+    }
   });
 });
 
