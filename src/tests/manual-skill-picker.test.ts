@@ -41,12 +41,14 @@ describe("manual skill selection", () => {
     expect(new Set(MANUAL_SKILLS.map((skill) => skill.group))).toEqual(new Set(SKILL_GROUPS));
   });
 
-  it("finds commands, localized scenarios, descriptions and groups", () => {
+  it("finds commands, localized purposes, descriptions and groups", () => {
     const t = (key: keyof typeof skills.zh) => skills.zh[key];
+    const english = (key: keyof typeof skills.en) => skills.en[key];
     expect(matchingSkills("/HOW", t).map((s) => s.name)).toEqual(["how"]);
     expect(matchingSkills("how", t).map((s) => s.name)).toContain("how");
-    expect(matchingSkills("需求 重述", t).map((s) => s.name)).toEqual(["reframe"]);
-    expect(matchingSkills("审查智能体指引", t).map((s) => s.name)).toEqual(["no-prose"]);
+    expect(matchingSkills("专业术语 重写需求", t).map((s) => s.name)).toEqual(["reframe"]);
+    expect(matchingSkills("精简智能体指引", t).map((s) => s.name)).toEqual(["no-prose"]);
+    expect(matchingSkills("methods and checks", english).map((s) => s.name)).toEqual(["sharpen"]);
     expect(matchingSkills("TLC", t).map((s) => s.name)).toEqual(["statechart"]);
     expect(matchingSkills("恢复上下文", t).map((s) => s.name)).toEqual([
       "recall",
