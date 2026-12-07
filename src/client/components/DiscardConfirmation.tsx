@@ -17,7 +17,7 @@ export interface DiscardConfirmation {
 }
 
 /** Track one pending discard action and render its confirmation dialog. */
-export function useDiscardConfirm({ common, roles }: PstackTranslations): DiscardConfirmation {
+export function useDiscardConfirm({ common }: PstackTranslations): DiscardConfirmation {
   const [pending, setPending] = useState<(() => void) | undefined>(undefined);
 
   const request = useCallback((action: () => void) => {
@@ -39,8 +39,8 @@ export function useDiscardConfirm({ common, roles }: PstackTranslations): Discar
       <Modal
         open
         tone="warning"
-        title={roles("discardTitle")}
-        description={roles("confirmDiscardChanges")}
+        title={common("discardTitle")}
+        description={common("confirmDiscardChanges")}
         closeLabel={common("close")}
         onClose={cancel}
         footer={
@@ -49,7 +49,7 @@ export function useDiscardConfirm({ common, roles }: PstackTranslations): Discar
               {common("cancel")}
             </Button>
             <Button variant="primary" className="pstack-danger-primary" onClick={confirm}>
-              {roles("discardConfirm")}
+              {common("discardConfirm")}
             </Button>
           </>
         }

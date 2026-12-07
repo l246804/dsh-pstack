@@ -30,7 +30,7 @@ import { isRoute } from "./roles/route.ts";
 
 export const name = "pstack-subagent";
 
-export const inject = ["tools", "subagents", "llm", "pstackPotetoMode"];
+export const inject = ["tools", "subagents", "llm"];
 
 export const TOOL_NAME = "pstack_subagent";
 
@@ -237,7 +237,8 @@ export function apply(ctx: Context, rawConfig?: unknown): void {
     llm: ctx.llm,
     potetoModeSkillPath: POTETO_MODE_SKILL_PATH,
     roleFilePath: pstackHomePaths().models,
-    restrictsSubagentModels: (sessionId) => ctx.pstackPotetoMode.restrictsSubagentModels(sessionId),
+    restrictsSubagentModels: (sessionId) =>
+      ctx.get("pstackPotetoMode")?.restrictsSubagentModels(sessionId) ?? Promise.resolve(false),
   };
   ctx.tools.register(createPstackSubagentTool(runtime, config));
   ctx.tools.register(createPstackInterruptTool(runtime));
@@ -333,13 +334,13 @@ export function createPstackInterruptTool(runtime: DelegationRuntime): ToolDefin
       const agent = parseInterruptTarget(rawArgs);
       const targetId = await runtime.subagents.resolveName(exec.agent, agent, exec.signal);
       runtime.subagents.interrupt(targetId, { kind: "ancestor", agent: exec.agent });
-      return { interrupted: true };
+      return { accepted: true };
     },
   };
 }
 
 interface InterruptResult {
-  interrupted: boolean;
+  accepted: boolean;
 }
 
 const INTERRUPT_TOOL_DESCRIPTION = [
@@ -351,12 +352,12 @@ const INTERRUPT_TOOL_DESCRIPTION = [
 const INTERRUPT_OUTPUT_SCHEMA: JsonSchemaNode = {
   type: "object",
   additionalProperties: false,
-  required: ["interrupted"],
-  properties: { interrupted: { type: "boolean" } },
+  required: ["accepted"],
+  properties: { accepted: { type: "boolean" } },
 };
 
 function renderInterrupt(result: InterruptResult): string {
-  return result.interrupted ? "interrupt admitted to the child" : "interrupt not admitted";
+  return result.accepted ? "interrupt requested for the child" : "interrupt not requested";
 }
 
 /** Read the interrupt target before touching the runtime. */

@@ -77,6 +77,7 @@ export function RoleSettingsView(props: {
         api.status(),
         api.catalogue(controller.signal),
       ]);
+      if (controller.signal.aborted) return;
       applySnapshot(nextSnapshot);
       setCatalogue(nextCatalogue);
     } catch (reason) {

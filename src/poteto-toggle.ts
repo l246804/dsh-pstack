@@ -45,7 +45,7 @@ import { POTETO_SERVICE } from "./poteto/remote.ts";
 import {
   EMPTY_SETTINGS,
   readSettings,
-  writeSettings,
+  updateSettings,
   type PstackSettings,
 } from "./poteto/settings.ts";
 
@@ -65,8 +65,12 @@ const CHECKPOINT_CONTEXT_ORDER = 1;
 // A one-turn interval can share one snapshot across turns when DSH deduplicates identical context.
 const CHECKPOINT_TEXT = `Poteto workflow checkpoint. In the system prompt, find the section beginning “${SECTION_OPENING}” Re-read its opening instructions and the full poteto-mode skill that follows. Apply all relevant rules and required steps before continuing the current request.`;
 const AGENT_TEAM_ENTRY = "@deepseek-ai/dsh-agent-team";
-/** Native tools pstack replaces while the poteto workflow runs. */
-const PSTACK_REPLACED_NATIVE_TOOLS = ["subagent", "subagent_fork", "list_subagent_models"] as const;
+/** Keep single-child delegation and discovery on the pstack path during Poteto (ADR-0019). */
+const POTETO_RESTRICTED_NATIVE_TOOLS = [
+  "subagent",
+  "subagent_fork",
+  "list_subagent_models",
+] as const;
 
 /** Toggle poteto workflow for one Session. */
 export class PotetoModeService extends TypertRemoteService {
@@ -446,12 +450,12 @@ export class PotetoModeService extends TypertRemoteService {
     }
   }
 
-  /** Deny replaced tools before registration and inside program tool registries. */
+  /** Apply the restrictions before registration and inside program tool registries. */
   private ensureNativeToolsRestricted(agent: Agent): void {
     if (this.lifts.has(agent) || this.restricting.has(agent)) return;
     this.restricting.add(agent);
     try {
-      this.lifts.set(agent, agent.ctx.tools.restrict({ deny: PSTACK_REPLACED_NATIVE_TOOLS }));
+      this.lifts.set(agent, agent.ctx.tools.restrict({ deny: POTETO_RESTRICTED_NATIVE_TOOLS }));
     } finally {
       this.restricting.delete(agent);
     }
@@ -470,9 +474,7 @@ export class PotetoModeService extends TypertRemoteService {
   }
 
   private persistSettings(patch: Partial<PstackSettings>): void {
-    const next = { ...this.settings, ...patch };
-    writeSettings(next);
-    this.settings = next;
+    this.settings = updateSettings(patch);
   }
 
   private checkpointSettingsFor(agent: Agent): Promise<PotetoCheckpointSettings> {

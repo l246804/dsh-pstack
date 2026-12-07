@@ -19,8 +19,13 @@ export function versionAt(work: string, manifest: string, sha: string): string |
 }
 
 /** Newest commit that entered the version, including a plugin's first publication. */
-export function resolveVersionCommit(work: string, manifest: string, version: string): string {
-  const history = git(["log", "--format=%H", "--", manifest], work)
+export function resolveVersionCommit(
+  work: string,
+  manifest: string,
+  version: string,
+  ref: string,
+): string {
+  const history = git(["log", "--format=%H", ref, "--", manifest], work)
     .trim()
     .split("\n")
     .filter(Boolean);

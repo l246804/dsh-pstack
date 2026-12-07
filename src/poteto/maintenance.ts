@@ -304,7 +304,9 @@ export async function repairLegacySession(
   const previousRecord = table.get(source.sessionId);
   const backupPath = nextBackupPath(source.logPath);
   copyFileSync(source.logPath, backupPath);
-  await table.put(source.sessionId, { enabled });
+  // A sidecar record written after the legacy log is the user's current
+  // choice; only seed the sidecar on a first migration.
+  if (previousRecord === undefined) await table.put(source.sessionId, { enabled });
   try {
     const repaired = parsed.events.map((event) =>
       isLegacyEvent(event) ? { ...event, ignorable: true } : event,
@@ -368,7 +370,7 @@ export async function executeRepairQueue(
           await handle.close();
         }
       }
-      repaired += 1;
+      if (result.changed) repaired += 1;
     } catch (error) {
       if (result?.changed === true) {
         try {

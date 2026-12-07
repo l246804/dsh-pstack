@@ -11,7 +11,7 @@
 | Tools | 每项工具或操作的替代名称和缺失处理。映射到插件工具时只补调用者必知的一条约束，用途见 Plugin tools。 |
 | Subagent fields | 跟随当前上游 harness 字段逐项更新。写明省略、放入 prompt 或 agent 文件、或改用哪个字段。 |
 | Models | provider、model、reasoning effort 的映射和发现不可用时的默认或继承行为。角色文件写位置、读取者、读取时机及缺失行为，字段和默认值指向配置或类型。模型清单由运行时提供。 |
-| setup-pstack（native） | 写 `/setup-pstack` 在原生环境下发现、保存和回读路由的方式。发布版的配置步骤由随包技能维护。 |
+| setup-pstack（native） | 写原生路由发现、已知格式的角色文件如何更新和回读，以及文件缺失或格式未知时如何呈现确认结果。发布版文件结构和配置步骤由随包技能维护。 |
 | Paths | 每个路径差异的 DSH 位置、读取限制与生成物边界。 |
 | Cursor-only features | 逐项明确跳过、替代、阻止或报告的默认动作。专用本地工具或技能归 Local replacements。 |
 
@@ -23,6 +23,6 @@ src 可按能力增加独立扩展块，按依赖插入正文。没有内容的�
 
 ## 边界与检查
 
-省略实现细节、工具参数清单、枚举、返回形状、错误分支和 schema 字面量，必要时指向工具或配置。原生 setup-pstack 需要给出待写文件的最小结构和解析目标路径所需的家目录默认值。用占位符代替实际模型、provider、路由、主机、账号、私库和本地路径。省略包布局、官方插件清单、具体包名、开关和安装步骤。
+省略实现细节、工具参数清单、枚举、返回形状、错误分支和 schema 字面量，必要时指向工具或配置。原生 setup-pstack 保留定位角色文件所需的家目录默认值。用占位符代替实际模型、provider、路由、主机、账号、私库和本地路径。省略包布局、官方插件清单、具体包名、开关和安装步骤。
 
 native 每条核心表格行在 `native/dsh-evidence.md` 有可复查证据。修改答案时同步译文的块顺序、节数、行数、Cursor 项及代码标识符。改变块的编写契约时更新本规则。生成前人工核对结构、跨块重复、未定义的内部简称，以及 `Local replacements` 只含真实替代项；native 由 `native/scripts/generate-pstack.ts` 生成，运行 `vp run native:generate:check` 验证。

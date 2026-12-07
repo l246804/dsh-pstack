@@ -25,9 +25,9 @@ export interface PotetoModeToggleInjected extends PotetoModeInjected {
 
 export function PotetoModeToggle(
   props: PotetoModeToggleInjected &
-    Pick<PropsRuntime<"conversation.input.model.options">, "useProjection">,
+    Pick<PropsRuntime<"conversation.input.model.options">, "useProjection" | "locked">,
 ): ReactElement | null {
-  const { sessionId, readMode, selectMode, t, useProjection } = props;
+  const { sessionId, readMode, selectMode, t, useProjection, locked } = props;
   // The projection carries the first-paint snapshot from the storage sidecar.
   // Live changes update local state and the shared browser event.
   const projected = useProjection("potetoMode");
@@ -84,7 +84,7 @@ export function PotetoModeToggle(
       <Switch
         className="pstack-poteto-switch"
         checked={effectiveMode}
-        disabled={pending}
+        disabled={pending || locked}
         label={t("label")}
         onChange={select}
       />

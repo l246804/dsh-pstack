@@ -1,6 +1,6 @@
 /** Repair tab for scanning and queueing legacy session repair. */
 
-import { useMemo, useState, type ReactElement } from "react";
+import { useMemo, useRef, useState, type ReactElement } from "react";
 
 import { Button, Checkbox, Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { Loading, SettingRow } from "../components/ui.tsx";
@@ -63,12 +63,14 @@ export function MaintenanceSettingsView(props: {
   const [queuing, setQueuing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const scanSequence = useRef(0);
 
   const groups = useMemo(() => groupByWorkspace(sessions ?? []), [sessions]);
   const selectedCount =
     sessions?.filter((session) => selectedIds.has(session.sessionId)).length ?? 0;
 
   const scan = (): void => {
+    const sequence = ++scanSequence.current;
     setScanning(true);
     setSessions(undefined);
     setSelectedIds(new Set());
@@ -78,15 +80,19 @@ export function MaintenanceSettingsView(props: {
       .scan()
       .then(
         (result) => {
+          if (sequence !== scanSequence.current) return;
           setSessions(result.sessions);
           setSelectedIds(new Set(result.sessions.map((session) => session.sessionId)));
           setFailures(result.failures);
         },
         (reason: unknown) => {
+          if (sequence !== scanSequence.current) return;
           setError(t("maintenanceScanFailed", { message: describeError(reason) }));
         },
       )
-      .finally(() => setScanning(false));
+      .finally(() => {
+        if (sequence === scanSequence.current) setScanning(false);
+      });
   };
 
   const openDialog = (): void => {

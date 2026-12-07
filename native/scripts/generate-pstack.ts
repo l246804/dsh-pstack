@@ -68,7 +68,9 @@ const {
 
 if (checkMode) {
   const onDisk = new Map(
-    existsSync(OUT) ? walk(OUT).map((path) => [relative(OUT, path), file(path)]) : [],
+    existsSync(OUT)
+      ? walk(OUT).map((path) => [relative(OUT, path).split("\\").join("/"), file(path)])
+      : [],
   );
   const drifted = [...new Set([...rendered.keys(), ...onDisk.keys()])]
     .sort((left, right) => left.localeCompare(right))

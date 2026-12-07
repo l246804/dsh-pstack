@@ -24,6 +24,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | --- | --- |
 | `subagent_type: generalPurpose` | 没有这个字段；省略它。子代理就是普通的 `subagent`，任务写进 `prompt`。 |
 | `poteto-agent`, `comment-sicko` | 没有原生预设。读取 `<pstack>/agents/<name>.md` 并作为 `prompt` 传入，或自己写出角色说明。 |
+| `poteto-agent` 文件里的 `model:` 行 | 它保存的是 Cursor slug。DSH 没有字段消费它；忽略它，委派工具提供 `provider`/`model` 参数时使用这些参数，否则让子代理继承父级路由。 |
 | `readonly: true` | 没有沙箱参数。在 `prompt` 写“不要编辑文件”，依赖会话权限模式，并在事后检查 `git status`。 |
 | `readonly: false` | 省略；在会话权限模式下子代理可写。 |
 | `environment: "cloud"` | 没有云代理。有 `enter_worktree` 这类工作树工具时，进入工作树并在其中工作；否则写跳过行。 |
@@ -38,18 +39,18 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | Cursor | DeepSeek Harness |
 | --- | --- |
 | `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | 拆成 `provider`、`model` 和 `reasoning_effort`，并去掉 `-fast`。只有委派工具启用模型选择时才有这些参数，而且只有宿主设置允许该路由时才生效；选择关闭时调用会被拒绝，子代理留在父级路由。工具提供 `list_subagent_models` 时用发现到的 id；发现或选择不可用时省略这些参数，并说明子代理继承父级路由。 |
-| A `grok-*`, `gpt-*`, or other non-Claude slug | 选最接近的已公布路由。没有匹配时省略 `provider` 和 `model`，让子代理继承父级路由，并说明这一点。 |
+| A `gemini-*` or other non-Claude slug | 选最接近的已公布路由。没有匹配时省略 `provider` 和 `model`，让子代理继承父级路由，并说明这一点。 |
 | `auto` or `inherit-parent` | 省略 `provider`、`model` 和 `reasoning_effort`；子代理继承父级路由。 |
-| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | 基础 DeepSeek Harness 没有 `.mdc` rules 目录，也从不加载它。pstack 角色文件是 `$DSH_HOME/pstack/models.json`；基础 DeepSeek Harness 不读它，所以它存在时在委派前自行读取。 |
-| A role value `<model> <effort>`, such as `opus high` | 使用 setup-pstack 段描述的结构化 route 对象；不要把 `provider/model` 拼成字符串或再拆开。 |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | 用 `$DSH_HOME/pstack/models.json` 保存角色选择。文件存在时由调用方在委派前读取，未配置的角色继承父路由。 |
+| A role value `<model> <effort>`, such as `opus high` | 工具支持模型选择时，分别传入 `provider`、`model` 和可选的 `reasoning_effort`。 |
 
 ## setup-pstack
 
-`/setup-pstack` 从 `$DSH_HOME/pstack/models.json` 加载并保存配置。DSH 家目录默认为 `~/.dsh`。
+`$DSH_HOME` 默认为 `~/.dsh`。
 
-1. 用 `list_subagent_models` 发现可用路由，发现不可用时请用户提供路由。按 `/setup-pstack` 中的角色和预算选项配置，使用已确认的路由和已公布的推理强度。
-2. 将确认后的选择保存为完整 JSON 文档，包含 `version: 2`、可选的 `budget` 字符串及 `roles` 对象。每个角色对应一个有序数组，条目为 `{ kind: "route", provider, model, effort? }` 或 `{ kind: "inherit", alias: "inherit-parent" }`。`"auto"` 也是继承别名。保留用户未改动的选择。缺失的角色继承父路由。
-3. 读回已保存的 JSON，确认角色条目与已确认的选择一致后报告成功。
+1. 用 `list_subagent_models` 发现可用路由，发现不可用时请用户提供路由。根据可用路由和已公布的推理强度确认角色及预算选择。
+2. 能识别现有角色文件的格式时，沿用该格式保存已确认的变更，保留未改动的选择。读回 JSON 核对变更后再报告成功。
+3. 文件缺失或格式未知时，展示已确认的选择，并说明尚未保存。
 
 ## 路径
 
@@ -61,7 +62,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | 文件存在时用 `<pstack>/<path>`。读本地副本，不要抓取；需要时把 URL 给用户。 |
 | Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<workspace-key>/<session-id>/`，每个会话一个日志。可选 session search 增加模型可见的搜索工具。 |
 
-## Cursor-only features
+## Cursor 专属功能
 
 跳过步骤时，写明 `Skipped in DeepSeek Harness: <step>. <reason>.`，然后继续，不追问或重试。后续步骤需要缺失的产物时，保留占位符，并在这条说明中点名。跳过不算通过。
 

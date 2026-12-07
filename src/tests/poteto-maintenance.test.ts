@@ -132,6 +132,25 @@ describe("poteto legacy session maintenance", () => {
     });
   });
 
+  it("keeps a sidecar selection written after the legacy log", async () => {
+    await withTempDir(async (dir) => {
+      const logPath = writeLegacyLog(dir);
+      const table = memoryTable();
+      await table.put("session-1", { enabled: false });
+      const ref = { sessionId: "session-1", workspace: "/work/repo", logPath };
+
+      const repaired = await repairLegacySession(ref, table);
+
+      expect(repaired.changed).toBe(true);
+      expect(table.get("session-1")).toEqual({ enabled: false });
+      expect(readEvents(logPath).map((event) => event["ignorable"])).toEqual([
+        undefined,
+        true,
+        true,
+      ]);
+    });
+  });
+
   it("restores both the log and the sidecar when validation fails", async () => {
     await withTempDir(async (dir) => {
       const logPath = writeLegacyLog(dir);
@@ -169,6 +188,13 @@ describe("poteto legacy session maintenance", () => {
         true,
       ]);
       expect(table.get("session-1")).toEqual({ enabled: true });
+
+      const noOp = await executeRepairQueue(queue, [ref], {
+        table,
+        openRead: async () => ({ read: async () => undefined, close: async () => undefined }),
+        isLive: () => false,
+      });
+      expect(noOp).toEqual({ repaired: 0, failed: [] });
 
       const skipped = await executeRepairQueue(queue, [ref], {
         table,

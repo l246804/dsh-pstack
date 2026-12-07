@@ -1,6 +1,6 @@
 /** Plugin-detail action and configuration dialog for dsh-pstack. */
 
-import { useEffect, useId, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from "react";
 import type { PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-plugin-manager/client";
 import { focusWithoutRing, Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
@@ -8,7 +8,11 @@ import { focusWithoutRing, Modal } from "@deepseek-ai/dsh-client-ui-primitives/c
 import { IconSettings } from "../components/icons.tsx";
 import { RecommendedPluginsView, type PluginManagerApi } from "./RecommendedPluginsPage.tsx";
 import { RoleSettingsView, type RoleSettingsApi } from "./RoleSettingsPage.tsx";
-import { GeneralSettingsView, type PotetoSettingsApi } from "./GeneralSettingsPage.tsx";
+import {
+  GeneralSettingsView,
+  type GeneralSettingsHandle,
+  type PotetoSettingsApi,
+} from "./GeneralSettingsPage.tsx";
 import {
   MaintenanceSettingsView,
   type MaintenanceSettingsApi,
@@ -39,18 +43,31 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
   const [visited, setVisited] = useState<ReadonlySet<ConfigTab>>(
     () => new Set<ConfigTab>(["general"]),
   );
-  const [rolesDirty, setRolesDirty] = useState(false);
+  const generalSettings = useRef<GeneralSettingsHandle>(null);
+  const rolesDirty = useRef(false);
+  const closing = useRef(false);
+  const onRolesDirtyChange = useCallback((dirty: boolean) => {
+    rolesDirty.current = dirty;
+  }, []);
   const tabsId = useId();
   const { roleApi, pluginApi, potetoApi, maintenanceApi, translations, onClose } = props;
 
   const { request: requestDiscard, dialog: discardDialog } = useDiscardConfirm(translations);
 
-  const requestClose = (): void => {
-    if (rolesDirty) {
-      requestDiscard(onClose);
-      return;
+  const requestClose = async (): Promise<void> => {
+    if (closing.current) return;
+    closing.current = true;
+    try {
+      const outcome = await generalSettings.current?.prepareToClose();
+      if (outcome === "keep-open") {
+        setTab("general");
+        return;
+      }
+      if (outcome === "discard" || rolesDirty.current) requestDiscard(onClose);
+      else onClose();
+    } finally {
+      closing.current = false;
     }
-    onClose();
   };
 
   const selectTab = (next: ConfigTab): void => {
@@ -59,10 +76,16 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
   };
 
   const pages: Record<ConfigTab, ReactElement> = {
-    general: <GeneralSettingsView api={potetoApi} translations={translations} />,
+    general: (
+      <GeneralSettingsView ref={generalSettings} api={potetoApi} translations={translations} />
+    ),
     plugins: <RecommendedPluginsView api={pluginApi} translations={translations} />,
     roles: (
-      <RoleSettingsView api={roleApi} translations={translations} onDirtyChange={setRolesDirty} />
+      <RoleSettingsView
+        api={roleApi}
+        translations={translations}
+        onDirtyChange={onRolesDirtyChange}
+      />
     ),
     maintenance: <MaintenanceSettingsView api={maintenanceApi} translations={translations} />,
   };
@@ -81,7 +104,7 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
       open
       title={translations.config("dialogTitle")}
       closeLabel={translations.common("close")}
-      onClose={requestClose}
+      onClose={() => void requestClose()}
       className="pstack-config-modal"
       contentClassName="pstack-modal-content"
     >

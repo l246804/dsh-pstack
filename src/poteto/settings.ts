@@ -1,6 +1,8 @@
 /** Global session defaults persisted in `$DSH_HOME/pstack/settings.json`. */
 
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 import { writeFileAtomically } from "../lib/atomic-write.ts";
 import { pstackHomePaths } from "../pstack/home.ts";
@@ -54,7 +56,16 @@ export function readSettings(path: string = settingsFilePath()): PstackSettings 
   }
 }
 
-/** Persist the settings document atomically so a crash cannot leave it half-written. */
-export function writeSettings(settings: PstackSettings, path: string = settingsFilePath()): void {
-  writeFileAtomically(path, `${JSON.stringify(settings, null, 2)}\n`);
+/** Merge a patch while holding a writer lock shared by profiles using this DSH home. */
+export function updateSettings(
+  patch: Partial<PstackSettings>,
+  path: string = settingsFilePath(),
+): PstackSettings {
+  mkdirSync(dirname(path), { recursive: true });
+  // SQLite releases the lock on close or process exit. The JSON remains the settings store.
+  using lock = new DatabaseSync(`${path}.lock`, { timeout: 2000 });
+  lock.exec("BEGIN IMMEDIATE");
+  const next = { ...readSettings(path), ...patch };
+  writeFileAtomically(path, `${JSON.stringify(next, null, 2)}\n`);
+  return next;
 }

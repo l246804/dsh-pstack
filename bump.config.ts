@@ -8,10 +8,19 @@ import {
   syncReleaseMetadata,
 } from "./scripts/release-metadata.ts";
 
+/** A local rehearsal without a release commit or tag must not write release rows. */
+export function shouldSyncReleaseMetadata(options: {
+  readonly commit?: unknown;
+  readonly tag?: unknown;
+}): boolean {
+  return options.commit !== undefined && options.tag !== undefined;
+}
+
 /** Sync the localized compatibility tables and README badges after the bump and before the release commit. */
 export default defineConfig({
   files: ["package.json"],
   execute: (operation) => {
+    if (!shouldSyncReleaseMetadata(operation.options)) return;
     const metadata = releaseMetadata();
     const result = syncReleaseMetadata(metadata);
     const updatedFiles = new Set(operation.state.updatedFiles);
