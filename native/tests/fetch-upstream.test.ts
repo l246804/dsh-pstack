@@ -34,7 +34,8 @@ describe("upstream pin", () => {
     git("init", "-q");
     git("config", "user.name", "Fixture");
     git("config", "user.email", "fixture@example.invalid");
-    git("remote", "add", "origin", source);
+    const remote = "https://audit.invalid/plugins.git";
+    git("remote", "add", "origin", remote);
     writeFileSync(join(source, "pstack", "plugin.json"), JSON.stringify({ version: "1.0.0" }));
     const commit = (content: string): string => {
       writeFileSync(join(source, "pstack", "content.txt"), content);
@@ -45,14 +46,45 @@ describe("upstream pin", () => {
     const first = commit("first");
     const second = commit("second");
     const fetch = (...args: string[]): string =>
-      execFileSync("vpx", [resolve(script), ...args], { cwd: root, encoding: "utf8" });
+      execFileSync("vpx", [resolve(script), ...args], {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        env: {
+          ...process.env,
+          GIT_CONFIG_COUNT: "1",
+          GIT_CONFIG_KEY_0: `url.${pathToFileURL(source).href}.insteadOf`,
+          GIT_CONFIG_VALUE_0: remote,
+        },
+      });
     fetch("--version", "1.0.0", "--commit", first, "--source", source);
-    const firstLock = readFileSync(join(native, "upstream.lock.json"), "utf8");
+    const lockFile = join(native, "upstream.lock.json");
+    const upstreamContent = join(native, "upstream", "content.txt");
+    const firstLock = readFileSync(lockFile, "utf8");
+    expect(JSON.parse(firstLock)).toMatchObject({ source: remote });
+    git("remote", "set-url", "origin", source);
+    expect(() => fetch("--version", "1.0.0", "--commit", second, "--source", source)).toThrow(
+      "A local --source needs a remote origin URL",
+    );
+    git("remote", "set-url", "origin", pathToFileURL(source).href);
+    expect(() => fetch("--version", "1.0.0", "--commit", second, "--source", source)).toThrow(
+      "A local --source needs a remote origin URL",
+    );
+    git("remote", "remove", "origin");
+    expect(() => fetch("--version", "1.0.0", "--commit", second, "--source", source)).toThrow(
+      "A local --source needs a remote origin URL",
+    );
+    expect(readFileSync(lockFile, "utf8")).toBe(firstLock);
+    expect(readFileSync(upstreamContent, "utf8")).toBe("first");
+    git("remote", "add", "origin", remote);
     fetch("--version", "1.0.0", "--commit", second, "--source", source);
-    expect(readFileSync(join(native, "upstream", "content.txt"), "utf8")).toBe("second");
-    writeFileSync(join(native, "upstream.lock.json"), firstLock);
+    expect(readFileSync(upstreamContent, "utf8")).toBe("second");
+    writeFileSync(lockFile, firstLock);
     fetch();
-    expect(readFileSync(join(native, "upstream", "content.txt"), "utf8")).toBe("first");
+    expect(readFileSync(upstreamContent, "utf8")).toBe("first");
+    rmSync(join(native, "upstream"), { recursive: true });
+    fetch();
+    expect(readFileSync(upstreamContent, "utf8")).toBe("first");
     renameSync(source, `${source}-offline`);
     expect(fetch()).toContain("nothing to fetch");
   });

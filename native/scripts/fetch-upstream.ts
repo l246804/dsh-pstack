@@ -29,6 +29,8 @@
 //   listed as possibly unreleased. Review them against the Cursor marketplace and
 //   pass --commit explicitly to move the pin; the script never moves it for you.
 // - A --commit pin must still resolve to the requested version.
+// - A local --source can restore an existing remote pin. For a new pin, the
+//   checkout's origin must be a Git remote and is recorded in the lock.
 // - Rerunning with the same version is byte-stable for both tree and lock.
 
 import { spawnSync } from "node:child_process";
@@ -37,7 +39,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { git, versionAt, resolveVersionCommit } from "./lib/upstream.ts";
+import { git, isRemoteSource, versionAt, resolveVersionCommit } from "./lib/upstream.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const NATIVE = join(ROOT, "native");
@@ -88,8 +90,34 @@ if (version === undefined && !latest) {
   throw new Error("--version needs a value");
 }
 const path = restoreFromLock ? (lockOnDisk?.path ?? "pstack") : (args.path ?? "pstack");
-const source = args.source ?? lockOnDisk?.source ?? DEFAULT_SOURCE;
+const lockedSource = lockOnDisk?.source;
+if (args.source === undefined && lockedSource !== undefined && !isRemoteSource(lockedSource)) {
+  throw new Error(
+    "native/upstream.lock.json requires a remote source. Rerun with --source <git remote>.",
+  );
+}
+const source = args.source ?? lockedSource ?? DEFAULT_SOURCE;
 const commitOverride = restoreFromLock ? lockOnDisk?.commit : args.commit;
+const localSource = isRemoteSource(source)
+  ? undefined
+  : source.startsWith("file://")
+    ? fileURLToPath(source)
+    : resolve(source);
+let pinnedSource = source;
+if (localSource !== undefined) {
+  if (!existsSync(localSource) || !statSync(localSource).isDirectory()) {
+    throw new Error("--source must be a Git remote or an existing local Git repository.");
+  }
+  pinnedSource =
+    restoreFromLock && lockedSource !== undefined && isRemoteSource(lockedSource)
+      ? lockedSource
+      : git(["config", "--default", "", "--get", "remote.origin.url"], localSource).trim();
+  if (!isRemoteSource(pinnedSource)) {
+    throw new Error(
+      "A local --source needs a remote origin URL to write native/upstream.lock.json.",
+    );
+  }
+}
 
 // The receipt distinguishes same-version pins after a branch switch or --commit update.
 const pinnedTreeManifest = join(NATIVE, "upstream", "plugin.json");
@@ -110,12 +138,12 @@ if (
 // Resolve the work tree: a local git checkout is used as-is; a URL is cloned
 // blobless (GitHub does not allow fetching an arbitrary pinned SHA, so even a
 // restore resolves through a blobless clone of the commit history).
-let work = source;
+let work = localSource ?? source;
 let cloned: string | undefined;
-if (!existsSync(source) || !statSync(source).isDirectory()) {
+if (localSource === undefined) {
   mkdirSync(SCRATCH, { recursive: true });
   cloned = join(SCRATCH, `clone-${Date.now()}`);
-  git(["clone", "--filter=blob:none", "--no-checkout", source, cloned], ROOT);
+  git(["clone", "--filter=blob:none", "--no-checkout", "--", source, cloned], ROOT);
   work = cloned;
 }
 
@@ -134,16 +162,6 @@ function fullSha(sha: string, atWork: string): string {
   return /^[0-9a-f]{40}$/.test(sha) ? sha : git(["rev-parse", sha], atWork).trim();
 }
 
-/** The canonical origin URL, read from the checkout's config without a spawn. */
-function remoteUrl(atWork: string, fallback: string): string {
-  const config = join(atWork, ".git", "config");
-  if (existsSync(config)) {
-    const match = readFileSync(config, "utf8").match(/\[remote "origin"\][^[]*?url = (\S+)/);
-    if (match) return match[1];
-  }
-  return /^https?:\/\//.test(fallback) ? fallback : DEFAULT_SOURCE;
-}
-
 let bump: string | undefined;
 let followUps: string[] = [];
 if (commitOverride) {
@@ -160,7 +178,6 @@ if (commitOverride) {
 }
 
 // Extract the subtree at the pin. native/upstream/ holds the tree root itself.
-const pinnedSource = remoteUrl(work, source);
 mkdirSync(SCRATCH, { recursive: true });
 const target = join(NATIVE, "upstream");
 const archive = join(SCRATCH, `archive-${Date.now()}.tar`);

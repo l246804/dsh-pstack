@@ -9,6 +9,23 @@ export function git(gitArgs: string[], cwd: string): string {
   return result.stdout;
 }
 
+/** Recognize Git network URLs and SSH's scp-like syntax. */
+export function isRemoteSource(source: string): boolean {
+  if (source.includes("://")) {
+    const url = URL.parse(source);
+    return (
+      url !== null &&
+      url.hostname !== "" &&
+      /^(?:https?|ssh|git|git\+ssh|ssh\+git|ftps?):$/.test(url.protocol)
+    );
+  }
+  // A Windows drive prefix also contains a colon.
+  return (
+    !/^[a-z]:/i.test(source) &&
+    /^(?:[^@/:\\\s]+@)?(?:\[[\da-f:.]+\]|[\w.-]+):[^:\s]\S*$/i.test(source)
+  );
+}
+
 export function versionAt(work: string, manifest: string, sha: string): string | undefined {
   // ls-tree distinguishes an absent manifest from an invalid ref or failed Git operation.
   const object = git(["ls-tree", "--format=%(objectname)", sha, "--", manifest], work).trim();
