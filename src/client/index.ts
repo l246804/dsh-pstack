@@ -18,6 +18,7 @@ import { type PstackPotetoModeNamespace } from "../poteto/remote.ts";
 import { createPstackConfigAction } from "./pages/PstackConfigDialog.tsx";
 import { PotetoModeToggle } from "./components/PotetoModeToggle.tsx";
 import { POTETO_MODE_EVENT } from "./lib/poteto-mode.ts";
+import css from "./lib/styles.css?inline";
 import { PotetoModeBadge } from "./components/PotetoModeBadge.tsx";
 import { ManualSkillPicker } from "./components/ManualSkillPicker.tsx";
 import { showToast } from "./lib/toast.ts";
@@ -26,6 +27,10 @@ import type { PluginManagerApi } from "./pages/RecommendedPluginsPage.tsx";
 import type { RoleSettingsApi } from "./pages/RoleSettingsPage.tsx";
 import type { PotetoSettingsApi } from "./pages/GeneralSettingsPage.tsx";
 import type { MaintenanceSettingsApi } from "./pages/MaintenanceSettingsPage.tsx";
+
+export const stylesheets = {
+  "styles.css": { text: () => css },
+};
 
 /** Browser services this plugin needs. `remote.pluginManager` stays optional, so roles load without it. */
 export const inject = ["remote", "slots", "locale"];
