@@ -1,6 +1,6 @@
 /** Plugin-detail action and configuration dialog for dsh-pstack. */
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from "react";
+import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import type { PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-plugin-manager/client";
 import { focusWithoutRing, Modal } from "@deepseek-ai/dsh-client-ui-primitives/client";
@@ -8,18 +8,15 @@ import { focusWithoutRing, Modal } from "@deepseek-ai/dsh-client-ui-primitives/c
 import { IconSettings } from "../components/icons.tsx";
 import { RecommendedPluginsView, type PluginManagerApi } from "./RecommendedPluginsPage.tsx";
 import { RoleSettingsView, type RoleSettingsApi } from "./RoleSettingsPage.tsx";
-import {
-  GeneralSettingsView,
-  type GeneralSettingsHandle,
-  type PotetoSettingsApi,
-} from "./GeneralSettingsPage.tsx";
+import { GeneralSettingsView, type PotetoSettingsApi } from "./GeneralSettingsPage.tsx";
 import {
   MaintenanceSettingsView,
   type MaintenanceSettingsApi,
 } from "./MaintenanceSettingsPage.tsx";
-import { Button, SegmentedTabs } from "../components/ui.tsx";
+import { Button, SegmentedTabs, Spinner } from "../components/ui.tsx";
 import { useDiscardConfirm } from "../components/DiscardConfirmation.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
+import type { SettingsCloseHandle } from "./settings-close.ts";
 
 export interface PstackConfigDialogProps {
   readonly roleApi: RoleSettingsApi;
@@ -43,12 +40,10 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
   const [visited, setVisited] = useState<ReadonlySet<ConfigTab>>(
     () => new Set<ConfigTab>(["general"]),
   );
-  const generalSettings = useRef<GeneralSettingsHandle>(null);
-  const rolesDirty = useRef(false);
+  const generalSettings = useRef<SettingsCloseHandle>(null);
+  const roleSettings = useRef<SettingsCloseHandle>(null);
   const closing = useRef(false);
-  const onRolesDirtyChange = useCallback((dirty: boolean) => {
-    rolesDirty.current = dirty;
-  }, []);
+  const [waitingForSave, setWaitingForSave] = useState(false);
   const tabsId = useId();
   const { roleApi, pluginApi, potetoApi, maintenanceApi, translations, onClose } = props;
 
@@ -58,15 +53,19 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
     if (closing.current) return;
     closing.current = true;
     try {
-      const outcome = await generalSettings.current?.prepareToClose();
-      if (outcome === "keep-open") {
-        setTab("general");
+      const general = generalSettings.current?.prepareToClose();
+      const roles = roleSettings.current?.prepareToClose();
+      if (general instanceof Promise || roles instanceof Promise) setWaitingForSave(true);
+      const [generalOutcome, rolesOutcome] = await Promise.all([general, roles]);
+      if (generalOutcome === "keep-open" || rolesOutcome === "keep-open") {
+        setTab(generalOutcome === "keep-open" ? "general" : "roles");
         return;
       }
-      if (outcome === "discard" || rolesDirty.current) requestDiscard(onClose);
+      if (generalOutcome === "discard" || rolesOutcome === "discard") requestDiscard(onClose);
       else onClose();
     } finally {
       closing.current = false;
+      setWaitingForSave(false);
     }
   };
 
@@ -80,13 +79,7 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
       <GeneralSettingsView ref={generalSettings} api={potetoApi} translations={translations} />
     ),
     plugins: <RecommendedPluginsView api={pluginApi} translations={translations} />,
-    roles: (
-      <RoleSettingsView
-        api={roleApi}
-        translations={translations}
-        onDirtyChange={onRolesDirtyChange}
-      />
-    ),
+    roles: <RoleSettingsView ref={roleSettings} api={roleApi} translations={translations} />,
     maintenance: <MaintenanceSettingsView api={maintenanceApi} translations={translations} />,
   };
 
@@ -107,6 +100,14 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
       onClose={() => void requestClose()}
       className="pstack-config-modal"
       contentClassName="pstack-modal-content"
+      footer={
+        waitingForSave ? (
+          <div className="pstack-row" role="status">
+            <Spinner />
+            {translations.common("saving")}
+          </div>
+        ) : undefined
+      }
     >
       <SegmentedTabs
         label={translations.config("tabsLabel")}
@@ -114,7 +115,7 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
         onChange={selectTab}
         items={[tabItem(CONFIG_TABS[0]), ...CONFIG_TABS.slice(1).map(tabItem)]}
       />
-      <main className="pstack-body pstack-scroll">
+      <main className="pstack-body pstack-scroll" inert={waitingForSave}>
         {CONFIG_TABS.map(([value]) =>
           visited.has(value) ? (
             <div
