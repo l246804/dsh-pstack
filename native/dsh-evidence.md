@@ -44,9 +44,9 @@
 
 | dsh.md 行 | DSH 证据 |
 | --- | --- |
-| DSH 无 rules 目录、角色文件位置 | `dsh-agent-instructions/src/config.ts` 的默认文件候选与 `src/render.ts` 的 `USER_GLOBAL_FILE`；`dsh-home-paths/src/index.ts` 的 `resolveDshHome`（`$DSH_HOME` 默认 `~/.dsh`）；base 无读取 `$DSH_HOME/pstack/models.json` 的路径 |
+| DSH 家目录默认值 | `dsh-home-paths/src/index.ts` 的 `resolveDshHome` 将 `$DSH_HOME` 默认设为 `~/.dsh`。 |
 | 模型发现与可用推理强度 | `dsh-tool-subagent` 的 `list_subagent_models` 受 `modelDiscovery` 控制。`dsh-base` 不注册，Web standard preset 注册。 |
-| 角色文件格式与回读 | [角色文件契约](../src/roles/role-store.ts) 定义版本 2、可选 `budget` 和 `roles` 数组条目，[路由定义](../src/roles/route.ts) 定义显式路由及继承条目。原生会话用文件读取回查写入的 JSON。 |
+| 更新和回读已有角色文件 | 原生会话可以用文件工具读取和更新普通 JSON 文件，再回读核对。模型路由仍由原生委派工具及宿主设置决定，见上方 Models。 |
 
 ## Paths
 

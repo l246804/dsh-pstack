@@ -41,16 +41,16 @@ Use the calling interface DSH provides for each mapped tool:
 | `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | Split it into `provider`, `model`, and `reasoning_effort`, and drop `-fast`. The arguments appear only when the delegation tool enables model selection, and they take effect only when the host settings allow that route; with selection disabled the call is rejected and the child stays on the parent route. Discover ids with `list_subagent_models` when the tool offers it; when discovery or selection is unavailable, omit the arguments and say the child inherits the parent route. |
 | A `gemini-*` or other non-Claude slug | Pick the closest advertised route. If none matches, omit `provider` and `model` so the child inherits the parent route, and say so. |
 | `auto` or `inherit-parent` | Omit `provider`, `model`, and `reasoning_effort`; the child inherits the parent route. |
-| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | Base DeepSeek Harness has no `.mdc` rules directory and never loads one. The pstack role file is `$DSH_HOME/pstack/models.json`; base DeepSeek Harness does not read it, so read it yourself before delegation when it exists. |
-| A role value `<model> <effort>`, such as `opus high` | Use the structured route object described under setup-pstack; never join or split a `provider/model` string. |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | Use `$DSH_HOME/pstack/models.json` for saved role choices. The caller reads this JSON before delegation when it exists and uses the parent route for an unconfigured role. |
+| A role value `<model> <effort>`, such as `opus high` | When the tool supports model selection, pass the route as separate `provider`, `model`, and optional `reasoning_effort` arguments. |
 
 ## setup-pstack
 
-Use `$DSH_HOME/pstack/models.json` for `/setup-pstack`'s load and save steps. DSH home defaults to `~/.dsh`.
+`$DSH_HOME` defaults to `~/.dsh`.
 
-1. Discover available routes with `list_subagent_models`, or ask the user for routes when discovery is unavailable. Follow the role and budget choices in `/setup-pstack` using confirmed routes and advertised efforts.
-2. Save the confirmed choices as a complete JSON document with `version: 2`, an optional `budget` string, and a `roles` object. Each role maps to an ordered array of `{ kind: "route", provider, model, effort? }` or `{ kind: "inherit", alias: "inherit-parent" }` entries. `"auto"` is also an inherit alias. Preserve existing choices the user leaves alone. A missing role inherits the parent route.
-3. Read the saved JSON and confirm that the role entries match the choices before reporting success.
+1. Discover available routes with `list_subagent_models`, or ask the user for routes when discovery is unavailable. Confirm the role and budget choices using available routes and advertised efforts.
+2. If the existing role file has a format you recognize, save the confirmed changes in that format and preserve untouched choices. Read the JSON back and verify the changes before reporting success.
+3. If the file is missing or its format is unknown, show the confirmed choices and report them as unsaved.
 
 ## Paths
 

@@ -1,4 +1,4 @@
-# pstack in DeepSeek Harness
+# DeepSeek Harness 中的 pstack
 
 pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表格映射技能里的每个 Cursor 名称。`<pstack>` 指已安装的 `dsh-pstack` 包中存放 `skills/` 和 `docs/` 的目录。
 
@@ -8,7 +8,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 - 通过其他工具提供：按该工具的说明调用对应能力。
 - 没有可用入口：按对应行的说明替代或跳过。
 
-## Plugin tools
+## 插件工具
 
 | Tool | Purpose |
 | --- | --- |
@@ -17,17 +17,17 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | `pstack_models` | 列出本部署为 setup 发现提供的 `provider`、`model` 和 `reasoning_effort` 路由。它不读取角色文件；角色查询用 `pstack_roles`。列出的路由在调用时仍可能失败。 |
 | `pstack_roles` | 报告每个角色的已配置路由、可用 `efforts` 和默认档位。任何角色到模型的查询都用它，给 `pstack_subagent` 选模型时使用这些路由值。 |
 
-## Tools
+## 工具
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
-| `Task` | `pstack_subagent` 替代 `Task`；在同一消息里按子代理数多次调用。参数以工具 schema 为准，路由选择见 §Models。 |
+| `Task` | `pstack_subagent` 替代 `Task`；在同一消息里按子代理数多次调用。参数以工具 schema 为准，路由选择见「模型」。 |
 | `AskQuestion` | `ask_user_question` 接收一批带选项和自由输入的问题。只有活跃的根代理有人工回答者；被委派的子代理把问题留在结果里。工具不可用时用纯文本提问。 |
 | Open a todolist | `todo_write` 替换整个列表，没有 `skipped` 状态。跳过的步骤保持可见，在 `content` 中写 `skip: <reason> - <step>`，状态设为 `completed`。 |
 | Run another pstack skill (`/name` 或 "the **name** skill") | 会话技能目录里的技能用原生 `skill`；用户 `/name` 手势会直接注入技能。被 `disable-model-invocation: true` 隐藏的上游 pstack 技能，读取 `<pstack>/skills/<name>/SKILL.md`。内置帮助技能是 `poteto-help`。 |
 | `Grep`, `Glob` | `grep` 和 `glob` 是原生工具；只有两者都不存在时才用 `bash` 的 `rg`。 |
 
-## Subagent fields
+## 子代理字段
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
@@ -51,7 +51,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 用板时，先创建任务，再用 `name` 启动 child，把任务 reassign 给这个名称，并把任务 id 写进 child prompt。每次更新前重读任务。只有 owner 完成任务。Lead 代为收尾前先把任务 reassign 给 Lead。`pstack_roles` 报告的是模型路由，不是 Team 成员。
 
-## Models
+## 模型
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
@@ -63,7 +63,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 子代理换路由时，省略 `reasoning_effort` 使用目标模型默认档位；沿用父路由时，省略则保留父级 effort。
 
-## Paths
+## 路径
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
@@ -73,7 +73,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | 包内存在该文件时使用 `<pstack>/<path>`。读取本地副本，需要链接时给用户公开 URL。 |
 | Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<workspace-key>/<session-id>/`。可选 session search 增加面向模型的搜索工具。 |
 
-## Local replacements
+## 本地替代
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
@@ -83,7 +83,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | `/automate` | 用 `writing-for-agents` 把已验证的工作模式写成个人技能；历史搜索不可用时用可用的会话证据。 |
 | `control-ui`, `control-cli`, `cursor-team-kit` | 使用 vendored 指令技能；浏览器或 PTY 依赖写在其 `SKILL.md`。 |
 
-## Cursor-only features
+## Cursor 专属功能
 
 跳过步骤时，写明 `Skipped in DeepSeek Harness: <step>. <reason>.`，然后继续，不追问或重试。后续步骤需要缺失的产物时，保留占位符，并在这条说明中点名。跳过不算通过。
 
