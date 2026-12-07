@@ -2,6 +2,7 @@
 
 const en = {
   pluginsSubtitle: "Optional plugins that enhance the pstack workflow.",
+  loadingStatus: "Loading plugin status…",
   pluginsSummary: "Recommended {enabled}/{total}",
   groupRecommended: "Recommended",
   groupNormal: "Optional",
@@ -44,6 +45,7 @@ const en = {
 
 const zh = {
   pluginsSubtitle: "用于增强 pstack 工作流的可选插件。",
+  loadingStatus: "正在读取插件状态…",
   pluginsSummary: "推荐已启用 {enabled}/{total}",
   groupRecommended: "推荐",
   groupNormal: "可选",

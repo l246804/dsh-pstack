@@ -33,6 +33,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | --- | --- |
 | `subagent_type: generalPurpose` | `agent_preset: "general"`（默认值）加入父 preset 并继承其工具。 |
 | `poteto-agent`, `comment-sicko` | `agent_preset: "poteto-agent"` 或 `agent_preset: "comment-sicko"`。它们是 agent preset，不是 `subagent_type` 值。 |
+| `poteto-agent` 文件里的 `model:` 行 | 它保存的是 Cursor slug。忽略它；从 `pstack_roles` 选择 `provider`、`model` 和 `reasoning_effort`，或省略它们继承父级路由。 |
 | `readonly: true` | `agent_preset: "readonly"` 给子代理只读沙箱。需要写入时用 `general`。 |
 | `readonly: false` | `agent_preset: "general"`。 |
 | `environment: "cloud"` | 没有云代理。可用时用 `enter_worktree` 在本地工作树中工作；否则按规则跳过。 |

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import {
   Button,
   IconChevronDownOutlineRegular,
@@ -27,6 +27,12 @@ export function ManualSkillPicker({
   const trigger = useRef<HTMLButtonElement>(null);
   const available = input.phase === "plain";
   const matches = matchingSkills(query, t);
+
+  useEffect(() => {
+    if (available) return;
+    setOpen(false);
+    setQuery("");
+  }, [available]);
 
   // InputActions has no focus action. Focus this composer's editable root before
   // insertion so Lexical also moves the DOM caret after the inserted command.

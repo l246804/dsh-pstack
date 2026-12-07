@@ -13,8 +13,8 @@ for arg in "$@"; do
 done
 
 NOTES="RELEASE.md"
-if [ ! -f "$NOTES" ]; then
-  echo "error: $NOTES not found. Author this release's notes first (see docs/release-notes.md)." >&2
+if [ ! -f "$NOTES" ] || [ ! -s "$NOTES" ]; then
+  echo "error: $NOTES is missing or empty. Author this release's notes first (see docs/release-notes.md)." >&2
   exit 1
 fi
 if ! git ls-files --error-unmatch "$NOTES" >/dev/null 2>&1; then

@@ -113,6 +113,26 @@ describe("maintenance scripts", () => {
     },
   );
 
+  it("rejects an empty release notes file before bumping", () => {
+    const root = fixture("release-empty-notes", "release.sh");
+    const notes = join(root, "RELEASE.md");
+    writeFileSync(notes, "");
+    writeFileSync(
+      join(root, "package.json"),
+      JSON.stringify({ name: "fixture", version: "1.0.0" }),
+    );
+    const result = spawnSync("bash", [join(root, "scripts", "release.sh"), "patch"], {
+      cwd: root,
+      env: {
+        ...process.env,
+        PATH: `${join(repository, "node_modules", ".bin")}:${process.env.PATH}`,
+      },
+      encoding: "utf8",
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("missing or empty");
+  });
+
   it("compares skills from repository roots and filters explicitly scoped sources", () => {
     const root = fixture("upstream-watch", "upstream-watch.sh");
     const bin = join(root, "bin");

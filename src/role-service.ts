@@ -23,6 +23,8 @@ import type {
   SaveRoleResult,
 } from "./roles/role-wire.ts";
 
+const IDLE_SIGNAL = new AbortController().signal;
+
 /** Read and write `$DSH_HOME/pstack/models.json` for the Web settings page. */
 export class PstackRolesService extends TypertRemoteService {
   static inject = ["llm", "typert", "pstackHome"];
@@ -37,12 +39,12 @@ export class PstackRolesService extends TypertRemoteService {
   }
 
   /** The live model directory used by the page's selectors. */
-  async catalogue(signal: AbortSignal): Promise<CatalogueResult> {
+  async catalogue(signal: AbortSignal = IDLE_SIGNAL): Promise<CatalogueResult> {
     return collectCatalogue(this.llm, undefined, signal);
   }
 
   /** Validate and save one role, then return the reloaded snapshot. */
-  async save(request: SaveRoleRequest, signal: AbortSignal): Promise<SaveRoleResult> {
+  async save(request: SaveRoleRequest, signal: AbortSignal = IDLE_SIGNAL): Promise<SaveRoleResult> {
     signal.throwIfAborted();
     return saveRoleConfiguration(roleFilePath(), request, this.llm, signal);
   }
@@ -50,14 +52,17 @@ export class PstackRolesService extends TypertRemoteService {
   /** Save a batch with shared route discovery and per-row outcomes. */
   async saveMany(
     requests: readonly SaveRoleRequest[],
-    signal: AbortSignal,
+    signal: AbortSignal = IDLE_SIGNAL,
   ): Promise<SaveRoleResult[]> {
     signal.throwIfAborted();
     return saveRoleConfigurations(roleFilePath(), requests, this.llm, signal);
   }
 
   /** Apply a global budget target and return the reloaded snapshot. */
-  async budget(request: BudgetApplyRequest, signal: AbortSignal): Promise<BudgetApplyResult> {
+  async budget(
+    request: BudgetApplyRequest,
+    signal: AbortSignal = IDLE_SIGNAL,
+  ): Promise<BudgetApplyResult> {
     signal.throwIfAborted();
     return saveBudgetConfiguration(roleFilePath(), request, this.llm, signal);
   }

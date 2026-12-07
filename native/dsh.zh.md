@@ -24,6 +24,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | --- | --- |
 | `subagent_type: generalPurpose` | 没有这个字段；省略它。子代理就是普通的 `subagent`，任务写进 `prompt`。 |
 | `poteto-agent`, `comment-sicko` | 没有原生预设。读取 `<pstack>/agents/<name>.md` 并作为 `prompt` 传入，或自己写出角色说明。 |
+| `poteto-agent` 文件里的 `model:` 行 | 它保存的是 Cursor slug。DSH 没有字段消费它；忽略它，委派工具提供 `provider`/`model` 参数时使用这些参数，否则让子代理继承父级路由。 |
 | `readonly: true` | 没有沙箱参数。在 `prompt` 写“不要编辑文件”，依赖会话权限模式，并在事后检查 `git status`。 |
 | `readonly: false` | 省略；在会话权限模式下子代理可写。 |
 | `environment: "cloud"` | 没有云代理。有 `enter_worktree` 这类工作树工具时，进入工作树并在其中工作；否则写跳过行。 |
@@ -38,7 +39,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | Cursor | DeepSeek Harness |
 | --- | --- |
 | `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | 拆成 `provider`、`model` 和 `reasoning_effort`，并去掉 `-fast`。只有委派工具启用模型选择时才有这些参数，而且只有宿主设置允许该路由时才生效；选择关闭时调用会被拒绝，子代理留在父级路由。工具提供 `list_subagent_models` 时用发现到的 id；发现或选择不可用时省略这些参数，并说明子代理继承父级路由。 |
-| A `grok-*`, `gpt-*`, or other non-Claude slug | 选最接近的已公布路由。没有匹配时省略 `provider` 和 `model`，让子代理继承父级路由，并说明这一点。 |
+| A `gemini-*` or other non-Claude slug | 选最接近的已公布路由。没有匹配时省略 `provider` 和 `model`，让子代理继承父级路由，并说明这一点。 |
 | `auto` or `inherit-parent` | 省略 `provider`、`model` 和 `reasoning_effort`；子代理继承父级路由。 |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | 基础 DeepSeek Harness 没有 `.mdc` rules 目录，也从不加载它。pstack 角色文件是 `$DSH_HOME/pstack/models.json`；基础 DeepSeek Harness 不读它，所以它存在时在委派前自行读取。 |
 | A role value `<model> <effort>`, such as `opus high` | 使用 setup-pstack 段描述的结构化 route 对象；不要把 `provider/model` 拼成字符串或再拆开。 |

@@ -24,6 +24,7 @@ Use the calling interface DSH provides for each mapped tool:
 | --- | --- |
 | `subagent_type: generalPurpose` | No such field; omit it. The child is the plain `subagent`, and the task goes in `prompt`. |
 | `poteto-agent`, `comment-sicko` | No native presets. Read `<pstack>/agents/<name>.md` and pass it as `prompt`, or write the role yourself. |
+| The `model:` line in `poteto-agent`'s file | It holds a Cursor slug. No DSH field consumes it; ignore it and use the delegation tool's `provider`/`model` arguments when available, otherwise let the child inherit the parent route. |
 | `readonly: true` | No sandbox argument. Put "do not edit files" in `prompt`, rely on the session permission mode, and check `git status` afterward. |
 | `readonly: false` | Omit; a child under the session permission mode can write. |
 | `environment: "cloud"` | No cloud agents. When a worktree tool such as `enter_worktree` is available, enter a worktree and work there; otherwise skip with the line. |
@@ -38,7 +39,7 @@ Use the calling interface DSH provides for each mapped tool:
 | Cursor | DeepSeek Harness |
 | --- | --- |
 | `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | Split it into `provider`, `model`, and `reasoning_effort`, and drop `-fast`. The arguments appear only when the delegation tool enables model selection, and they take effect only when the host settings allow that route; with selection disabled the call is rejected and the child stays on the parent route. Discover ids with `list_subagent_models` when the tool offers it; when discovery or selection is unavailable, omit the arguments and say the child inherits the parent route. |
-| A `grok-*`, `gpt-*`, or other non-Claude slug | Pick the closest advertised route. If none matches, omit `provider` and `model` so the child inherits the parent route, and say so. |
+| A `gemini-*` or other non-Claude slug | Pick the closest advertised route. If none matches, omit `provider` and `model` so the child inherits the parent route, and say so. |
 | `auto` or `inherit-parent` | Omit `provider`, `model`, and `reasoning_effort`; the child inherits the parent route. |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | Base DeepSeek Harness has no `.mdc` rules directory and never loads one. The pstack role file is `$DSH_HOME/pstack/models.json`; base DeepSeek Harness does not read it, so read it yourself before delegation when it exists. |
 | A role value `<model> <effort>`, such as `opus high` | Use the structured route object described under setup-pstack; never join or split a `provider/model` string. |

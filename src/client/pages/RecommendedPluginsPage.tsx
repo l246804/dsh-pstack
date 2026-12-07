@@ -16,7 +16,7 @@ import {
 } from "../components/icons.tsx";
 import { describeError } from "../../lib/errors.ts";
 import { showToast, type ToastMessage } from "../lib/toast.ts";
-import { Notice, Button, IconButton, Spinner, Switch } from "../components/ui.tsx";
+import { Notice, Loading, Button, IconButton, Spinner, Switch } from "../components/ui.tsx";
 import type { PstackTranslations, PluginsKey } from "../locales/index.ts";
 
 export interface PluginManagerApi {
@@ -156,6 +156,7 @@ export function RecommendedPluginsView(props: {
   const enableAll = async (): Promise<void> => {
     if (targets.length === 0) return;
     setBusy(ALL);
+    setMessages({});
     let settled = 0;
     let restarts = 0;
     let unsettled = 0;
@@ -215,67 +216,80 @@ export function RecommendedPluginsView(props: {
           <IconButton
             label={common("refresh")}
             disabled={loading || busy !== undefined}
-            onClick={() => void load()}
+            onClick={() => {
+              setMessages({});
+              void load();
+            }}
           >
             {loading ? <Spinner size={14} /> : <IconRefresh size={14} />}
           </IconButton>
         </div>
       </header>
       {error === undefined ? null : <Notice tone="error">{error}</Notice>}
-      {PLUGIN_GROUPS.map((group) => (
-        <section className="pstack-stack" key={group.id}>
-          <h4>{t(group.titleKey)}</h4>
-          <ul className="pstack-list">
-            {group.plugins.map((plugin) => {
-              const bundle = byName.get(plugin.name);
-              const status = bundleStatus(bundle, t);
-              const canSwitch = switchable(bundle);
-              const title = t(plugin.titleKey);
-              const action = bundle?.enabled === true ? t("disablePlugin") : t("enablePlugin");
-              const PluginIcon = plugin.icon;
-              const message = messages[plugin.name];
-              return (
-                <li className="pstack-card pstack-plugin-card" key={plugin.name}>
-                  <span className="pstack-icon pstack-plugin-icon">
-                    <PluginIcon size={18} />
-                  </span>
-                  <div className="pstack-copy">
-                    <div
-                      className="pstack-row"
-                      title={bundle?.error?.diagnostic ?? bundle?.readOnlyReason}
-                    >
-                      <span className="pstack-heading">{title}</span>
-                      <Tag tone={status.tone}>{status.label}</Tag>
-                    </div>
-                    <code className="pstack-caption">{plugin.name}</code>
-                    <p className="pstack-description">{t(plugin.descriptionKey)}</p>
-                    {message === undefined ? null : (
-                      <Tag
-                        className="pstack-wrap"
-                        tone={
-                          message.tone === "error"
-                            ? "danger"
-                            : message.tone === "warn"
-                              ? "warning"
-                              : message.tone
-                        }
-                      >
-                        {message.text}
-                      </Tag>
-                    )}
-                  </div>
-                  <Switch
-                    checked={bundle?.enabled === true}
-                    disabled={!canSwitch || busy !== undefined}
-                    label={`${action} ${title}`}
-                    onChange={() => (bundle === undefined ? undefined : void toggle(bundle))}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      {loading && bundles.length === 0 ? (
+        <Loading>{t("loadingStatus")}</Loading>
+      ) : error !== undefined && bundles.length === 0 ? (
+        <Button variant="outline" size="sm" onClick={() => void load()}>
+          {common("retry")}
+        </Button>
+      ) : (
+        <>
+          {PLUGIN_GROUPS.map((group) => (
+            <section className="pstack-stack" key={group.id}>
+              <h4>{t(group.titleKey)}</h4>
+              <ul className="pstack-list">
+                {group.plugins.map((plugin) => {
+                  const bundle = byName.get(plugin.name);
+                  const status = bundleStatus(bundle, t);
+                  const canSwitch = switchable(bundle);
+                  const title = t(plugin.titleKey);
+                  const action = bundle?.enabled === true ? t("disablePlugin") : t("enablePlugin");
+                  const PluginIcon = plugin.icon;
+                  const message = messages[plugin.name];
+                  return (
+                    <li className="pstack-card pstack-plugin-card" key={plugin.name}>
+                      <span className="pstack-icon pstack-plugin-icon">
+                        <PluginIcon size={18} />
+                      </span>
+                      <div className="pstack-copy">
+                        <div
+                          className="pstack-row"
+                          title={bundle?.error?.diagnostic ?? bundle?.readOnlyReason}
+                        >
+                          <span className="pstack-heading">{title}</span>
+                          <Tag tone={status.tone}>{status.label}</Tag>
+                        </div>
+                        <code className="pstack-caption">{plugin.name}</code>
+                        <p className="pstack-description">{t(plugin.descriptionKey)}</p>
+                        {message === undefined ? null : (
+                          <Tag
+                            className="pstack-wrap"
+                            tone={
+                              message.tone === "error"
+                                ? "danger"
+                                : message.tone === "warn"
+                                  ? "warning"
+                                  : message.tone
+                            }
+                          >
+                            {message.text}
+                          </Tag>
+                        )}
+                      </div>
+                      <Switch
+                        checked={bundle?.enabled === true}
+                        disabled={!canSwitch || busy !== undefined}
+                        label={`${action} ${title}`}
+                        onChange={() => (bundle === undefined ? undefined : void toggle(bundle))}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </>
+      )}
     </section>
   );
 }

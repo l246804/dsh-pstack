@@ -1,5 +1,6 @@
 import type { BehaviorScenario } from "../types.ts";
 import { DEFAULT_ENVIRONMENTS, DEFAULT_VARIANTS } from "./defaults.ts";
+import { isValidScenarioId } from "./id.ts";
 
 /**
  * Probes live flat under playground/scenarios. Each file default-exports a
@@ -20,7 +21,15 @@ const collected = Object.values(modules)
     ...scenario,
     variants: scenario.variants ?? DEFAULT_VARIANTS,
     environments: scenario.environments ?? DEFAULT_ENVIRONMENTS,
-  }));
+  }))
+  .map((scenario) => {
+    if (!isValidScenarioId(scenario.id)) {
+      throw new Error(
+        `invalid scenario id ${JSON.stringify(scenario.id)}; use lower-case letters, digits, and single hyphens`,
+      );
+    }
+    return scenario;
+  });
 
 const duplicates = collected
   .map((scenario) => scenario.id)

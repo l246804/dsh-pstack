@@ -470,7 +470,9 @@ export class PotetoModeService extends TypertRemoteService {
   }
 
   private persistSettings(patch: Partial<PstackSettings>): void {
-    const next = { ...this.settings, ...patch };
+    // Re-read before merging so another profile sharing `$DSH_HOME` does not
+    // lose its unrelated settings to this instance's startup snapshot.
+    const next = { ...readSettings(), ...patch };
     writeSettings(next);
     this.settings = next;
   }

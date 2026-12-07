@@ -3,7 +3,14 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 type GapFile = { path: string; gaps: string[] };
-type GapEntry = { id: string; sources?: string[]; description?: string };
+type GapEntry = {
+  id: string;
+  sources?: string[];
+  description?: string;
+  evidence?: string;
+  status?: string;
+  reason?: string;
+};
 
 function gapDocument(): { gaps: GapEntry[]; files: GapFile[] } {
   const text = readFileSync(new URL("../gaps.json", import.meta.url), "utf8");
@@ -48,6 +55,20 @@ describe("native gap enumeration", () => {
   it("references every gap from at least one enumerated file", () => {
     const referenced = new Set(document.files.flatMap((file) => file.gaps));
     expect([...gapIds].filter((id) => !referenced.has(id))).toEqual([]);
+  });
+
+  it("validates gap ids, required fields, and status values", () => {
+    const ids = document.gaps.map((gap) => gap.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const gap of document.gaps) {
+      expect(gap.id, gap.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+      expect(gap.description?.trim(), gap.id).not.toBe("");
+      expect(gap.evidence?.trim(), gap.id).not.toBe("");
+      expect(["proposed", "confirmed", "refuted", "excluded"], gap.id).toContain(gap.status);
+      if (gap.status === "refuted" || gap.status === "excluded") {
+        expect(gap.reason?.trim(), gap.id).not.toBe("");
+      }
+    }
   });
 
   it("cites every gap source from the enumerated tree or the answer documents", () => {

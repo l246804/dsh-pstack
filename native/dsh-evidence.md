@@ -20,6 +20,7 @@
 | --- | --- |
 | `subagent_type: generalPurpose` | `dsh-tool-subagent` 参数表无 `subagent_type`；子代理类型由所挂 provider 决定 |
 | `poteto-agent`, `comment-sicko` | 同包 `src/preset-selection.ts` 的 `SubagentPresetSelection` 读取 `agentPreset`/`allowedAgentPresets`；仅部署显式配置非空白名单时才开放 `agent_preset`，并需要 `agentPresets` 服务；内置 preset 不提供这两个角色名 |
+| The `model:` line in `poteto-agent`'s file | `dsh-tool-subagent` 参数表没有 `model:` 字段；读取 agent 文件时忽略该 frontmatter，路由只由 `provider`/`model`/`reasoning_effort` 或父级继承决定 |
 | `readonly: true` | 同包无 sandbox 参数；写入限制由 `dsh-sandbox-policy` 与 `dsh-permission-presets` 决定 |
 | `readonly: false` | 同上；无 writable 字段，受会话权限模式约束 |
 | `environment: "cloud"` | 同包无 cloud 字段；`dsh-experimental-tool-worktree/src/index.ts` 的 `apply` 注册 `enter_worktree`/`exit_worktree`，工作树默认在 `.agents/worktrees/` |
@@ -34,7 +35,7 @@
 | dsh.md 行 | DSH 证据 |
 | --- | --- |
 | `claude-<family>-<version>-<effort>[-fast]` | `dsh-tool-subagent` 的 `Config.modelSelection`/`modelDiscovery` 与参数 `provider`/`model`/`reasoning_effort`；`list_subagent_models` 仅在 `modelDiscovery: true` 时注册（`dsh-base/cordis.patch.yml` 未启用，`dsh-web-app/presets/standard.patch.yml` 启用）；授权路由每次调用读 Host 设置（`src/model-selection-settings.ts` 的 `SubagentModelSelectionConfig.allowedRoutes()`），未记录策略时只允许父级路由；`reasoning_effort` 必须与 `provider`/`model` 同时给 |
-| `grok-*`、`gpt-*` 等非 Claude slug | 同上；只接受实际公布的 provider/model/effort 路由，否则省略并继承 |
+| `gemini-*` 等非 Claude slug | 同上；只接受实际公布的 provider/model/effort 路由，否则省略并继承 |
 | `auto` / `inherit-parent` | 同上；省略 `provider`/`model`/`reasoning_effort` 时使用父级路由 |
 | `pstack-models.mdc` / `~/.cursor/rules/pstack-models.mdc` | `dsh-agent-instructions/src/config.ts` 的 `DEFAULT_INSTRUCTION_FILE_CANDIDATES` 与 `DEFAULT_LOCAL_INSTRUCTION_FILE_CANDIDATES` 定义 AGENTS 链；`dsh-base` 无 `.mdc` rules 目录，也不读 `$DSH_HOME/pstack/models.json` |
 | 角色值 `<model> <effort>` | `dsh-tool-subagent` 的 `provider`、`model`、`reasoning_effort` 三个独立参数 |

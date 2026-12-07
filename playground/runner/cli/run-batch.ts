@@ -8,11 +8,13 @@ import {
 import { DEFAULT_CONFIG_FILE } from "../shared/paths.ts";
 import { readRuntimeConfig } from "../config/config.ts";
 import { listScenarioIdsFor, loadScenario, scenarioApplies } from "../scenario/scenarios.ts";
+import { environmentMatrix } from "../scenario/environments.ts";
 import { runBatch } from "../execution/batch.ts";
 
 async function main(): Promise<void> {
   const variant = variantArg();
   const environment = requiredArg("--environment");
+  environmentMatrix(environment);
   const explicit = argValue("--scenarios");
   if (process.argv.includes("--full") === (explicit !== undefined))
     throw new Error("pass --full or --scenarios <ids>");

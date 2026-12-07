@@ -18,7 +18,7 @@ adapted 先 `vp run build`，再按同样顺序把 variant 改成 `adapted`；`p
 
 `--full` 运行该组合的全部适用场景，`--scenarios a,b` 只运行选中场景。批次结束后核对本地执行记录，再按 [judge.md](./judge.md) 分析并更新结果。执行或断言失败返回非零，记录齐全时仍可收集已有截图并分析原因。
 
-`collect` 只读当前批次，缺少本批记录时报错，不拿更早结果填充。它只把截图复制为 `results/<id>/<variant>-<environment>.png`，不写 JSON、不改 `result.md`、不清理未选中场景；阻塞记录没有截图时删除该组合旧图。
+`collect` 默认只读当前批次，缺少本批记录时报错，不拿更早结果填充；显式传 `--scenarios` 时改为选择各场景最近的一条记录。它只把截图复制为 `results/<id>/<variant>-<environment>.png`，不写 JSON、不改 `result.md`、不清理未选中场景；阻塞记录没有截图时删除该组合旧图。
 
 单独运行场景后，显式选择要收集的最近记录：
 

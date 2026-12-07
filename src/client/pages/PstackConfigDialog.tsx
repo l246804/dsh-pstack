@@ -36,6 +36,7 @@ type ConfigTab = (typeof CONFIG_TABS)[number][0];
 
 export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement | null {
   const [tab, setTab] = useState<ConfigTab>("general");
+  const [generalDirty, setGeneralDirty] = useState(false);
   const [visited, setVisited] = useState<ReadonlySet<ConfigTab>>(
     () => new Set<ConfigTab>(["general"]),
   );
@@ -46,7 +47,7 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
   const { request: requestDiscard, dialog: discardDialog } = useDiscardConfirm(translations);
 
   const requestClose = (): void => {
-    if (rolesDirty) {
+    if (rolesDirty || generalDirty) {
       requestDiscard(onClose);
       return;
     }
@@ -59,7 +60,13 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
   };
 
   const pages: Record<ConfigTab, ReactElement> = {
-    general: <GeneralSettingsView api={potetoApi} translations={translations} />,
+    general: (
+      <GeneralSettingsView
+        api={potetoApi}
+        translations={translations}
+        onDirtyChange={setGeneralDirty}
+      />
+    ),
     plugins: <RecommendedPluginsView api={pluginApi} translations={translations} />,
     roles: (
       <RoleSettingsView api={roleApi} translations={translations} onDirtyChange={setRolesDirty} />

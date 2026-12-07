@@ -332,10 +332,10 @@ describe("pstack interrupt tool", () => {
       { agent: "src-reader" },
       exec,
     );
-    expect(byName).toEqual({ interrupted: true });
+    expect(byName).toEqual({ accepted: true });
     expect(calls[0]).toEqual(["child-1", { kind: "ancestor", agent: parent }]);
     const byId = await createPstackInterruptTool(runtime).execute?.({ agent: "session-9" }, exec);
-    expect(byId).toEqual({ interrupted: true });
+    expect(byId).toEqual({ accepted: true });
     expect(calls[1]).toEqual(["session-9", { kind: "ancestor", agent: parent }]);
   });
 

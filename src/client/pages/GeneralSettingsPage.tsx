@@ -72,8 +72,9 @@ function parseDraftValue(text: string, min: number, max: number): number | undef
 export function GeneralSettingsView(props: {
   api: PotetoSettingsApi;
   translations: PstackTranslations;
+  onDirtyChange?: (dirty: boolean) => void;
 }): ReactElement {
-  const { api, translations } = props;
+  const { api, translations, onDirtyChange } = props;
   const t = translations.poteto;
   const [sessionSwitches, setSessionSwitches] = useState<Record<SessionSwitch, boolean>>({
     poteto: false,
@@ -85,7 +86,7 @@ export function GeneralSettingsView(props: {
   );
   const [saved, setSaved] = useState<PotetoCheckpointSettings>(DEFAULT_POTETO_CHECKPOINT_SETTINGS);
   const [loading, setLoading] = useState(true);
-  const [pending, setPending] = useState<SettingKey | null>(null);
+  const [pending, setPending] = useState<ReadonlySet<SettingKey>>(() => new Set());
   const [loadError, setLoadError] = useState<string | undefined>();
   const [error, setError] = useState<{ key: ErrorKey; message: string } | undefined>();
   const [reloadToken, setReloadToken] = useState(0);
@@ -123,12 +124,21 @@ export function GeneralSettingsView(props: {
     setReloadToken((token) => token + 1);
   };
 
+  const checkpointDirty = checkpointFields.some(({ key }) => {
+    const value = parseDraftValue(draft[key], 1, CHECKPOINT_FIELD_MAXIMUM[key]);
+    return value !== saved[key];
+  });
+
+  useEffect(() => {
+    onDirtyChange?.(checkpointDirty);
+  }, [checkpointDirty, onDirtyChange]);
+
   const persist = (
     key: SettingKey,
     write: () => Promise<string | null>,
     onSaved: () => void,
   ): void => {
-    setPending(key);
+    setPending((current) => new Set(current).add(key));
     setError(undefined);
     void write()
       .then(
@@ -138,7 +148,13 @@ export function GeneralSettingsView(props: {
         },
         (reason: unknown) => setError({ key, message: describeError(reason) }),
       )
-      .finally(() => setPending(null));
+      .finally(() =>
+        setPending((current) => {
+          const next = new Set(current);
+          next.delete(key);
+          return next;
+        }),
+      );
   };
 
   const sessionFields = [
@@ -168,7 +184,7 @@ export function GeneralSettingsView(props: {
   };
 
   const saveCheckpoint = (): void => {
-    if (pending !== null) return;
+    if (pending.size > 0) return;
     const next = { ...DEFAULT_POTETO_CHECKPOINT_SETTINGS };
     for (const { key } of checkpointFields) {
       const value = parseDraftValue(draft[key], 1, CHECKPOINT_FIELD_MAXIMUM[key]);
@@ -219,7 +235,7 @@ export function GeneralSettingsView(props: {
           >
             <Switch
               checked={sessionSwitches[key]}
-              disabled={pending !== null}
+              disabled={pending.size > 0}
               label={t(label)}
               onChange={(next) =>
                 persist(
@@ -250,7 +266,7 @@ export function GeneralSettingsView(props: {
                 max={CHECKPOINT_FIELD_MAXIMUM[key]}
                 step={1}
                 value={draft[key]}
-                disabled={pending !== null}
+                disabled={pending.size > 0}
                 aria-label={t(label)}
                 onChange={(event) => editDraft(key, event.target.value)}
                 onBlur={saveCheckpoint}

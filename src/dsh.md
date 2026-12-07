@@ -33,6 +33,7 @@ Use the calling interface DSH provides for each mapped tool:
 | --- | --- |
 | `subagent_type: generalPurpose` | `agent_preset: "general"` (the default) joins the parent preset and inherits its tools. |
 | `poteto-agent`, `comment-sicko` | `agent_preset: "poteto-agent"` or `agent_preset: "comment-sicko"`. These are agent presets, not `subagent_type` values. |
+| The `model:` line in `poteto-agent`'s file | It holds a Cursor slug. Ignore it; choose `provider`, `model`, and `reasoning_effort` from `pstack_roles`, or omit them to inherit the parent route. |
 | `readonly: true` | `agent_preset: "readonly"` gives the child a read-only sandbox. Use `general` when the child must write. |
 | `readonly: false` | `agent_preset: "general"`. |
 | `environment: "cloud"` | No cloud agents. Use `enter_worktree` when available to work in a local worktree; otherwise skip with the line. |

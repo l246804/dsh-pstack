@@ -11,6 +11,7 @@ import {
   syncReleaseMetadata,
   verifyMetadata,
 } from "../scripts/release-metadata.ts";
+import { shouldSyncReleaseMetadata } from "../bump.config.ts";
 
 const ROOT = join(process.cwd(), ".tmp", "release-metadata-tests");
 const EN_HEADER = "| dsh-pstack release | pstack version |";
@@ -107,6 +108,13 @@ afterEach(() => {
 });
 
 describe("release metadata", () => {
+  it("skips release metadata when a local run creates no commit or tag", () => {
+    expect(shouldSyncReleaseMetadata({})).toBe(false);
+    expect(shouldSyncReleaseMetadata({ commit: {} })).toBe(false);
+    expect(shouldSyncReleaseMetadata({ tag: {} })).toBe(false);
+    expect(shouldSyncReleaseMetadata({ commit: {}, tag: {} })).toBe(true);
+  });
+
   it("reads the version, DSH range, and pstack version", () => {
     prepare();
     expect(releaseMetadata((path) => JSON.parse(readFileSync(join(ROOT, path), "utf8")))).toEqual(

@@ -18,6 +18,8 @@ import {
   type LockedGap,
 } from "../scripts/lib/gap-lock.ts";
 import { environments, scenariosById } from "../runner/scenario/index.ts";
+import { isValidScenarioId } from "../runner/scenario/id.ts";
+import { environmentMatrix } from "../runner/scenario/environments.ts";
 
 function gaps(): CoverageGap[] {
   const text = readFileSync(new URL("../../native/gaps.json", import.meta.url), "utf8");
@@ -315,12 +317,26 @@ describe("fromHost DeepSeek routes", () => {
 });
 
 describe("playground environments", () => {
+  it("rejects an unknown environment id before a batch starts", () => {
+    expect(() => environmentMatrix("bogus")).toThrow("unknown playground environment: bogus");
+  });
+
   it("declares complete plugin environments instead of host inheritance", () => {
     for (const environment of environments) {
       expect(environment.id).not.toBe("");
       expect(new Set(environment.enabledPluginPackages).size).toBe(
         environment.enabledPluginPackages.length,
       );
+    }
+  });
+});
+
+describe("scenario ids", () => {
+  it("accepts stable lower-case ids and rejects path segments", () => {
+    expect(isValidScenarioId("subagent-model-routing")).toBe(true);
+    expect(isValidScenarioId("regression2")).toBe(true);
+    for (const id of ["", "Upper", "has/slash", "..", "two--hyphens", "-leading"]) {
+      expect(isValidScenarioId(id), id).toBe(false);
     }
   });
 });
