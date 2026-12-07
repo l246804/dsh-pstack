@@ -5,7 +5,7 @@
 ## 支持要求
 
 - Client 使用 `dsh-client-ui-primitives/client` 与 `dsh-client-ui-slots/client` 的正式入口，按宿主 React 19 类型编译；这两个 `/client` 导出要求 alpha.3。
-- Poteto 限制直接向 `ToolsService.restrict` 提交 `subagent`、`subagent_fork`。alpha.3 支持在工具注册前声明限制，并将其应用于 PTC 的程序绑定；PTC 顶层工具目录只有 `run_code`，不能据此判断程序绑定是否存在。
+- Poteto 限制直接向 `ToolsService.restrict` 提交 `subagent`、`subagent_fork` 及其模型发现工具 `list_subagent_models`。alpha.3 支持在工具注册前声明限制，并将其应用于 PTC 的程序绑定；PTC 顶层工具目录只有 `run_code`，不能据此判断程序绑定是否存在。
 - 四个 pstack 工具在 alpha.4 的类型下声明 `environment: "independent"`，按宿主服务管理模型、角色和子代理。alpha.4 在会话切换执行环境或 PTC 调用继承非本地环境时也能调度这些工具。alpha.3 的注册表接受并忽略该字段。
 - `engines.dsh` 的下限是 `0.2.3-alpha.3`，由 Client 的 `/client` 入口和 Poteto 的工具限制契约决定。包版本与已发布兼容表由发布流程维护。
 

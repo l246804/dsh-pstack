@@ -65,8 +65,8 @@ const CHECKPOINT_CONTEXT_ORDER = 1;
 // A one-turn interval can share one snapshot across turns when DSH deduplicates identical context.
 const CHECKPOINT_TEXT = `Poteto workflow checkpoint. In the system prompt, find the section beginning “${SECTION_OPENING}” Re-read its opening instructions and the full poteto-mode skill that follows. Apply all relevant rules and required steps before continuing the current request.`;
 const AGENT_TEAM_ENTRY = "@deepseek-ai/dsh-agent-team";
-/** Native delegation tools pstack replaces while the poteto workflow runs. */
-const NATIVE_DELEGATION_TOOLS = ["subagent", "subagent_fork"] as const;
+/** Native tools pstack replaces while the poteto workflow runs. */
+const PSTACK_REPLACED_NATIVE_TOOLS = ["subagent", "subagent_fork", "list_subagent_models"] as const;
 
 /** Toggle poteto workflow for one Session. */
 export class PotetoModeService extends TypertRemoteService {
@@ -451,7 +451,7 @@ export class PotetoModeService extends TypertRemoteService {
     if (this.lifts.has(agent) || this.restricting.has(agent)) return;
     this.restricting.add(agent);
     try {
-      this.lifts.set(agent, agent.ctx.tools.restrict({ deny: NATIVE_DELEGATION_TOOLS }));
+      this.lifts.set(agent, agent.ctx.tools.restrict({ deny: PSTACK_REPLACED_NATIVE_TOOLS }));
     } finally {
       this.restricting.delete(agent);
     }
