@@ -1,6 +1,10 @@
+import { once } from "node:events";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { setTimeout } from "node:timers/promises";
+import { Worker } from "node:worker_threads";
 
 import { describe, expect, it } from "vite-plus/test";
 
@@ -9,7 +13,7 @@ import {
   EMPTY_SETTINGS,
   readSettings,
   settingsFilePath,
-  writeSettings,
+  updateSettings,
 } from "../poteto/settings.ts";
 
 /** A fresh settings path inside a throwaway directory, cleaned after `run`. */
@@ -42,7 +46,7 @@ describe("pstack settings file", () => {
 
   it("round-trips a written value and leaves no temp file behind", () => {
     inTempFile((path, dir) => {
-      writeSettings({ ...EMPTY_SETTINGS, potetoDefault: true, restrictSubagentModels: true }, path);
+      updateSettings({ potetoDefault: true, restrictSubagentModels: true }, path);
       expect(readSettings(path)).toEqual({
         potetoDefault: true,
         potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS,
@@ -51,7 +55,40 @@ describe("pstack settings file", () => {
       expect(readFileSync(path, "utf8")).toBe(
         '{\n  "potetoDefault": true,\n  "potetoCheckpoint": {\n    "contextPercent": 50,\n    "triggerTurns": 10,\n    "repeatTurns": 10\n  },\n  "restrictSubagentModels": true\n}\n',
       );
-      expect(readdirSync(dir)).toEqual(["settings.json"]);
+      expect(readdirSync(dir).sort()).toEqual(["settings.json", "settings.json.lock"]);
     });
+  });
+
+  it("waits for a concurrent writer before reading and merging a patch", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pstack-settings-"));
+    const path = join(dir, "settings.json");
+    try {
+      using lock = new DatabaseSync(`${path}.lock`);
+      lock.exec("BEGIN IMMEDIATE");
+      const module = new URL("../poteto/settings.ts", import.meta.url).href;
+      const script = `
+        import { parentPort, workerData } from "node:worker_threads";
+        import { updateSettings } from ${JSON.stringify(module)};
+        parentPort.postMessage("ready");
+        parentPort.postMessage(updateSettings({ restrictSubagentModels: true }, workerData));
+      `;
+      const worker = new Worker(new URL(`data:text/javascript,${encodeURIComponent(script)}`), {
+        workerData: path,
+      });
+      try {
+        expect(await once(worker, "message")).toEqual(["ready"]);
+        const saved = once(worker, "message");
+        await expect(Promise.race([saved, setTimeout(50, "waiting")])).resolves.toBe("waiting");
+        writeFileSync(path, JSON.stringify({ potetoDefault: true }));
+        lock.exec("ROLLBACK");
+        const expected = { ...EMPTY_SETTINGS, potetoDefault: true, restrictSubagentModels: true };
+        expect(await saved).toEqual([expected]);
+        expect(readSettings(path)).toEqual(expected);
+      } finally {
+        await worker.terminate();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

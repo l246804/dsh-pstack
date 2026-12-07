@@ -45,7 +45,7 @@ import { POTETO_SERVICE } from "./poteto/remote.ts";
 import {
   EMPTY_SETTINGS,
   readSettings,
-  writeSettings,
+  updateSettings,
   type PstackSettings,
 } from "./poteto/settings.ts";
 
@@ -474,11 +474,7 @@ export class PotetoModeService extends TypertRemoteService {
   }
 
   private persistSettings(patch: Partial<PstackSettings>): void {
-    // Re-read before merging so another profile sharing `$DSH_HOME` does not
-    // lose its unrelated settings to this instance's startup snapshot.
-    const next = { ...readSettings(), ...patch };
-    writeSettings(next);
-    this.settings = next;
+    this.settings = updateSettings(patch);
   }
 
   private checkpointSettingsFor(agent: Agent): Promise<PotetoCheckpointSettings> {

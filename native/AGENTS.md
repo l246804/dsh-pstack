@@ -4,7 +4,7 @@
 
 ## 如何更新上游
 
-1. 钉定点是目标版本的 bump commit，即把 `upstream/plugin.json` 的版本改成目标值的那个提交。`vp run native:fetch` 按 lock 恢复，无 lock 时取 main 当前版本。升级到 main 当前版本用 `vp run native:fetch:latest`，指定版本用 `vp run native:fetch -- --version <x.y.z>`，指定提交加 `--commit <sha>`。用本地 `--source` 更新钉定时，检出的 `origin` 须指向含该提交的 Git 远端，锁文件保存该远端地址。
+1. `vp run native:fetch` 从 lock 记录的远端恢复钉定。`vp run native:fetch:latest` 取远端 `main` 的当前版本，指定已发布版本用 `vp run native:fetch -- --version <x.y.z>`。默认选中把 `plugin.json` 改为目标版本的提交。核实同版本后续提交也已发布时，加 `--commit <sha>` 选用该提交。
 2. `vp run native:generate` 重建生成树，按下文重扫 `gaps.json`。对照上游差异和产物，按[替换记录](../src/pstack-overrides/OVERRIDES.md)复核发布版覆盖的文件，同步受影响的 README、基线说明及译文。已发布兼容记录和 pstack 徽标遵守[发布元数据边界](../docs/architecture.md#发布元数据)。
 3. `vp run native:generate:check` 通过，当前基线说明与产物一致后，同波提交 lock、生成树、缺口清单及必要文档，改动限于升级及其必要同步。
 

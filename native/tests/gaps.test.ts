@@ -62,11 +62,11 @@ describe("native gap enumeration", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const gap of document.gaps) {
       expect(gap.id, gap.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-      expect(gap.description?.trim(), gap.id).not.toBe("");
-      expect(gap.evidence?.trim(), gap.id).not.toBe("");
+      expect(gap.description?.trim(), `${gap.id}: description`).toBeTruthy();
+      expect(gap.evidence?.trim(), `${gap.id}: evidence`).toBeTruthy();
       expect(["proposed", "confirmed", "refuted", "excluded"], gap.id).toContain(gap.status);
       if (gap.status === "refuted" || gap.status === "excluded") {
-        expect(gap.reason?.trim(), gap.id).not.toBe("");
+        expect(gap.reason?.trim(), `${gap.id}: reason`).toBeTruthy();
       }
     }
   });
