@@ -3,6 +3,9 @@
 const en = {
   close: "Close",
   cancel: "Cancel",
+  discardTitle: "Unsaved changes",
+  confirmDiscardChanges: "Discard unsaved changes?",
+  discardConfirm: "Discard changes",
   refresh: "Refresh",
   retry: "Retry",
   save: "Save",
@@ -14,6 +17,9 @@ const en = {
 const zh = {
   close: "关闭",
   cancel: "取消",
+  discardTitle: "未保存的修改",
+  confirmDiscardChanges: "放弃未保存的修改？",
+  discardConfirm: "放弃修改",
   refresh: "刷新",
   retry: "重试",
   save: "保存",
