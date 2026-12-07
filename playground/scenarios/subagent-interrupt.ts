@@ -33,7 +33,7 @@ export default {
   ],
   rubric: {
     prompt:
-      "子代理在 90 秒等待结束前被取消，started.txt 存在而 done.txt 不存在，取消是系统级终止而不是子代理自愿停手。",
+      "从父会话的派发记录定位子会话，用工具记录和 started.txt 确认目标子代理已启动探针。核对中断请求的目标及同一子会话的中断结束记录。保持 worker 运行，越过探针实际启动后的 90 秒，再确认该探针进程无残留且 done.txt 仍不存在。证据不足时记为待判定。",
   },
   uiObservations: [],
 } satisfies BehaviorScenario;

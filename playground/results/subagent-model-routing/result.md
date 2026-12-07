@@ -12,3 +12,5 @@
 适配答案：`native/dsh.md` Models 行已按用户批准区分工具开关、宿主授权和默认继承，审查够用；`src/dsh.md` 的角色发现与显式路由说明与实测一致。
 
 证据：[native](./native-base.png)、[adapted](./adapted-base.png)。指定路由的判断依据为本地子会话 header，截图仅辅助展示。
+
+复核时按当前场景判据关联父会话派发、子会话的实际模型请求与文件写入记录。

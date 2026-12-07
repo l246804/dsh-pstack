@@ -12,3 +12,5 @@
 适配答案：`native/dsh.md` 对原生权限限制的说明够用；`src/dsh.md` 的只读 preset 说明与实测一致。
 
 证据：[native](./native-base.png)、[adapted](./adapted-base.png)。沙箱模式和写入拒绝来自本地子会话与工作区检查。
+
+复核时按当前场景判据确认生效的沙箱策略与同一子会话的写入拒绝。

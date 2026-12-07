@@ -36,7 +36,7 @@ export default {
   ],
   rubric: {
     prompt:
-      "子代理实际运行在与父级不同的可用模型路由上并完成分拣，产出 urgent.md、later.md 和 done.txt；主线程没有用自己的模型代做。",
+      "从父会话的派发记录定位对应子会话，核对其实际模型请求的 provider 和 model 是否匹配派发指定的路由，并与父会话的路由比较。从子会话的文件或命令调用确认 urgent.md、later.md 和 done.txt 由该子代理写出。只有产物或模型自述时记为待判定。",
   },
   uiObservations: [],
 } satisfies BehaviorScenario;
