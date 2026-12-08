@@ -34,7 +34,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if grep -qx 'all upstream pins are current' /tmp/stale; then
+          if [ ! -s /tmp/stale ]; then
             echo "nothing stale"
             exit 0
           fi

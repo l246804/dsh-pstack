@@ -11,7 +11,7 @@ import type { RunRecord } from "../runner/types.ts";
 import { runtimeFixture } from "./runtime-fixture.ts";
 
 vi.mock("../runner/worker/capacity.ts", () => ({
-  computeWorkers: (count: number) => ({ workers: Math.min(2, count) }),
+  computeWorkers: (count: number) => Math.min(2, count),
 }));
 
 const directories: string[] = [];

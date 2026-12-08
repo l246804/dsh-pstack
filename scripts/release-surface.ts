@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import type { ToolDefinition } from "@deepseek-ai/dsh-tools";
 import { format } from "vite-plus/fmt";
+import { parseOptions } from "./lib/cli.ts";
 
 import { createPstackModelsTool } from "../src/models.ts";
 import { createPstackRolesTool } from "../src/role-catalog.ts";
@@ -76,10 +77,15 @@ function diffSummary(text: string, surface: Surface): string {
   return lines.length === 0 ? "surface content differs only in formatting." : lines.join("\n");
 }
 
-async function main(argv: readonly string[] = process.argv.slice(2)): Promise<number> {
+async function main(): Promise<number> {
+  const { check, write } = parseOptions({
+    check: { type: "boolean", default: false },
+    write: { type: "boolean", default: false },
+  });
+  if (check === write) throw new Error("Usage: vp run surface:generate | vp run surface:check");
   const surface = buildSurface();
   const text = await renderSurface(surface);
-  if (argv.includes("--check")) {
+  if (check) {
     let current: string;
     try {
       current = readFileSync(SURFACE_PATH, "utf8");
@@ -94,12 +100,8 @@ async function main(argv: readonly string[] = process.argv.slice(2)): Promise<nu
     console.error(`Tool surface is stale:\n${diffSummary(current, surface)}`);
     return 1;
   }
-  if (argv.includes("--write")) {
-    writeFileSync(SURFACE_PATH, text);
-    console.log(`Wrote ${surface.tools.length} tools to src/surface.json.`);
-    return 0;
-  }
-  process.stdout.write(text);
+  writeFileSync(SURFACE_PATH, text);
+  console.log(`Wrote ${surface.tools.length} tools to src/surface.json.`);
   return 0;
 }
 

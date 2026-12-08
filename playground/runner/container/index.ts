@@ -18,8 +18,8 @@ export function startWeb(
   return sandbox.start(paths, plan, networkMode, port);
 }
 
-export function stopWeb(paths: WorkerPaths): { stopped: boolean; id: string | null } {
-  return sandbox.stop(paths);
+export function stopWeb(paths: WorkerPaths): void {
+  sandbox.stop(paths);
 }
 
 export function readWebUrl(paths: WorkerPaths): string {

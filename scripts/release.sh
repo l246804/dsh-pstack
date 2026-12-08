@@ -40,10 +40,6 @@ fi
 pushed_head="$(git rev-parse --verify --quiet '@{upstream}' || true)"
 
 rm -f "$NOTES"
-if git diff --quiet -- "$NOTES"; then
-  exit 0
-fi
-git add -- "$NOTES"
 git commit --no-verify -m "chore(release): remove released notes" -- "$NOTES"
 if [ "$pushed_head" = "$release_head" ]; then
   git push

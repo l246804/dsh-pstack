@@ -3,12 +3,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { parseOptions } from "./lib/cli.ts";
 import { listPstackOverrides } from "./lib/pstack-overrides.ts";
 
-const [mode, ...extra] = process.argv.slice(2);
-if ((mode !== "--check" && mode !== "--write") || extra.length > 0) {
-  throw new Error("Usage: vpx scripts/pstack-overrides.ts --check|--write");
-}
+const { write, check } = parseOptions({
+  write: { type: "boolean", default: false },
+  check: { type: "boolean", default: false },
+});
+if (write === check) throw new Error("Usage: vpx scripts/pstack-overrides.ts --check|--write");
 
 const lockFile = new URL("../src/pstack-overrides/upstream.lock.json", import.meta.url);
 const upstream = fileURLToPath(new URL("../native/upstream/", import.meta.url));
@@ -21,7 +23,7 @@ for (const path of listPstackOverrides()) {
   current.set(path, createHash("sha256").update(readFileSync(source)).digest("hex"));
 }
 
-if (mode === "--write") {
+if (write) {
   writeFileSync(lockFile, `${JSON.stringify(Object.fromEntries(current), null, 2)}\n`);
 } else {
   const locked = new Map<string, string>(

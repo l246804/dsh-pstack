@@ -1,11 +1,6 @@
 import { reportCliError } from "./error.ts";
-import {
-  argValue,
-  requiredArg,
-  variantArg,
-  positiveIntegerArg,
-  parseList,
-} from "../shared/args.ts";
+import { parseOptions } from "../../../scripts/lib/cli.ts";
+import { parseList, requiredArg, variantArg, workerScope } from "../shared/args.ts";
 import { DEFAULT_CONFIG_FILE } from "../shared/paths.ts";
 import { readRuntimeConfig } from "../config/config.ts";
 import { listScenarioIdsFor, loadScenario, scenarioApplies } from "../scenario/scenarios.ts";
@@ -13,11 +8,16 @@ import { environmentMatrix } from "../scenario/environments.ts";
 import { runBatch } from "../execution/batch.ts";
 
 async function main(): Promise<void> {
-  const variant = variantArg();
-  const environment = requiredArg("--environment");
+  const args = parseOptions({
+    ...workerScope,
+    scenarios: { type: "string" },
+    full: { type: "boolean" },
+  });
+  const variant = variantArg(args.variant);
+  const environment = requiredArg("--environment", args.environment);
   environmentMatrix(environment);
-  const explicit = argValue("--scenarios");
-  if (process.argv.includes("--full") === (explicit !== undefined))
+  const explicit = args.scenarios;
+  if (Boolean(args.full) === (explicit !== undefined))
     throw new Error("pass --full or --scenarios <ids>");
   const ids =
     explicit === undefined ? listScenarioIdsFor(variant, environment) : parseList(explicit);
@@ -34,7 +34,6 @@ async function main(): Promise<void> {
     variant,
     environment,
     scenarioIds: ids,
-    round: positiveIntegerArg("--round"),
   });
   console.log(`[run-batch] progress=${result.progressFile}`);
   console.log(`[run-batch] log=${result.logFile}`);

@@ -46,8 +46,5 @@ export function environmentMatrix(id: string): RunEnvironment["matrix"] {
     description: matrix.description,
     kind: matrix.kind,
     enabledPluginPackages: [...matrix.enabledPluginPackages],
-    ...(matrix.versionExemptions === undefined
-      ? {}
-      : { versionExemptions: [...matrix.versionExemptions] }),
   };
 }

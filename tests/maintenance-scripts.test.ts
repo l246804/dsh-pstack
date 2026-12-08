@@ -210,7 +210,7 @@ describe("maintenance scripts", () => {
       source: "owner/example",
       directory: "nested/skill-moved",
       atPin: "new",
-      expected: "all upstream pins are current",
+      expected: "",
     },
   ])("detects upstream skill movement ($name)", ({ name, source, directory, atPin, expected }) => {
     const root = fixture(`upstream-${name.replaceAll(" ", "-")}`, "upstream-watch.sh");

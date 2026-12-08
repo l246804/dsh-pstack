@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserConfig } from "../types.ts";
 import { createBrowserSession } from "./session.ts";
+import { captureFullPage } from "./capture.ts";
 import { collapseSidebar, openPage, startSession, waitForComposer } from "./page.ts";
 import { readHomePlan } from "../worker/home.ts";
 import { readWorkspaceStore } from "../storage/workspaces.ts";
@@ -69,12 +70,13 @@ function validateWorker(paths: WorkerPaths, browser?: BrowserConfig): WorkerRead
       failures.push("page shows a login / 401 / authentication wall");
 
     collapseSidebar(session);
-    session.screenshot(join(paths.browserDir, "ready.png"));
+    const screenshot = join(paths.browserDir, "ready.png");
+    captureFullPage(session, screenshot);
 
     return {
       paths,
       failures,
-      screenshot: join(paths.browserDir, "ready.png"),
+      screenshot,
       body: body.slice(0, 2000),
     };
   } finally {

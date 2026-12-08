@@ -50,7 +50,7 @@ export interface BrowserSession {
   keyboardType(text: string): string;
   press(key: string): string;
   setViewport(width: number, height: number): string;
-  screenshot(path: string, options?: { full?: boolean }): string;
+  screenshot(path: string): string;
   close(): void;
 }
 
@@ -122,9 +122,9 @@ export function createBrowserSession(options: BrowserOptions): BrowserSession {
     return (result.stdout ?? "").trim();
   };
 
-  const screenshot = (path: string, options?: { full?: boolean }): string => {
+  const screenshot = (path: string): string => {
     mkdirSync(dirname(path), { recursive: true });
-    return raw(options?.full ? ["screenshot", "--full", path] : ["screenshot", path]);
+    return raw(["screenshot", "--full", path]);
   };
 
   return {

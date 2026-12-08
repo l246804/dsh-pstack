@@ -242,12 +242,6 @@ export function copyCredentials(paths: WorkerPaths, file = DEFAULT_CREDENTIALS_F
   copyFileSync(file, join(paths.home, ".credentials.yaml"));
 }
 
-export function resetHome(paths: WorkerPaths): void {
-  rmSync(paths.root, { recursive: true, force: true });
-  rmSync(paths.isolatedRoot, { recursive: true, force: true });
-  mkdirSync(paths.home, { recursive: true });
-}
-
 /**
  * Copy the generated native tree to the worker's ignored .workspace mount and return the
  * mount root. The native profile and persona reference this copy only; the in-repo path would

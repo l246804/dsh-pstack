@@ -2,9 +2,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { setRuntimeSettings } from "../runner/config/runtime.ts";
+import { runtimeSettings, setRuntimeSettings } from "../runner/config/runtime.ts";
 import { DockerSandbox } from "../runner/container/docker.ts";
 import { stopWorkerTask } from "../runner/execution/stop-task.ts";
+import { prepareWorkers } from "../runner/worker/prepare.ts";
 import { bootstrapReadyFile, stopRequestFile, workerPaths } from "../runner/worker/worker.ts";
 import { runtimeFixture } from "./runtime-fixture.ts";
 
@@ -13,6 +14,7 @@ vi.mock("../runner/container/image.ts", () => ({ requireImage: () => "fixture" }
 const directories: string[] = [];
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   setRuntimeSettings(undefined);
   for (const directory of directories.splice(0))
     rmSync(directory, { recursive: true, force: true });
@@ -120,4 +122,41 @@ describe("stop worker task", () => {
       }
     },
   );
+});
+
+it("restarts a stopped adapted worker from its installed profile on the requested port", async () => {
+  const { paths, calls } = fixture();
+  mkdirSync(paths.home, { recursive: true });
+  writeFileSync(paths.variantFile, "adapted\n");
+  stopWorkerTask(paths);
+
+  const runtime = {
+    ...runtimeSettings(),
+    pnpmBin: "must-not-pack-in-reuse",
+    dshBin: "must-not-install-in-reuse",
+  };
+  setRuntimeSettings(runtime);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response()));
+  const workers = await prepareWorkers({
+    variant: "adapted",
+    environment: "base",
+    scenarioIds: [],
+    config: {
+      runtime,
+      testModel: { provider: "deepseek-official", model: "deepseek-flash", effort: "low" },
+      providers: {
+        "deepseek-official": {
+          kind: "deepseek-api-key",
+          apiKey: "fixture",
+          apiKeyEnv: "DSH_TEST_KEY",
+        },
+      },
+    },
+    reuse: true,
+    port: 8989,
+  });
+
+  expect(workers).toMatchObject([{ port: 8989, url: "http://127.0.0.1:8989/" }]);
+  expect(readFileSync(calls, "utf8")).toContain("DSH_PORT=8989");
+  expect(existsSync(stopRequestFile(paths))).toBe(false);
 });

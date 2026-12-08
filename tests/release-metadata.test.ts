@@ -173,7 +173,12 @@ describe("release metadata", () => {
 
   it("keeps the CLI sync separate from publication and makes --check read-only", () => {
     prepare();
-    for (const file of ["release-metadata.ts", "lib/compatibility.ts", "lib/readme-badges.ts"]) {
+    for (const file of [
+      "release-metadata.ts",
+      "lib/cli.ts",
+      "lib/compatibility.ts",
+      "lib/readme-badges.ts",
+    ]) {
       const target = join(ROOT, "scripts", file);
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(join(process.cwd(), "scripts", file), target);

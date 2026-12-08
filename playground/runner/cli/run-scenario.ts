@@ -1,16 +1,22 @@
 import { reportCliError } from "./error.ts";
-import { requiredArg, variantArg, workerArg } from "../shared/args.ts";
+import { parseOptions } from "../../../scripts/lib/cli.ts";
+import { requiredArg, variantArg, workerArg, workerScope } from "../shared/args.ts";
 import { DEFAULT_CONFIG_FILE } from "../shared/paths.ts";
 import { readConfig } from "../config/config.ts";
 import { loadScenario } from "../scenario/scenarios.ts";
 import { runScenario } from "../execution/scenario.ts";
 
 async function main(): Promise<void> {
+  const args = parseOptions({
+    ...workerScope,
+    worker: { type: "string" },
+    scenario: { type: "string" },
+  });
   const record = runScenario({
-    variant: variantArg(),
-    environment: requiredArg("--environment"),
-    worker: workerArg(),
-    scenario: loadScenario(requiredArg("--scenario")),
+    variant: variantArg(args.variant),
+    environment: requiredArg("--environment", args.environment),
+    worker: workerArg(args.worker),
+    scenario: loadScenario(requiredArg("--scenario", args.scenario)),
     config: await readConfig(DEFAULT_CONFIG_FILE),
   });
   console.log(

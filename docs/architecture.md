@@ -37,7 +37,7 @@ Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏
 
 ## 生成与发布
 
-1. `native/scripts/fetch-upstream.ts` 按 `native/upstream.lock.json` 恢复已发布上游。`generate-pstack.ts` 从 `native/upstream/` 和 `native/dsh.md` 生成唯一的 `native/pstack/`。CLI 处理 I/O，`native/scripts/lib/` 负责纯转换和 Git 版本解析。基准能力、依据及缺口分别见 `native/dsh.md`、`dsh-evidence.md`、`gaps.json`。[基准维护](../native/AGENTS.md)
+1. `native/scripts/fetch-upstream.ts` 按 `native/upstream.lock.json` 恢复已发布上游，或更新到上游最近一次升版提交。缺少 lock 时按最新升版建立钉定。`generate-pstack.ts` 从 `native/upstream/` 和 `native/dsh.md` 生成唯一的 `native/pstack/`。CLI 处理 I/O，`native/scripts/lib/` 负责纯转换。基准能力、依据及缺口分别见 `native/dsh.md`、`dsh-evidence.md`、`gaps.json`。[基准维护](../native/AGENTS.md)
 2. 移植上游技能时先在 playground 审核，再改生成器或手写来源。用 `vp run native:generate` 更新生成树并提交产物。`vp run build` 构建 Host/Client，直接使用工作树中的 `native/pstack/`，将生成树、`src/dsh.md` 和 `src/pstack-overrides/pstack/` 中的替换文件装配到 `dist/pstack/`。替换文件沿用上游相对路径，`vp run overrides:check` 检查对应的上游文件是否变动。变更原因和复核流程见[替换记录](../src/pstack-overrides/OVERRIDES.md)。`src/lib/paths.ts` 定位发布资源。Client 入口通过 `?inline` 导入样式，客户端注册代码通过 `meta().stylesheets` 将其交给 DSH 渲染器按依赖顺序安装。
 3. 构建按原样将 `skills/.agents/skills/`、`skills/authored/` 复制至 `dist/skills/vendored/`、`dist/skills/authored/`，补丁通过 `bundledSkillDir` 定位。[技能来源与同步](../skills/AGENTS.md)
 
@@ -60,7 +60,9 @@ Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏
 | `browser/`、`storage/` | 浏览器层集中 agent-browser、页面选择器、就绪判断及截图。存储层适配 DSH 会话文件、事件和工作区格式。执行流程经此读取，状态查询独立于执行器。 |
 | `evidence/` | 从事件提取事实，执行机械断言，读写本地记录、导出图片。 |
 | `config/` | 状态、截图收集、停止只读 runtime 配置，浏览器验证另读 browser 配置。凭据和模型预检按需加载，`config.example.ts` 用 getter 延迟发现 provider。 |
-| `scenario/`、`shared/` | 场景注册与适用范围、共享路径与 CLI 参数解析。 |
+| `scenario/`、`shared/` | 场景注册与适用范围、共享路径与 CLI 参数校验。 |
+
+仓库自有 TypeScript 命令统一通过 `scripts/lib/cli.ts` 声明并解析选项，兼容 Vite+ 转发的 `--`，拒绝未知选项与位置参数。
 
 agent 手动检查客户端交互时自行管理浏览器，复用独立的 adapted/ui worker。[UI 验证](../playground/docs/ui.md)
 

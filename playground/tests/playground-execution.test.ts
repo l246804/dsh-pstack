@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import type { Assertion, BehaviorScenario, RunRecord, SessionFacts } from "../runner/types.ts";
-import { mountNativeTree, resetHome, writeHomePatch } from "../runner/worker/home.ts";
+import { mountNativeTree, writeHomePatch } from "../runner/worker/home.ts";
 import {
   readWorkspaceStore,
   registerWorkspaces,
@@ -657,17 +657,6 @@ describe("workspace isolation", () => {
     setDefaultWorkspace(paths, "scenario-b");
     expect(readWorkspaceStore(paths).defaultTitle).toBe("scenario-b");
   });
-
-  it("clears the isolated root when the worker home resets", () => {
-    const paths = tempWorkerPaths(12);
-    mkdirSync(paths.workspaceRoot, { recursive: true });
-    writeFileSync(join(paths.workspaceRoot, "leftover.txt"), "x");
-    mountNativeTree(paths, join(temporary, "native-source"));
-    resetHome(paths);
-    expect(existsSync(paths.home)).toBe(true);
-    expect(existsSync(paths.workspaceRoot)).toBe(false);
-    expect(existsSync(paths.nativeMount)).toBe(false);
-  });
 });
 
 describe("variant isolation of worker evidence", () => {
@@ -695,6 +684,9 @@ describe("variant isolation of worker evidence", () => {
       const native = workerPaths(0, "base", "native");
       const adapted = workerPaths(0, "base", "adapted");
       const nativeRecord = join(native.evidenceDir, "native-record.json");
+      mkdirSync(adapted.workspaceRoot, { recursive: true });
+      mkdirSync(adapted.nativeMount, { recursive: true });
+      mkdirSync(native.workspaceRoot, { recursive: true });
       mkdirSync(native.evidenceDir, { recursive: true });
       writeFileSync(nativeRecord, "{}");
       mkdirSync(adapted.evidenceDir, { recursive: true });
@@ -704,6 +696,9 @@ describe("variant isolation of worker evidence", () => {
 
       expect(existsSync(nativeRecord)).toBe(true);
       expect(existsSync(adapted.evidenceDir)).toBe(false);
+      expect(existsSync(adapted.workspaceRoot)).toBe(false);
+      expect(existsSync(adapted.nativeMount)).toBe(false);
+      expect(existsSync(native.workspaceRoot)).toBe(true);
       expect(existsSync(variantWorkersDirectory("base", "native"))).toBe(true);
     } finally {
       setRuntimeSettings(defaultRuntimeSettings);

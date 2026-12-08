@@ -3,10 +3,8 @@ import { isBlankImage } from "../evidence/png.ts";
 import type { BrowserSession } from "./session.ts";
 import { collapseSidebar } from "./page.ts";
 /**
- * Capture the whole conversation, not just the viewport. DSH uses an inner scroll
- * container, so Playwright's `--full` only sees the page viewport. Grow the
- * viewport to the main conversation scroll area, never the workspace sidebar,
- * capture the full page, then restore the original viewport.
+ * Expand the viewport to fit DSH's inner conversation scroll area before taking
+ * a full-page screenshot. The browser's full-page mode follows document height.
  */
 export function captureFullPage(session: BrowserSession, path: string): void {
   const metrics = session.eval<{ width: number; height: number; scrollHeight: number }>(

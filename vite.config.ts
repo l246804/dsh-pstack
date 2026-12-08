@@ -205,10 +205,6 @@ export default defineConfig({
         command: "vpx playground/scripts/gap-lock.ts",
         cache: false,
       },
-      "playground:browser": {
-        command: "vpx playground/runner/cli/browser.ts",
-        cache: false,
-      },
     },
   },
   lint: {
