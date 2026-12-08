@@ -26,32 +26,13 @@ interface SeededDocument {
   readonly roles: Record<string, Array<string | Route>>;
 }
 
-function tempHome(document: SeededDocument | undefined): string {
+function tempHome(document?: SeededDocument): string {
   const directory = mkdtempSync(join(tmpdir(), "pstack-editor-"));
   directories.push(directory);
   if (document !== undefined) {
-    const { budget, roles } = document;
     const path = pathOf(directory);
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(
-      path,
-      `${JSON.stringify(
-        {
-          version: 2,
-          ...(budget === undefined ? {} : { budget }),
-          roles: Object.fromEntries(
-            Object.entries(roles).map(([key, routes]) => [
-              key,
-              routes.map((route) =>
-                typeof route === "string" ? parseLegacyRoute(route).route : route,
-              ),
-            ]),
-          ),
-        },
-        null,
-        2,
-      )}\n`,
-    );
+    writeDoc(path, { version: 2, ...document });
   }
   return directory;
 }
@@ -85,24 +66,14 @@ function readDoc(path: string): {
   return { version: raw.version, budget: raw.budget, roles };
 }
 
-function writeDoc(path: string, document: unknown): void {
-  const doc = document as {
-    version: number;
-    budget?: string;
-    roles?: Record<string, Array<string | Route>>;
-  };
-  const roles =
-    doc.roles === undefined
-      ? undefined
-      : Object.fromEntries(
-          Object.entries(doc.roles).map(([key, routes]) => [
-            key,
-            routes.map((route) =>
-              typeof route === "string" ? parseLegacyRoute(route).route : route,
-            ),
-          ]),
-        );
-  writeFileSync(path, `${JSON.stringify({ ...doc, roles }, null, 2)}\n`);
+function writeDoc(path: string, document: SeededDocument & { version: number }): void {
+  const roles = Object.fromEntries(
+    Object.entries(document.roles).map(([key, routes]) => [
+      key,
+      routes.map((route) => (typeof route === "string" ? parseLegacyRoute(route).route : route)),
+    ]),
+  );
+  writeFileSync(path, `${JSON.stringify({ ...document, roles }, null, 2)}\n`);
 }
 
 afterEach(() => {

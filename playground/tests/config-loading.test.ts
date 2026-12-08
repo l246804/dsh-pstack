@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { readBrowserConfig, readConfig, readRuntimeConfig } from "../runner/config/config.ts";
 import { runtimeSettings, setRuntimeSettings } from "../runner/config/runtime.ts";
+import { runtimeFixture } from "./runtime-fixture.ts";
 
 const directories: string[] = [];
 afterEach(() => {
@@ -16,21 +17,7 @@ function fixture() {
   mkdirSync(".tmp", { recursive: true });
   const directory = mkdtempSync(resolve(".tmp/config-loading-"));
   directories.push(directory);
-  const runtime = {
-    scenarioTimeoutMs: 600_000,
-    turnTimeoutMs: 180_000,
-    subagentTimeoutMs: 600_000,
-    networkMode: "host",
-    workerPortBase: 8080,
-    workerCapacity: { coreHeadroom: 2, memoryFraction: 0.7, memoryPerWorkerGB: 1 },
-    workspaceRoot: join(directory, "workspace"),
-    workersDir: join(directory, "workers"),
-    dockerBin: "docker",
-    dshBin: "dsh",
-    vpxBin: "vpx",
-    pnpmBin: "pnpm",
-  };
-  return { directory, runtime };
+  return { directory, runtime: runtimeFixture(directory) };
 }
 
 describe("configuration loading boundaries", () => {

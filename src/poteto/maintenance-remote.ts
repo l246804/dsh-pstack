@@ -3,14 +3,15 @@
 import { z } from "zod";
 import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
 
-import { codec, directMethod, parameter, remoteInfo } from "../lib/typert-method.ts";
-export const POTETO_MAINTENANCE_SERVICE = "pstackPotetoMaintenance";
+import { codec, directMethods, parameter, remoteInfo } from "../lib/typert-method.ts";
 import type {
   LegacySessionInfo,
   MaintenanceFailure,
   MaintenanceScanResult,
   RepairOutcome,
 } from "./maintenance-types.ts";
+
+export const POTETO_MAINTENANCE_SERVICE = "pstackPotetoMaintenance";
 
 const sessionSchema = z
   .object({
@@ -39,33 +40,6 @@ const parseSessionIds = (value: unknown): readonly string[] => {
   return value;
 };
 
-const scanMethod = directMethod<Record<string, never>, MaintenanceScanResult>(
-  POTETO_MAINTENANCE_SERVICE,
-  {
-    method: "scanLegacySessions",
-    parameters: [],
-    result: codec("PstackLegacySessionScan", (value) => scanSchema.parse(value)),
-  },
-);
-const queueMethod = directMethod<{ sessionIds: readonly string[] }, { queued: number }>(
-  POTETO_MAINTENANCE_SERVICE,
-  {
-    method: "queueLegacyRepair",
-    parameters: [parameter("sessionIds", "PstackLegacySessionIds", parseSessionIds)],
-    result: codec("PstackLegacyRepairQueue", (value) => queuedSchema.parse(value)),
-  },
-);
-const consumeMethod = directMethod<Record<string, never>, RepairOutcome | null>(
-  POTETO_MAINTENANCE_SERVICE,
-  {
-    method: "consumeLegacyRepairResult",
-    parameters: [],
-    result: codec("PstackLegacyRepairOutcome", (value) =>
-      value === null ? null : outcomeSchema.parse(value),
-    ),
-  },
-);
-
 /** Client face for the maintenance methods owned by the repair service. */
 export interface PstackPotetoMaintenanceNamespace {
   readonly pstackPotetoMaintenance: {
@@ -75,5 +49,21 @@ export interface PstackPotetoMaintenanceNamespace {
   };
 }
 
-/** Mountable maintenance contribution, kept separate from the switch methods. */
-export const pstackPotetoMaintenanceRemote = remoteInfo([scanMethod, queueMethod, consumeMethod]);
+const method = directMethods(POTETO_MAINTENANCE_SERVICE);
+export const pstackPotetoMaintenanceRemote = remoteInfo([
+  method(
+    "scanLegacySessions",
+    codec("PstackLegacySessionScan", (value) => scanSchema.parse(value)),
+  ),
+  method(
+    "queueLegacyRepair",
+    codec("PstackLegacyRepairQueue", (value) => queuedSchema.parse(value)),
+    [parameter("sessionIds", "PstackLegacySessionIds", parseSessionIds)],
+  ),
+  method(
+    "consumeLegacyRepairResult",
+    codec("PstackLegacyRepairOutcome", (value) =>
+      value === null ? null : outcomeSchema.parse(value),
+    ),
+  ),
+]);

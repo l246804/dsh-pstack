@@ -43,32 +43,28 @@ function readField(record: Record<string, unknown>, key: keyof PotetoCheckpointS
 }
 
 export function normalizePotetoCheckpointSettings(value: unknown): PotetoCheckpointSettings {
-  const record =
-    typeof value === "object" && value !== null && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : {};
-  const settings = { ...DEFAULT_POTETO_CHECKPOINT_SETTINGS };
-  for (const key of checkpointFields) {
-    settings[key] = readField(record, key) ?? settings[key];
-  }
-  return settings;
+  return readCheckpointSettings(value, false);
 }
 
 /** Parse one Remote write strictly; invalid input must not silently fall back. */
 export function parsePotetoCheckpointSettings(value: unknown): PotetoCheckpointSettings {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new TypeError("checkpoint settings must be an object");
-  }
-  const record = value as Record<string, unknown>;
+  return readCheckpointSettings(value, true);
+}
+
+function readCheckpointSettings(value: unknown, strict: boolean): PotetoCheckpointSettings {
   const settings = { ...DEFAULT_POTETO_CHECKPOINT_SETTINGS };
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    if (strict) throw new TypeError("checkpoint settings must be an object");
+    return settings;
+  }
   for (const key of checkpointFields) {
-    const value = readField(record, key);
-    if (value === undefined) {
+    const field = readField(value as Record<string, unknown>, key);
+    if (field !== undefined) settings[key] = field;
+    else if (strict) {
       throw new TypeError(
         `${key} must be an integer from ${MINIMUM} to ${CHECKPOINT_FIELD_MAXIMUM[key]}`,
       );
     }
-    settings[key] = value;
   }
   return settings;
 }

@@ -1,3 +1,4 @@
+import { reportCliError } from "./error.ts";
 import {
   argValue,
   requiredArg,
@@ -48,7 +49,4 @@ async function main(): Promise<void> {
     console.error(`[run-batch] ${failure.scenarioId} w${failure.worker}: ${failure.reason}`);
   process.exitCode = result.notRun.length > 0 || result.progress.failures.length > 0 ? 1 : 0;
 }
-main().catch((error: unknown) => {
-  console.error(`[run-batch] ERROR: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+main().catch((error: unknown) => reportCliError("run-batch", error));

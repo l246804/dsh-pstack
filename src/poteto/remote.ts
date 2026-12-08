@@ -5,10 +5,9 @@ import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
 import {
   REMOTE_PACKAGE,
   codec,
-  directMethod,
+  directMethods,
   parameter,
   remoteInfo,
-  type DirectOptions,
 } from "../lib/typert-method.ts";
 import {
   parsePotetoCheckpointSettings,
@@ -38,69 +37,43 @@ const status = codec("PstackPotetoModeStatus", modeStatus);
 const restrictionStatus = codec("PstackSubagentModelRestrictionStatus", modeStatus);
 const checkpoint = codec("PstackPotetoCheckpointSettings", parsePotetoCheckpointSettings);
 
-function modeMethod<Output>(options: DirectOptions<Output>) {
-  return directMethod<object, Output>(POTETO_SERVICE, options);
-}
+const method = directMethods(POTETO_SERVICE);
 
 export const pstackPotetoRemote = remoteInfo([
-  modeMethod({ method: "status", parameters: [sessionId], result: status }),
-  modeMethod({
-    method: "setEnabled",
-    parameters: [sessionId, enabled],
-    result: status,
-    cancellation: true,
-  }),
-  modeMethod({ method: "getDefault", parameters: [], result: status }),
-  modeMethod({ method: "setDefault", parameters: [enabled], result: status, cancellation: true }),
-  modeMethod({ method: "getAgentTeamDefault", parameters: [], result: status }),
-  modeMethod({
-    method: "setAgentTeamDefault",
-    parameters: [enabled],
-    result: status,
-    cancellation: true,
-  }),
-  modeMethod({
-    method: "getSubagentModelRestrictionDefault",
-    parameters: [],
-    result: restrictionStatus,
-  }),
-  modeMethod({
-    method: "setSubagentModelRestrictionDefault",
-    parameters: [parameter("enabled", "PstackSubagentModelRestrictionEnabled", booleanValue)],
-    result: restrictionStatus,
-    cancellation: true,
-  }),
-  modeMethod({ method: "getCheckpointSettings", parameters: [], result: checkpoint }),
-  modeMethod({
-    method: "setCheckpointSettings",
-    parameters: [
-      parameter("settings", "PstackPotetoCheckpointSettings", parsePotetoCheckpointSettings),
-    ],
-    result: checkpoint,
-    cancellation: true,
-  }),
+  method("status", status, [sessionId]),
+  method("setEnabled", status, [sessionId, enabled], true),
+  method("getDefault", status),
+  method("setDefault", status, [enabled], true),
+  method("getAgentTeamDefault", status),
+  method("setAgentTeamDefault", status, [enabled], true),
+  method("getSubagentModelRestrictionDefault", restrictionStatus),
+  method(
+    "setSubagentModelRestrictionDefault",
+    restrictionStatus,
+    [parameter("enabled", "PstackSubagentModelRestrictionEnabled", booleanValue)],
+    true,
+  ),
+  method("getCheckpointSettings", checkpoint),
+  method(
+    "setCheckpointSettings",
+    checkpoint,
+    [parameter("settings", "PstackPotetoCheckpointSettings", parsePotetoCheckpointSettings)],
+    true,
+  ),
 ]);
+
+type ModeResult = Promise<RemoteResult<{ enabled: boolean }>>;
 
 export interface PstackPotetoModeNamespace {
   readonly pstackPotetoMode: {
-    status(sessionId: string): Promise<RemoteResult<{ enabled: boolean }>>;
-    setEnabled(
-      sessionId: string,
-      enabled: boolean,
-      signal?: AbortSignal,
-    ): Promise<RemoteResult<{ enabled: boolean }>>;
-    getDefault(): Promise<RemoteResult<{ enabled: boolean }>>;
-    setDefault(enabled: boolean, signal?: AbortSignal): Promise<RemoteResult<{ enabled: boolean }>>;
-    getAgentTeamDefault(): Promise<RemoteResult<{ enabled: boolean }>>;
-    setAgentTeamDefault(
-      enabled: boolean,
-      signal?: AbortSignal,
-    ): Promise<RemoteResult<{ enabled: boolean }>>;
-    getSubagentModelRestrictionDefault(): Promise<RemoteResult<{ enabled: boolean }>>;
-    setSubagentModelRestrictionDefault(
-      enabled: boolean,
-      signal?: AbortSignal,
-    ): Promise<RemoteResult<{ enabled: boolean }>>;
+    status(sessionId: string): ModeResult;
+    setEnabled(sessionId: string, enabled: boolean, signal?: AbortSignal): ModeResult;
+    getDefault(): ModeResult;
+    setDefault(enabled: boolean, signal?: AbortSignal): ModeResult;
+    getAgentTeamDefault(): ModeResult;
+    setAgentTeamDefault(enabled: boolean, signal?: AbortSignal): ModeResult;
+    getSubagentModelRestrictionDefault(): ModeResult;
+    setSubagentModelRestrictionDefault(enabled: boolean, signal?: AbortSignal): ModeResult;
     getCheckpointSettings(): Promise<RemoteResult<PotetoCheckpointSettings>>;
     setCheckpointSettings(
       settings: PotetoCheckpointSettings,

@@ -1,3 +1,4 @@
+import { reportCliError } from "./error.ts";
 import { pathToFileURL } from "node:url";
 
 import { isVariant } from "../types.ts";
@@ -42,8 +43,5 @@ async function main(): Promise<void> {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((error: unknown) => {
-    console.error(`[collect] ERROR: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = 1;
-  });
+  main().catch((error: unknown) => reportCliError("collect", error));
 }

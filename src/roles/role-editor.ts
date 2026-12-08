@@ -37,6 +37,10 @@ import {
 /** A catalogue stand-in for saves that never consult the model directory. */
 const EMPTY_CATALOGUE = { providers: [], truncated: false } as const;
 
+function refused(reason: string): Extract<SaveRoleResult, { ok: false }> {
+  return { ok: false, reason };
+}
+
 /** Project one parsed file onto the manifest. */
 export function snapshotFromConfiguration(config: RoleConfiguration): RoleFileSnapshot {
   const loaded = config.status === "loaded" ? config : undefined;
@@ -63,51 +67,33 @@ export function snapshotFromConfiguration(config: RoleConfiguration): RoleFileSn
 /** Validate a save against the manifest and the live model catalogue. */
 export function validateSaveRequest(
   request: SaveRoleRequest,
-  catalogue: Awaited<ReturnType<typeof collectCatalogue>>,
+  catalogue: CatalogueResult,
 ): { ok: true; key: string; routes: readonly Route[] } | { ok: false; reason: string } {
   const spec = findRole(request.key);
-  if (spec === undefined)
-    return { ok: false, reason: `unknown pstack role ${JSON.stringify(request.key)}` };
+  if (spec === undefined) return refused(`unknown pstack role ${JSON.stringify(request.key)}`);
   const shapeIssue = validateRoleRouteShape(spec, request.routes);
-  if (shapeIssue !== undefined) {
-    return { ok: false, reason: shapeIssue };
-  }
+  if (shapeIssue !== undefined) return refused(shapeIssue);
   if (request.routes.length === 0) return { ok: true, key: spec.key, routes: [] };
   for (const route of request.routes) {
     if (route.kind === "inherit") continue;
     const { provider, model, effort } = route;
     const providerEntry = catalogue.providers.find((entry) => entry.provider === provider);
-    if (providerEntry === undefined) {
-      return {
-        ok: false,
-        reason: `provider ${JSON.stringify(provider)} is not in the live model directory`,
-      };
-    }
-    if (providerEntry.error !== undefined) {
-      return {
-        ok: false,
-        reason: `provider ${JSON.stringify(provider)} failed discovery: ${providerEntry.error}`,
-      };
-    }
+    if (providerEntry === undefined)
+      return refused(`provider ${JSON.stringify(provider)} is not in the live model directory`);
+    if (providerEntry.error !== undefined)
+      return refused(
+        `provider ${JSON.stringify(provider)} failed discovery: ${providerEntry.error}`,
+      );
     const modelEntry = providerEntry.models.find((entry) => entry.id === model);
-    if (modelEntry === undefined) {
-      return {
-        ok: false,
-        reason: `provider ${JSON.stringify(provider)} does not advertise ${JSON.stringify(model)}`,
-      };
-    }
-    if (modelEntry.error !== undefined) {
-      return {
-        ok: false,
-        reason: `model ${JSON.stringify(`${provider}/${model}`)} failed discovery: ${modelEntry.error}`,
-      };
-    }
-    if (effort !== undefined && !modelEntry.efforts.includes(effort)) {
-      return {
-        ok: false,
-        reason: `model ${JSON.stringify(`${provider}/${model}`)} does not advertise effort ${JSON.stringify(effort)}`,
-      };
-    }
+    if (modelEntry === undefined)
+      return refused(
+        `provider ${JSON.stringify(provider)} does not advertise ${JSON.stringify(model)}`,
+      );
+    const modelName = JSON.stringify(`${provider}/${model}`);
+    if (modelEntry.error !== undefined)
+      return refused(`model ${modelName} failed discovery: ${modelEntry.error}`);
+    if (effort !== undefined && !modelEntry.efforts.includes(effort))
+      return refused(`model ${modelName} does not advertise effort ${JSON.stringify(effort)}`);
   }
   return { ok: true, key: spec.key, routes: request.routes };
 }
@@ -120,17 +106,13 @@ type EditableRoleFile =
       readonly text: string;
       readonly document: RoleFileDocument;
     }
-  | { readonly ok: false; readonly result: SaveRoleResult };
+  | Extract<SaveRoleResult, { ok: false }>;
 
 /** Read and parse the editable view, reporting the same refusals as a save. */
 function readEditableRoleFile(path: string, replacingRole?: string): EditableRoleFile {
   const current = readRoleConfiguration(path);
-  if (current.status === "unreadable") {
-    return {
-      ok: false,
-      result: { ok: false, reason: `the role file is unreadable: ${current.reason}` },
-    };
-  }
+  if (current.status === "unreadable")
+    return refused(`the role file is unreadable: ${current.reason}`);
   if (current.status === "missing") {
     return { ok: true, current, text: "", document: emptyRoleDocument() };
   }
@@ -138,10 +120,7 @@ function readEditableRoleFile(path: string, replacingRole?: string): EditableRol
     const text = readFileSync(path, "utf8");
     return { ok: true, current, text, document: parseRoleDocument(text, replacingRole) };
   } catch (error) {
-    return {
-      ok: false,
-      result: { ok: false, reason: `the role file could not be edited: ${describeError(error)}` },
-    };
+    return refused(`the role file could not be edited: ${describeError(error)}`);
   }
 }
 
@@ -167,10 +146,7 @@ export async function saveRoleConfigurations(
   if (requests.length === 0) return [];
   const initial = readRoleConfiguration(path);
   if (initial.status === "unreadable") {
-    return requests.map(() => ({
-      ok: false,
-      reason: `the role file is unreadable: ${initial.reason}`,
-    }));
+    return requests.map(() => refused(`the role file is unreadable: ${initial.reason}`));
   }
 
   let catalogue: CatalogueResult = EMPTY_CATALOGUE;
@@ -190,7 +166,7 @@ export async function saveRoleConfigurations(
   // All asynchronous discovery finishes before writing; each row reads the latest file.
   return requests.map((request) => {
     if (discoveryError !== undefined && request.routes.some((route) => route.kind === "route")) {
-      return { ok: false, reason: discoveryError };
+      return refused(discoveryError);
     }
     return saveRoleFromCatalogue(path, request, catalogue);
   });
@@ -208,20 +184,29 @@ function saveRoleFromCatalogue(
 
   // Re-read after the catalogue await so a concurrent writer is not clobbered.
   const editable = readEditableRoleFile(path, key);
-  if (!editable.ok) return editable.result;
+  if (!editable.ok) return editable;
   const current = editable.current;
   if (current.status === "missing" && nextRoutes.length === 0) {
     return { ok: true, snapshot: snapshotFromConfiguration(current) };
   }
-  const { text, document } = editable;
+  const { document } = editable;
 
   const roles = { ...document.roles };
   if (nextRoutes.length > 0) roles[key] = [...nextRoutes];
-  const updated: RoleFileDocument = {
-    version: ROLE_FILE_VERSION,
-    ...(document.budget === undefined ? {} : { budget: document.budget }),
-    roles,
-  };
+  return writeRoleUpdate(
+    path,
+    editable,
+    { ...document, roles },
+    "the role file could not be written: ",
+  );
+}
+
+function writeRoleUpdate(
+  path: string,
+  { current, text }: Extract<EditableRoleFile, { ok: true }>,
+  updated: RoleFileDocument,
+  writeErrorPrefix = "",
+): SaveRoleResult {
   const next = serializeRoleDocument(updated);
   if (current.status === "loaded" && next === text) {
     return { ok: true, snapshot: snapshotFromConfiguration(current) };
@@ -230,7 +215,7 @@ function saveRoleFromCatalogue(
   try {
     writeRoleDocument(path, updated);
   } catch (error) {
-    return { ok: false, reason: `the role file could not be written: ${describeError(error)}` };
+    return refused(writeErrorPrefix + describeError(error));
   }
   return { ok: true, snapshot: snapshotFromConfiguration(parseRoleConfiguration(next, path)) };
 }
@@ -245,35 +230,30 @@ export async function saveBudgetConfiguration(
   signal.throwIfAborted();
   const initial = readRoleConfiguration(path);
   if (initial.status === "unreadable") {
-    return { ok: false, reason: `the role file is unreadable: ${initial.reason}` };
+    return refused(`the role file is unreadable: ${initial.reason}`);
   }
 
-  let catalogue: Awaited<ReturnType<typeof collectCatalogue>>;
+  let catalogue: CatalogueResult;
   try {
     catalogue = await collectCatalogue(llm, undefined, signal);
   } catch (error) {
     signal.throwIfAborted();
-    return {
-      ok: false,
-      reason: `the model catalogue could not be loaded: ${describeError(error)}`,
-    };
+    return refused(`the model catalogue could not be loaded: ${describeError(error)}`);
   }
   signal.throwIfAborted();
 
   const editable = readEditableRoleFile(path);
-  if (!editable.ok) return editable.result;
-  const current = editable.current;
+  if (!editable.ok) return editable;
+  const { current, document } = editable;
   const invalidRoutes =
     current.status === "loaded"
       ? current.issues.filter((issue) => issue.kind === "invalid-route")
       : [];
   if (invalidRoutes.length > 0) {
-    return {
-      ok: false,
-      reason: `the role file has invalid entries: ${invalidRoutes.map((issue) => issue.message).join("; ")}`,
-    };
+    return refused(
+      `the role file has invalid entries: ${invalidRoutes.map((issue) => issue.message).join("; ")}`,
+    );
   }
-  const { text, document } = editable;
 
   try {
     const inputs = ROLE_MANIFEST.map((spec) => {
@@ -287,30 +267,23 @@ export async function saveBudgetConfiguration(
     });
     const plan = planBudget(inputs, catalogue, request);
     const blocked = plan.rows.filter(isBudgetRowBlocked);
-    if (blocked.length > 0) {
-      return {
-        ok: false,
-        reason: `the budget needs attention for: ${blocked.map((row) => row.key).join(", ")}`,
-      };
-    }
+    if (blocked.length > 0)
+      return refused(`the budget needs attention for: ${blocked.map((row) => row.key).join(", ")}`);
 
     const roles = { ...document.roles };
     for (const row of plan.rows) {
-      if (row.status === "skipped") continue;
-      if (routesEqual(row.routes, row.previous)) continue;
+      if (row.status === "skipped" || routesEqual(row.routes, row.previous)) continue;
       for (const key of Object.keys(roles)) {
         if (findRole(key)?.key === row.key) delete roles[key];
       }
       if (row.routes.length > 0) roles[row.key] = [...row.routes];
     }
-    const updated: RoleFileDocument = { version: ROLE_FILE_VERSION, budget: plan.budget, roles };
-    const next = serializeRoleDocument(updated);
-    if (current.status === "loaded" && next === text) {
-      return { ok: true, snapshot: snapshotFromConfiguration(current) };
-    }
-    writeRoleDocument(path, updated);
-    return { ok: true, snapshot: snapshotFromConfiguration(parseRoleConfiguration(next, path)) };
+    return writeRoleUpdate(path, editable, {
+      version: ROLE_FILE_VERSION,
+      budget: plan.budget,
+      roles,
+    });
   } catch (error) {
-    return { ok: false, reason: describeError(error) };
+    return refused(describeError(error));
   }
 }

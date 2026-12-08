@@ -36,28 +36,15 @@ import {
 import { activeSubagentCount } from "../runner/execution/session.ts";
 import { acquireBatchLock, batchLockFile, type BatchMetadata } from "../runner/worker/batch.ts";
 import { readRunRecords } from "../runner/evidence/run-record.ts";
+import { runtimeFixture } from "./runtime-fixture.ts";
 
 const temporary = mkdtempSync(join(tmpdir(), "pstack-execution-test-"));
 afterAll(() => rmSync(temporary, { recursive: true, force: true }));
 
-const defaultRuntimeSettings = {
-  scenarioTimeoutMs: 600_000,
-  turnTimeoutMs: 180_000,
-  subagentTimeoutMs: 600_000,
-  networkMode: "host" as const,
-  workerPortBase: 8080,
-  workerCapacity: {
-    coreHeadroom: 2,
-    memoryFraction: 0.7,
-    memoryPerWorkerGB: 1,
-  },
+const defaultRuntimeSettings = runtimeFixture(temporary, {
   workspaceRoot: WORKSPACE_ROOT,
   workersDir: WORKERS_ROOT,
-  dockerBin: "docker",
-  dshBin: "dsh",
-  vpxBin: "vpx",
-  pnpmBin: "pnpm",
-};
+});
 setRuntimeSettings(defaultRuntimeSettings);
 
 const testScenario: BehaviorScenario = {

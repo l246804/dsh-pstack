@@ -13,6 +13,22 @@ function directoryHasFiles(directory: string): boolean {
   );
 }
 
+function artifactFailure(assertion: Extract<Assertion, { path: string }>, workspace: string) {
+  const { path, kind } = assertion;
+  const target = resolveInWorkspace(workspace, path);
+  if (target === null) return `artifact escapes workspace: ${path}`;
+  const exists = existsSync(target);
+  if (kind === "artifact-absent") return exists ? `unexpected artifact: ${path}` : undefined;
+  if (kind === "artifact-dir-nonempty") {
+    if (!exists || !statSync(target).isDirectory()) return `missing artifact directory: ${path}`;
+    if (!directoryHasFiles(target)) return `artifact directory has no files: ${path}`;
+    return;
+  }
+  if (!exists) return `missing artifact: ${path}`;
+  if (kind === "artifact-contains" && !readFileSync(target, "utf8").includes(assertion.text))
+    return `artifact ${path} lacks ${JSON.stringify(assertion.text)}`;
+}
+
 export function evaluateAssertions(
   assertions: Assertion[],
   session: SessionFacts,
@@ -43,44 +59,12 @@ export function evaluateAssertions(
         if (errors.length > 0) failures.push(`tool errors: ${errors.join(", ")}`);
         break;
       }
-      case "artifact-contains": {
-        const target = resolveInWorkspace(workspace, assertion.path);
-        if (target === null) {
-          failures.push(`artifact escapes workspace: ${assertion.path}`);
-        } else if (!existsSync(target)) {
-          failures.push(`missing artifact: ${assertion.path}`);
-        } else if (!readFileSync(target, "utf8").includes(assertion.text)) {
-          failures.push(`artifact ${assertion.path} lacks ${JSON.stringify(assertion.text)}`);
-        }
-        break;
-      }
-      case "artifact-exists": {
-        const target = resolveInWorkspace(workspace, assertion.path);
-        if (target === null) {
-          failures.push(`artifact escapes workspace: ${assertion.path}`);
-        } else if (!existsSync(target)) {
-          failures.push(`missing artifact: ${assertion.path}`);
-        }
-        break;
-      }
-      case "artifact-dir-nonempty": {
-        const target = resolveInWorkspace(workspace, assertion.path);
-        if (target === null) {
-          failures.push(`artifact escapes workspace: ${assertion.path}`);
-        } else if (!existsSync(target) || !statSync(target).isDirectory()) {
-          failures.push(`missing artifact directory: ${assertion.path}`);
-        } else if (!directoryHasFiles(target)) {
-          failures.push(`artifact directory has no files: ${assertion.path}`);
-        }
-        break;
-      }
+      case "artifact-contains":
+      case "artifact-exists":
+      case "artifact-dir-nonempty":
       case "artifact-absent": {
-        const target = resolveInWorkspace(workspace, assertion.path);
-        if (target === null) {
-          failures.push(`artifact escapes workspace: ${assertion.path}`);
-        } else if (existsSync(target)) {
-          failures.push(`unexpected artifact: ${assertion.path}`);
-        }
+        const failure = artifactFailure(assertion, workspace);
+        if (failure !== undefined) failures.push(failure);
         break;
       }
       case "assistant-contains": {

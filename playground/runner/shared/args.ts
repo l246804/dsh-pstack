@@ -12,9 +12,9 @@ export function requiredArg(flag: string): string {
   return value;
 }
 
-export function variantArg(): Variant {
+export function variantArg(message = "--variant must be native or adapted"): Variant {
   const value = argValue("--variant");
-  if (!isVariant(value)) throw new Error("--variant must be native or adapted");
+  if (!isVariant(value)) throw new Error(message);
   return value;
 }
 

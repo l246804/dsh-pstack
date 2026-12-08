@@ -1,3 +1,4 @@
+import { reportCliError } from "./error.ts";
 import { argValue, requiredArg, variantArg } from "../shared/args.ts";
 import { DEFAULT_CONFIG_FILE } from "../shared/paths.ts";
 import { readConfig } from "../config/config.ts";
@@ -20,7 +21,4 @@ async function main(): Promise<void> {
   for (const { worker, url } of workers)
     console.log(`[prepare] ${worker.variant}/${worker.environmentId}/w${worker.index} url=${url}`);
 }
-main().catch((error: unknown) => {
-  console.error(`[prepare] ERROR: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+main().catch((error: unknown) => reportCliError("prepare", error));

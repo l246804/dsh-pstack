@@ -32,11 +32,26 @@ function string(value: unknown, label: string): string {
   return value;
 }
 
+function optionalStringField<K extends string>(
+  record: Record<string, unknown>,
+  key: K,
+  label: string,
+): Partial<Record<K, string>> {
+  return record[key] === undefined
+    ? {}
+    : ({ [key]: string(record[key], `${label}.${key}`) } as Record<K, string>);
+}
+
 function number(value: unknown, label: string): number | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new Error(`${label} must be a finite number`);
   }
+  return value;
+}
+
+function boolean(value: unknown, label: string): boolean {
+  if (typeof value !== "boolean") throw new Error(`${label} must be boolean`);
   return value;
 }
 
@@ -96,7 +111,7 @@ function model(value: unknown, label: string): ProviderModel {
   const maxTokens = number(parsed.maxTokens, `${label}.maxTokens`);
   return {
     id: string(parsed.id, `${label}.id`),
-    ...(parsed.name === undefined ? {} : { name: string(parsed.name, `${label}.name`) }),
+    ...optionalStringField(parsed, "name", label),
     ...(contextWindow === undefined ? {} : { contextWindow }),
     ...(maxTokens === undefined ? {} : { maxTokens }),
     ...(input === undefined ? {} : { input: [...input] }),
@@ -161,10 +176,8 @@ function deepSeekModel(value: unknown, label: string): DeepSeekModel {
   }
   return {
     id: string(parsed.id, `${label}.id`),
-    ...(parsed.name === undefined ? {} : { name: string(parsed.name, `${label}.name`) }),
-    ...(parsed.description === undefined
-      ? {}
-      : { description: string(parsed.description, `${label}.description`) }),
+    ...optionalStringField(parsed, "name", label),
+    ...optionalStringField(parsed, "description", label),
     ...(contextWindow === undefined ? {} : { contextWindow }),
     ...(maxTokens === undefined ? {} : { maxTokens }),
     ...(inputModalities === undefined ? {} : { inputModalities: [...inputModalities] }),
@@ -192,20 +205,27 @@ function deepSeekReasoning(value: unknown, label: string): string {
 function provider(value: unknown, label: string, credentialsFile: string): ProviderConfig {
   const parsed = object(value, label);
   const kind = string(parsed.kind, `${label}.kind`);
-  const parseApiKey = (): string =>
-    resolveSecret(string(parsed.apiKey, `${label}.apiKey`), `${label}.apiKey`, credentialsFile);
+  const keyFields = () => ({
+    apiKey: resolveSecret(
+      string(parsed.apiKey, `${label}.apiKey`),
+      `${label}.apiKey`,
+      credentialsFile,
+    ),
+    apiKeyEnv: string(parsed.apiKeyEnv, `${label}.apiKeyEnv`),
+  });
+  const reasoningField = () =>
+    parsed.reasoning === undefined
+      ? {}
+      : { reasoning: deepSeekReasoning(parsed.reasoning, `${label}.reasoning`) };
   if (kind === "pi-ai") {
     if (!Array.isArray(parsed.models) || parsed.models.length === 0) {
       throw new Error(`${label}.models must be a non-empty array`);
     }
     return {
       kind,
-      apiKey: parseApiKey(),
-      apiKeyEnv: string(parsed.apiKeyEnv, `${label}.apiKeyEnv`),
-      ...(parsed.api === undefined ? {} : { api: string(parsed.api, `${label}.api`) }),
-      ...(parsed.baseURL === undefined
-        ? {}
-        : { baseURL: string(parsed.baseURL, `${label}.baseURL`) }),
+      ...keyFields(),
+      ...optionalStringField(parsed, "api", label),
+      ...optionalStringField(parsed, "baseURL", label),
       reasoning: string(parsed.reasoning, `${label}.reasoning`),
       models: parsed.models.map((entry, index) => model(entry, `${label}.models[${index}]`)),
     };
@@ -217,16 +237,13 @@ function provider(value: unknown, label: string, credentialsFile: string): Provi
     }
     return {
       kind,
-      apiKey: parseApiKey(),
-      apiKeyEnv: string(parsed.apiKeyEnv, `${label}.apiKeyEnv`),
+      ...keyFields(),
       ...(models === undefined
         ? {}
         : {
             models: models.map((entry, index) => deepSeekModel(entry, `${label}.models[${index}]`)),
           }),
-      ...(parsed.reasoning === undefined
-        ? {}
-        : { reasoning: deepSeekReasoning(parsed.reasoning, `${label}.reasoning`) }),
+      ...reasoningField(),
     };
   }
   if (kind === "deepseek-account") {
@@ -235,9 +252,7 @@ function provider(value: unknown, label: string, credentialsFile: string): Provi
       ...(parsed.modelOverrides === undefined
         ? {}
         : { modelOverrides: object(parsed.modelOverrides, `${label}.modelOverrides`) }),
-      ...(parsed.reasoning === undefined
-        ? {}
-        : { reasoning: deepSeekReasoning(parsed.reasoning, `${label}.reasoning`) }),
+      ...reasoningField(),
     };
   }
   throw new Error(`${label}.kind must be pi-ai, deepseek-api-key, or deepseek-account`);
@@ -254,34 +269,29 @@ function browser(value: unknown): BrowserConfig {
   }
   return {
     mode,
-    ...(parsed.cdpUrl === undefined ? {} : { cdpUrl: string(parsed.cdpUrl, "browser.cdpUrl") }),
-    ...(parsed.headed === undefined
-      ? {}
-      : (() => {
-          if (typeof parsed.headed !== "boolean") throw new Error("browser.headed must be boolean");
-          return { headed: parsed.headed };
-        })()),
+    ...optionalStringField(parsed, "cdpUrl", "browser"),
+    ...(parsed.headed === undefined ? {} : { headed: boolean(parsed.headed, "browser.headed") }),
   };
+}
+
+function timeout(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${label} must be a positive integer number of milliseconds`);
+  }
+  return value;
 }
 
 function runtime(value: unknown): RuntimeConfig {
   const parsed = object(value, "runtime");
-  const timeout = parsed.scenarioTimeoutMs;
-  if (typeof timeout !== "number" || !Number.isSafeInteger(timeout) || timeout <= 0) {
-    throw new Error("runtime.scenarioTimeoutMs must be a positive integer number of milliseconds");
-  }
-  const turnTimeout = number(parsed.turnTimeoutMs, "runtime.turnTimeoutMs");
-  if (turnTimeout === undefined || !Number.isSafeInteger(turnTimeout) || turnTimeout <= 0) {
-    throw new Error("runtime.turnTimeoutMs must be a positive integer number of milliseconds");
-  }
-  const subagentTimeout = number(parsed.subagentTimeoutMs, "runtime.subagentTimeoutMs");
-  if (
-    subagentTimeout === undefined ||
-    !Number.isSafeInteger(subagentTimeout) ||
-    subagentTimeout <= 0
-  ) {
-    throw new Error("runtime.subagentTimeoutMs must be a positive integer number of milliseconds");
-  }
+  const scenarioTimeoutMs = timeout(parsed.scenarioTimeoutMs, "runtime.scenarioTimeoutMs");
+  const turnTimeoutMs = timeout(
+    number(parsed.turnTimeoutMs, "runtime.turnTimeoutMs"),
+    "runtime.turnTimeoutMs",
+  );
+  const subagentTimeoutMs = timeout(
+    number(parsed.subagentTimeoutMs, "runtime.subagentTimeoutMs"),
+    "runtime.subagentTimeoutMs",
+  );
   const networkMode = parsed.networkMode;
   if (networkMode !== "host" && networkMode !== "bridge") {
     throw new Error("runtime.networkMode must be host or bridge");
@@ -312,9 +322,9 @@ function runtime(value: unknown): RuntimeConfig {
     throw new Error("runtime.workerCapacity.memoryPerWorkerGB must be positive");
   }
   return {
-    scenarioTimeoutMs: timeout,
-    turnTimeoutMs: turnTimeout,
-    subagentTimeoutMs: subagentTimeout,
+    scenarioTimeoutMs,
+    turnTimeoutMs,
+    subagentTimeoutMs,
     networkMode,
     workerPortBase,
     workerCapacity: { coreHeadroom, memoryFraction, memoryPerWorkerGB },
@@ -324,9 +334,7 @@ function runtime(value: unknown): RuntimeConfig {
     dshBin: string(parsed.dshBin, "runtime.dshBin"),
     vpxBin: string(parsed.vpxBin, "runtime.vpxBin"),
     pnpmBin: string(parsed.pnpmBin, "runtime.pnpmBin"),
-    ...(parsed.chromePath === undefined
-      ? {}
-      : { chromePath: string(parsed.chromePath, "runtime.chromePath") }),
+    ...optionalStringField(parsed, "chromePath", "runtime"),
   };
 }
 
@@ -350,9 +358,8 @@ export function parseConfig(value: unknown, credentialsFileOption?: string): Pla
   const roleModels: PlaygroundConfig["roleModels"] = {};
   if (input.roleModels !== undefined) {
     for (const [role, value] of Object.entries(object(input.roleModels, "roleModels"))) {
-      const values = Array.isArray(value) ? value : [value];
       roleModels[role] = Array.isArray(value)
-        ? values.map((entry, index) => target(entry, `roleModels.${role}[${index}]`))
+        ? value.map((entry, index) => target(entry, `roleModels.${role}[${index}]`))
         : target(value, `roleModels.${role}`);
     }
   }
@@ -365,12 +372,7 @@ export function parseConfig(value: unknown, credentialsFileOption?: string): Pla
     runtime: runtime(input.runtime),
     ...(input.copyCredentials === undefined
       ? {}
-      : (() => {
-          if (typeof input.copyCredentials !== "boolean") {
-            throw new Error("copyCredentials must be boolean");
-          }
-          return { copyCredentials: input.copyCredentials };
-        })()),
+      : { copyCredentials: boolean(input.copyCredentials, "copyCredentials") }),
     ...(input.credentialsFile === undefined
       ? {}
       : { credentialsFile: string(input.credentialsFile, "credentialsFile") }),
