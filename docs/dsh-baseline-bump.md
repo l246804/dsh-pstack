@@ -11,4 +11,4 @@
 3. **适配答案与证据。** 逐项对运行时求证，更新 native 与 src 两套答案和译文。为每个替换项重新定位证据，用符号名定位。可用命令直接查询的版本事实归编译基准，需要核查运行时的映射归适配答案，两者可分别验证、提交。
 4. **缺口与生成树。** 按 [native 指引](../native/AGENTS.md)重扫缺口，改判由用户决定。执行 `vp run native:generate`，产物与 `native/dsh.md` 同波提交。
 5. **工具与场景。** 对照目标原生工具跑[包装契约测试](../src/docs/dsh-tool-adapters.md)，复核差异清单。适配答案或行为变化时复核受影响场景，由用户按需决定重跑。[验证场指引](../playground/AGENTS.md)
-6. **交付。** 确认最低支持声明属实、装配逐项有结论，`vp run ci`（已含 `pnpm peers check` 与 `vp run native:generate:check`）全绿。agent 停在 release-ready。迁移写入发布说明，用户发布时由钩子更新兼容记录与徽标。
+6. **交付。** 确认最低支持声明属实、装配逐项有结论，并通过 `vp run ci`。agent 停在 release-ready。迁移写入发布说明，用户发布时由钩子更新兼容记录与徽标。

@@ -29,6 +29,6 @@
 
 ## 发布与清理
 
-`vp run release` 要求根 `RELEASE.md` 已存在、已提交且无未提交改动，否则在 bumpp 前退出。升版后、发布提交前由发布钩子同步兼容表与徽标。[发布元数据](./architecture.md#发布元数据)
+`vp run release` 要求根 `RELEASE.md` 已存在、已提交且无未提交改动，否则在 bumpp 前退出。bumpp 创建发布提交时，发布钩子在升版后把兼容表、历史归档和徽标的改动纳入该提交。使用 `--no-tag` 且仍创建提交时也会同步。使用 `--no-commit --no-tag --no-push` 仅升版的本地演练会跳过同步。[发布元数据](./architecture.md#发布元数据)
 
 bumpp 创建本次 release commit 和 tag 后，`scripts/release.sh` 才删除说明并提交。仅在 bumpp 已推送发布提交时推送清理提交，本地演练保持本地。未创建本次 tag 时保留文件。tag 保存正文，工作流发 npm 前检查其存在且非空。
