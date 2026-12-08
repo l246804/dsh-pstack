@@ -20,7 +20,7 @@ adapted 先 `vp run build`，再按同样顺序把 variant 改成 `adapted`；`p
 
 `collect` 默认只读当前批次，缺少本批记录时报错，不拿更早结果填充；显式传 `--scenarios` 时改为选择各场景最近的一条记录。它只把截图复制为 `results/<id>/<variant>-<environment>.png`，不写 JSON、不改 `result.md`、不清理未选中场景；阻塞记录没有截图时删除该组合旧图。
 
-单独运行场景后，显式选择要收集的最近记录：
+单独运行前，先按对应变体和环境执行 `prepare`。可以用 `bootstrap` 预检浏览器、模型和推理档位。运行后显式选择要收集的最近记录。
 
 ```sh
 vp run playground:run -- --worker 0 --scenario <id> --variant native --environment base
@@ -40,7 +40,7 @@ vp run playground:stop -- --variant <variant> --environment <environment>
 
 长批次定期检查进度、最后事件和 `latestAge`。持续重复工具调用、长期无进展或偏离任务时执行 `stop-task`：写入停止请求并停止该 worker 容器，结束服务端模型调用与子进程。runner 异常或超时也会停止对应容器；批次不再给已停止的 worker 派发任务，有未运行场景时返回非零。复用前重新 `prepare → bootstrap`，结束后用 `stop` 停止剩余容器。
 
-手动预览使用 `playground:open`、`playground:close`、`playground:reset`，对应 adapted/preview，不参与批次场景选择。普通 `prepare`、`--reuse` 和 `playground:open` 复用容器内已有工作区，保留工作区 ID、名称、顺序、会话归属、置顶和归档状态，只补充缺少的场景工作区；`--reset` 和 `playground:reset` 清空对应 worker 的本地数据。
+手动预览使用 `playground:open`、`playground:close`、`playground:reset`，对应 adapted/preview，不参与批次场景选择。普通 `prepare` 和 `playground:open` 保留已有工作区与会话，并为 adapted 安装当前打包产物。用 `prepare --reuse` 重启已准备的 worker 时，继续使用已安装的 profile 和插件。两种方式均保留工作区 ID、名称、顺序、会话归属、置顶和归档状态，补充缺少的场景工作区。`--reset` 和 `playground:reset` 清空对应 worker 的本地数据。
 
 Agent 客户端交互验证使用独立的 `playground:ui:open`，见 [ui.md](./ui.md)。
 

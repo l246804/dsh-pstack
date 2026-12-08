@@ -13,7 +13,7 @@
 
 根补丁 34 行的插件入口均可解析。配置通过对应插件导出的 `Config` 或本仓配置解析器核查，无配置行按默认装配检查；三组技能目录由实际安装后的插件加载验证。同结论的行按 `preset-*` 归组，`preset-*` 指 `preset-poteto-agent`、`preset-comment-sicko`、`preset-readonly` 三条同名子行。表中省略官方包的 `@deepseek-ai/` 前缀，含 `!!js` 的表达式在 schema 检查中仅作为字符串处理。
 
-补丁行引用的 `@deepseek-ai/dsh-persona`、`@deepseek-ai/dsh-skill-filesystem` 和 `@deepseek-ai/dsh-tool-*` 随 DSH 安装解析，`package.json` 不声明这些包；新增或替换行时按宿主包清单核对，`pnpm peers check` 只覆盖本包声明过的运行时 peer。
+补丁行引用的 `@deepseek-ai/dsh-persona`、`@deepseek-ai/dsh-skill-filesystem` 和 `@deepseek-ai/dsh-tool-*` 由 DSH 宿主提供。新增或替换行时按宿主包清单核对包名与入口。`pnpm peers check` 检查工作区依赖图中的 peer 缺失和版本不匹配。
 
 | 行 id | 插件 | 当前结论 |
 | --- | --- | --- |
@@ -81,7 +81,7 @@
 
 ## 验证范围
 
-- `vp run ci` 通过，覆盖格式、lint、peer 依赖检查、替换文件检查、两套类型检查、自动化测试、构建、工具声明、缺口场景契约与生成树一致性。`vp run native:generate:check` 也通过。
+- `vp run ci` 通过。[自动检查范围](./architecture.md#验证分层)
 - 包装工具的 schema、默认值、提示及返回契约由 `src/tests/dsh-tool-contract.test.ts` 对目标版本核查，差异清单仍成立。
 - 同一 tarball 的构建产物分别接入 alpha.3 和 alpha.4 的注册表。四个工具均能注册并通过调度准备，模型与角色发现调用成功。alpha.4 另用模拟非本地目标验证切换环境与 PTC 嵌套调度。
 - 对生成树的技能、agent、guide 共 147 个 Markdown 复核缺口映射。四条 confirmed 缺口继续由原有场景覆盖。

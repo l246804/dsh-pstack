@@ -18,7 +18,7 @@
 | 手动技能选择器 | 在输入框左下角按场景浏览和搜索工作流外的手动技能，按需查看本地化的完整上游描述，将命令插入草稿后自行发送；保留正文、引用和附件，不改变上游技能路由。 | [技能选择器](../client/components/ManualSkillPicker.tsx)、[覆盖与漂移校验](../tests/manual-skills-upstream-drift.test.ts)、[目录维护](../../docs/manual-skills.md) |
 | 推荐插件管理 | 查看推荐插件及状态，并管理与本插件配合的官方插件。 | [推荐插件页](../client/pages/RecommendedPluginsPage.tsx) |
 | 角色模型配置 | 查看和编辑角色路由，无需手写配置文件。 | [角色配置服务](../role-service.ts) |
-| 工作流开关 | 在会话输入区开关 Poteto 工作流，并设置新会话默认值。 | [工作流模块](../poteto-toggle.ts) |
+| 工作流开关 | 在输入区的模型与推理菜单开关当前会话的 Poteto 工作流，并在插件通用设置中设置新会话默认值。 | [Client 入口](../client/index.ts)、[工作流模块](../poteto-toggle.ts) |
 | 工作流检查点 | 在用户轮次开始时提醒模型继续遵守 Poteto 工作流。通用设置为新会话提供首次提醒条件和重复间隔。 | [工作流模块](../poteto-toggle.ts)、[触发逻辑](../poteto/checkpoint.ts) |
 | 子代理模型限制 | 为新会话选择是否将 `pstack_subagent` 的显式模型限定在角色配置中。使用继承时可以直接委派。 | [会话设置](../poteto-toggle.ts)、[委派测试](../tests/subagent.test.ts) |
 | 维护修复 | 在配置弹窗的修复页迁移升级后需要处理的旧会话。 | [维护模块](../poteto/maintenance.ts) |

@@ -38,10 +38,10 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
-| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | 拆成 `provider`、`model` 和 `reasoning_effort`，并去掉 `-fast`。只有委派工具启用模型选择时才有这些参数，而且只有宿主设置允许该路由时才生效；选择关闭时调用会被拒绝，子代理留在父级路由。工具提供 `list_subagent_models` 时用发现到的 id；发现或选择不可用时省略这些参数，并说明子代理继承父级路由。 |
-| A `gemini-*` or other non-Claude slug | 选最接近的已公布路由。没有匹配时省略 `provider` 和 `model`，让子代理继承父级路由，并说明这一点。 |
-| `auto` or `inherit-parent` | 省略 `provider`、`model` 和 `reasoning_effort`；子代理继承父级路由。 |
-| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | 用 `$DSH_HOME/pstack/models.json` 保存角色选择。文件存在时由调用方在委派前读取，未配置的角色继承父路由。 |
+| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | 委派工具支持模型选择时，分别传入 `provider`、`model` 和可选的 `reasoning_effort`，去掉 `-fast`。DSH 核验宿主允许列表，宿主设置关闭时只允许父级路由。可用时用 `list_subagent_models` 发现 id，发现或选择不可用时按下方规则省略路由参数。 |
+| A `gemini-*` or other non-Claude slug | 选最接近的已公布路由。没有匹配时说明情况，并省略路由参数。 |
+| `auto` or `inherit-parent` | 省略 `provider`、`model` 和 `reasoning_effort`。标准 spawn 工具优先采用宿主配置的默认子代理路由，未配置时继承父级路由。 |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | 用 `$DSH_HOME/pstack/models.json` 保存角色选择。文件存在时由调用方在委派前读取，未配置的角色省略路由参数。 |
 | A role value `<model> <effort>`, such as `opus high` | 工具支持模型选择时，分别传入 `provider`、`model` 和可选的 `reasoning_effort`。 |
 
 ## setup-pstack
