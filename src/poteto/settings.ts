@@ -1,5 +1,3 @@
-/** Global session defaults persisted in `$DSH_HOME/pstack/settings.json`. */
-
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";

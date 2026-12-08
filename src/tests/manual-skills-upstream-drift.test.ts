@@ -1,17 +1,33 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 import { MANUAL_SKILLS } from "../client/skills/catalogue.ts";
-import { auditManualSkills, readSkillDocuments } from "../../scripts/lib/manual-skills.ts";
+import {
+  auditManualSkills,
+  readSkillDocumentsWithOverrides,
+} from "../../scripts/lib/manual-skills.ts";
 import review from "../../scripts/manual-skills.review.json" with { type: "json" };
 
-const documents = readSkillDocuments(
+const documents = readSkillDocumentsWithOverrides(
   fileURLToPath(new URL("../../native/pstack/skills", import.meta.url)),
+  fileURLToPath(new URL("../../src/pstack-overrides/pstack/skills", import.meta.url)),
 );
 const audit = (changed = documents) => auditManualSkills(changed, review, MANUAL_SKILLS);
 const change = (path: string, edit: (text: string) => string) =>
   documents.map((doc) => (doc.path === path ? { ...doc, text: edit(doc.text) } : doc));
 
 describe("manual skill coverage and upstream review", () => {
+  it("audits the override-applied skill text that ships", () => {
+    expect(documents.find((doc) => doc.path === "poteto-help/SKILL.md")?.text).toBe(
+      readFileSync(
+        fileURLToPath(
+          new URL("../../src/pstack-overrides/pstack/skills/poteto-help/SKILL.md", import.meta.url),
+        ),
+        "utf8",
+      ),
+    );
+  });
+
   it("gives every bundled skill one reviewed destination and keeps descriptions aligned", () => {
     expect(audit().errors).toEqual([]);
   });

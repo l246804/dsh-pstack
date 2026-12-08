@@ -1,5 +1,3 @@
-/** Durable per-session pstack settings kept outside the Session event log. */
-
 import { z } from "zod";
 import type { DomainSpec, DomainTableSpec } from "@deepseek-ai/dsh-storage-domain";
 

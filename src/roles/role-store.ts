@@ -3,8 +3,8 @@
  *
  * Two views of one file live here. The semantic view (`RoleConfiguration`)
  * parses each route into a `Route` and reports issues for the settings page and
- * the delegator. The editable view (`RoleFileDocument`) keeps the structured
- * routes so a save round-trips them unchanged. Both views handle only the
+ * the delegator. The editable view (`RoleFileDocument`) keeps each role entry
+ * verbatim so a save round-trips unchanged. Both views handle only the
  * current schema version; `compat/migrate-pstack-home` upgrades a legacy `.mdc`
  * or an older JSON version once at plugin startup. Legacy value normalization
  * is shared with that migration through `compat/role-values`. Reading is pure: a missing
@@ -31,6 +31,7 @@ export interface RoleEntry {
 
 /** A file-level issue. JSON has no line numbers, so none are invented. */
 export interface RoleFileIssue {
+  readonly kind: "unknown-role" | "invalid-role" | "invalid-route";
   readonly message: string;
 }
 
@@ -53,10 +54,10 @@ export const ROLE_FILE_VERSION = 2;
 export interface RoleFileDocumentLike {
   readonly version: number;
   readonly budget?: string;
-  readonly roles: Record<string, readonly Route[]>;
+  readonly roles: Record<string, unknown>;
 }
 
-/** The editable JSON shape: version, optional budget, structured routes per role. */
+/** The editable JSON shape: version, optional budget, and raw role values. */
 export interface RoleFileDocument extends RoleFileDocumentLike {
   readonly version: typeof ROLE_FILE_VERSION;
 }
@@ -90,24 +91,20 @@ function readRoleDocumentShape(text: string): {
   };
 }
 
-/** Parse an editable document, omitting the logical role a save will replace. */
+/**
+ * Parse an editable document, omitting the logical role a save will replace and
+ * preserving every other role entry verbatim. A malformed non-target role must
+ * not block editing another role.
+ */
 export function parseRoleDocument(text: string, replacingRole?: string): RoleFileDocument {
   const { budget, rawRoles } = readRoleDocumentShape(text);
-  const roles: Record<string, readonly Route[]> = {};
-  for (const [key, value] of Object.entries(rawRoles)) {
-    if (isRetiredRoleKey(key)) continue;
-    if (replacingRole !== undefined && findRole(key)?.key === replacingRole) continue;
-    if (!Array.isArray(value)) {
-      throw new Error(`role ${JSON.stringify(key)} routes must be an array of route entries`);
-    }
-    roles[key] = value.map((entry) => {
-      const parsed = parseRouteEntry(entry);
-      if (parsed.route === undefined) {
-        throw new Error(`role ${JSON.stringify(key)}: ${parsed.issue}`);
-      }
-      return parsed.route;
-    });
-  }
+  const roles = Object.fromEntries(
+    Object.entries(rawRoles).filter(
+      ([key]) =>
+        !isRetiredRoleKey(key) &&
+        (replacingRole === undefined || findRole(key)?.key !== replacingRole),
+    ),
+  );
   return {
     version: ROLE_FILE_VERSION,
     ...(budget === undefined ? {} : { budget: normalizeBudgetValue(budget) }),
@@ -117,13 +114,11 @@ export function parseRoleDocument(text: string, replacingRole?: string): RoleFil
 
 /** Render an editable role document as stable, pretty-printed JSON. */
 export function serializeRoleDocument(document: RoleFileDocumentLike): string {
-  const roles: Record<string, readonly Route[]> = {};
-  for (const [key, routes] of Object.entries(document.roles)) roles[key] = [...routes];
   return `${JSON.stringify(
     {
       version: ROLE_FILE_VERSION,
       ...(document.budget === undefined ? {} : { budget: document.budget }),
-      roles,
+      roles: document.roles,
     },
     null,
     2,
@@ -140,29 +135,43 @@ export function parseRoleConfiguration(text: string, path: string): RoleConfigur
     const spec = findRole(rawKey);
     if (spec === undefined) {
       if (isRetiredRoleKey(rawKey)) continue;
-      issues.push({ message: `unknown pstack role ${JSON.stringify(rawKey)}` });
+      issues.push({
+        kind: "unknown-role",
+        message: `unknown pstack role ${JSON.stringify(rawKey)}`,
+      });
       continue;
     }
     if (!Array.isArray(rawValue)) {
-      issues.push({ message: `${spec.key}: routes must be an array of route entries` });
+      issues.push({
+        kind: "invalid-route",
+        message: `${spec.key}: routes must be an array of route entries`,
+      });
       continue;
     }
     if (rawValue.length === 0) {
-      issues.push({ message: `${spec.key}: routes are empty` });
+      issues.push({ kind: "invalid-role", message: `${spec.key}: routes are empty` });
       continue;
     }
     const routes: Route[] = [];
     const entryIssues: string[] = [];
     rawValue.forEach((entry, index) => {
       const parsed = parseRouteEntry(entry);
-      if (parsed.route === undefined) entryIssues.push(`entry ${index + 1} ${parsed.issue}`);
-      else routes.push(parsed.route);
+      if (parsed.route === undefined) {
+        const message = `entry ${index + 1} ${parsed.issue}`;
+        entryIssues.push(message);
+        issues.push({ kind: "invalid-route", message: `${spec.key}: ${message}` });
+      } else {
+        routes.push(parsed.route);
+      }
     });
     const shapeIssue = validateRoleRouteShape(spec, routes);
-    if (shapeIssue !== undefined) entryIssues.push(shapeIssue);
-    for (const issue of entryIssues) issues.push({ message: `${spec.key}: ${issue}` });
+    if (shapeIssue !== undefined) {
+      entryIssues.push(shapeIssue);
+      issues.push({ kind: "invalid-role", message: `${spec.key}: ${shapeIssue}` });
+    }
     if (roles.has(spec.key)) {
       issues.push({
+        kind: "invalid-role",
         message: `role ${JSON.stringify(spec.key)} is configured twice; the later entry wins`,
       });
     }
@@ -194,16 +203,24 @@ export function readRoleConfiguration(path: string): RoleConfiguration {
   }
 }
 
-/** Read the configured roles for discovery and delegation. */
 export function readConfiguredRoles(path: string): ReadonlyMap<string, RoleEntry> | undefined {
   const roleFile = readRoleConfiguration(path);
   if (roleFile.status === "missing") return undefined;
   if (roleFile.status === "unreadable") {
     throw new Error(`the pstack role file at ${path} cannot be read: ${roleFile.reason}`);
   }
-  if (roleFile.issues.length > 0) {
+  const unknownRoles = roleFile.issues.filter((issue) => issue.kind === "unknown-role");
+  if (unknownRoles.length > 0) {
+    console.warn(
+      `[pstack] ignoring unknown role keys in ${path}: ${unknownRoles
+        .map((issue) => issue.message.replace(/^unknown pstack role /u, ""))
+        .join(", ")}`,
+    );
+  }
+  const blockingIssues = roleFile.issues.filter((issue) => issue.kind !== "unknown-role");
+  if (blockingIssues.length > 0) {
     throw new Error(
-      `the pstack role file at ${path} has invalid configuration: ${roleFile.issues.map((issue) => issue.message).join("; ")}`,
+      `the pstack role file at ${path} has invalid configuration: ${blockingIssues.map((issue) => issue.message).join("; ")}`,
     );
   }
   return roleFile.roles;

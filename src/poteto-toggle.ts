@@ -24,6 +24,7 @@ import {
   type CheckpointState,
 } from "./poteto/checkpoint.ts";
 import {
+  loadCheckpointSettings,
   parsePotetoCheckpointSettings,
   type PotetoCheckpointSettings,
 } from "./poteto/checkpoint-settings.ts";
@@ -357,12 +358,10 @@ export class PotetoModeService extends TypertRemoteService {
     return domain.table("restrict_subagent_models").get(sessionId) ?? false;
   }
 
-  /** Read the checkpoint reminder defaults for new sessions. */
   getCheckpointSettings(): PotetoCheckpointSettings {
     return this.settings.potetoCheckpoint;
   }
 
-  /** Save the checkpoint reminder defaults for new sessions. */
   setCheckpointSettings(
     settings: PotetoCheckpointSettings,
     signal?: AbortSignal,
@@ -450,7 +449,6 @@ export class PotetoModeService extends TypertRemoteService {
     }
   }
 
-  /** Apply the restrictions before registration and inside program tool registries. */
   private ensureNativeToolsRestricted(agent: Agent): void {
     if (this.lifts.has(agent) || this.restricting.has(agent)) return;
     this.restricting.add(agent);
@@ -484,11 +482,11 @@ export class PotetoModeService extends TypertRemoteService {
     const pending = this.checkpointSettingsWrites.get(agent);
     if (pending !== undefined) return pending;
 
-    const settings = this.settings.potetoCheckpoint;
-    const write = this.checkpointTable
-      .put(sessionId, settings)
-      .then(() => settings)
-      .finally(() => this.checkpointSettingsWrites.delete(agent));
+    const write = loadCheckpointSettings(
+      this.checkpointTable,
+      sessionId,
+      this.settings.potetoCheckpoint,
+    ).finally(() => this.checkpointSettingsWrites.delete(agent));
     this.checkpointSettingsWrites.set(agent, write);
     return write;
   }
@@ -515,7 +513,6 @@ export class PotetoModeService extends TypertRemoteService {
     return write;
   }
 
-  /** Advance and save the checkpoint decision once per user turn. */
   private async advanceReminder(
     agent: Agent,
     turn: number,

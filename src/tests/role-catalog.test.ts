@@ -162,7 +162,6 @@ describe("pstack_roles", () => {
     { "bug-fix": [{ kind: "route", provider: "p", model: "" }] },
     { "bug-fix": "invalid" },
     { "bug-fix": [] },
-    { "unknown-role": [{ kind: "inherit", alias: "auto" }] },
   ])("rejects damaged role configuration instead of reporting inheritance: %j", async (roles) => {
     const home = mkdtempSync(join(tmpdir(), "pstack-roles-"));
     try {
@@ -171,6 +170,26 @@ describe("pstack_roles", () => {
       await expect(
         createPstackRolesTool(home).execute({}, { signal: new AbortController().signal } as never),
       ).rejects.toThrow(/has invalid configuration:/);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it("ignores an unknown role key and still reports known roles", async () => {
+    const home = mkdtempSync(join(tmpdir(), "pstack-roles-"));
+    try {
+      mkdirSync(join(home, "pstack"));
+      writeFileSync(
+        join(home, "pstack", "models.json"),
+        JSON.stringify({
+          version: 2,
+          roles: { "unknown-role": [{ kind: "inherit", alias: "auto" }] },
+        }),
+      );
+      const result = (await createPstackRolesTool(home).execute({}, {
+        signal: new AbortController().signal,
+      } as never)) as { roles: readonly unknown[] };
+      expect(result.roles).toHaveLength(ROLE_MANIFEST.length);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

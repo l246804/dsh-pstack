@@ -1,5 +1,3 @@
-/** Pure state machine for the poteto workflow checkpoint reminder. */
-
 import {
   DEFAULT_POTETO_CHECKPOINT_SETTINGS,
   type PotetoCheckpointSettings,
@@ -42,7 +40,6 @@ export function initialCheckpointState(
   };
 }
 
-/** Start a new cycle from the turn where compaction finished. */
 export function resetCheckpointAfterCompaction(turn: number): CheckpointState {
   return {
     turn,

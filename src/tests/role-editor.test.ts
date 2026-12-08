@@ -434,23 +434,27 @@ describe("role editor", () => {
     expect(result.snapshot.issues).toEqual([]);
   });
 
-  it("keeps an unrelated malformed entry intact when a role save is refused", async () => {
+  it.each([
+    ["a malformed route", { "perf-issue": [{ kind: "route", model: "model-a" }] }],
+    ["two non-array role values", { "bug-fix": null, "perf-issue": "invalid" }],
+    ["an unknown role with an object value", { "future-role": { routes: [] } }],
+  ] as const)("saves one role while preserving unrelated entries with %s", async (_, roles) => {
     const home = tempHome(undefined);
     const path = pathOf(home);
     mkdirSync(dirname(path), { recursive: true });
-    const original = JSON.stringify({
-      version: 2,
-      roles: { "perf-issue": [{ kind: "route", model: "model-a" }] },
-    });
-    writeFileSync(path, original);
+    writeFileSync(path, JSON.stringify({ version: 2, roles }));
+    const routes = [{ kind: "inherit", alias: "auto" }] as const;
     const result = await saveRoleConfiguration(
       path,
-      { key: "bug-fix", routes: [{ kind: "inherit", alias: "auto" }] },
+      { key: "bug-fix", routes },
       unavailable,
       new AbortController().signal,
     );
-    expect(result).toMatchObject({ ok: false, reason: expect.stringContaining("perf-issue") });
-    expect(readFileSync(path, "utf8")).toBe(original);
+    if (!result.ok) throw new Error(result.reason);
+    const saved = JSON.parse(readFileSync(path, "utf8")) as {
+      roles: Record<string, unknown>;
+    };
+    expect(saved.roles).toEqual({ ...roles, "bug-fix": routes });
   });
 
   it("updates every route of a list role", async () => {
@@ -606,6 +610,26 @@ describe("role editor", () => {
     expect(document.roles["bug-fix"]).toEqual(["cpa/model-a [high]"]);
   });
 
+  it("applies a concrete budget while preserving an unrelated empty role", async () => {
+    const home = tempHome({
+      budget: "small (medium)",
+      roles: { "bug-fix": ["cpa/model-a [low]"], "perf-issue": [] },
+    });
+    const path = pathOf(home);
+    const result = await saveBudgetConfiguration(
+      path,
+      { tier: "large", scope: "concrete" },
+      llm,
+      new AbortController().signal,
+    );
+    if (!result.ok) throw new Error(result.reason);
+    expect(readDoc(path)).toEqual({
+      version: 2,
+      budget: "large (xhigh)",
+      roles: { "bug-fix": ["cpa/model-a [high]"], "perf-issue": [] },
+    });
+  });
+
   it("applies a budget to a role stored under a normalized alias", async () => {
     const home = tempHome({ roles: { "Bug-Fix": ["cpa/model-a [low]"] } });
     const path = pathOf(home);
@@ -726,19 +750,22 @@ describe("role editor", () => {
     expect(readDoc(path).roles["bug-fix"]).toEqual(["cpa/model-a [low]"]);
   });
 
-  it("refuses a budget when a role entry is malformed and leaves the file untouched", async () => {
-    const home = tempHome({
-      roles: { "bug-fix": [{ kind: "route", model: "model-a" } as unknown as Route] },
-    });
+  it.each([
+    ["a malformed route", [{ kind: "route", model: "model-a" }]],
+    ["a non-array role value", "invalid"],
+  ] as const)("refuses a budget with %s and leaves the file untouched", async (_, role) => {
+    const home = tempHome(undefined);
     const path = pathOf(home);
-    const original = readFileSync(path, "utf8");
+    mkdirSync(dirname(path), { recursive: true });
+    const original = JSON.stringify({ version: 2, roles: { "bug-fix": role } });
+    writeFileSync(path, original);
     const result = await saveBudgetConfiguration(
       path,
       { tier: "large", scope: "concrete" },
       llm,
       new AbortController().signal,
     );
-    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ ok: false, reason: expect.stringContaining("bug-fix") });
     expect(readFileSync(path, "utf8")).toBe(original);
   });
 });

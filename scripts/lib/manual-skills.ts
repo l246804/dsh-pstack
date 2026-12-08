@@ -39,6 +39,16 @@ export function readSkillDocuments(directory: string): SkillDocument[] {
   return walk("").sort((a, b) => a.path.localeCompare(b.path, "en"));
 }
 
+/** Read skill documents with pstack's release overrides applied. */
+export function readSkillDocumentsWithOverrides(
+  directory: string,
+  overridesDirectory: string,
+): SkillDocument[] {
+  const documents = new Map(readSkillDocuments(directory).map((doc) => [doc.path, doc]));
+  for (const doc of readSkillDocuments(overridesDirectory)) documents.set(doc.path, doc);
+  return [...documents.values()].sort((a, b) => a.path.localeCompare(b.path, "en"));
+}
+
 export function auditManualSkills(
   documents: readonly SkillDocument[],
   review: CoverageReview,

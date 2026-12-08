@@ -1,11 +1,15 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { parseLegacyRoute as parseRoute } from "../compat/legacy-route.ts";
 import { findRole } from "../roles/role-manifest.ts";
-import { parseRoleConfiguration, readRoleConfiguration } from "../roles/role-store.ts";
+import {
+  parseRoleConfiguration,
+  readConfiguredRoles,
+  readRoleConfiguration,
+} from "../roles/role-store.ts";
 
 const directories: string[] = [];
 
@@ -94,6 +98,35 @@ describe("role manifest, parser, and route selection", () => {
     const messages = parsed.issues.map((issue) => issue.message);
     expect(messages).toContain("bug-fix: entry 1 provider must be a non-empty string");
     expect(messages).toContain('unknown pstack role "retired role"');
+  });
+
+  it("ignores unknown role keys and keeps known roles usable", () => {
+    const path = jsonPath(
+      homeWithRoles({
+        version: 2,
+        roles: {
+          "bug-fix": [{ kind: "inherit", alias: "auto" }],
+          "typo-role": [{ kind: "inherit", alias: "auto" }],
+        },
+      }),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      expect(readConfiguredRoles(path)?.has("bug-fix")).toBe(true);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("typo-role"));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("still rejects malformed entries on a known role", () => {
+    const path = jsonPath(
+      homeWithRoles({
+        version: 2,
+        roles: { "bug-fix": [{ kind: "route", model: "model-a" }] },
+      }),
+    );
+    expect(() => readConfiguredRoles(path)).toThrow(/invalid configuration/u);
   });
 
   it("rejects an unsupported document version", () => {

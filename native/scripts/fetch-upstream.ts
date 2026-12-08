@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/** Restore the upstream pin or select a new one from the same Git remote. */
 
 import { execFileSync } from "node:child_process";
 import {

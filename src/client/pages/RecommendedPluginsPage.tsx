@@ -1,6 +1,6 @@
 /** Related official plugins for the pstack plugin configuration dialog. */
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import type { BundleInfo, ChangeResult } from "@deepseek-ai/dsh-api-remotes/client";
 import { Tag, type TagTone } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
@@ -95,19 +95,24 @@ export function RecommendedPluginsView(props: {
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState<string | undefined>();
   const [messages, setMessages] = useState<Record<string, ToastMessage>>({});
+  const loadSequence = useRef(0);
   const { api, translations } = props;
   const t = translations.plugins;
   const common = translations.common;
 
   const load = async (): Promise<void> => {
+    const sequence = ++loadSequence.current;
     setLoading(true);
     setError(undefined);
     try {
-      setBundles(await api.listBundles());
+      const next = await api.listBundles();
+      if (sequence === loadSequence.current) setBundles(next);
     } catch (reason) {
-      setError(t("loadFailed", { message: describeError(reason) }));
+      if (sequence === loadSequence.current) {
+        setError(t("loadFailed", { message: describeError(reason) }));
+      }
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   };
 
@@ -278,7 +283,7 @@ export function RecommendedPluginsView(props: {
                       </div>
                       <Switch
                         checked={bundle?.enabled === true}
-                        disabled={!canSwitch || busy !== undefined}
+                        disabled={!canSwitch || busy !== undefined || loading}
                         label={`${action} ${title}`}
                         onChange={() => (bundle === undefined ? undefined : void toggle(bundle))}
                       />

@@ -33,12 +33,12 @@
 
 用 `import type` 直接引用对应 `@deepseek-ai/*` 包的完整契约。跨包 Remote 类型来自 `@deepseek-ai/dsh-api-remotes/client`。本地类型限于角色文件、委派结果、页面草稿等自有结构，以及官方声明缺失的服务切片。避免多余的 `Pick`、别名及静态类型已保证的检查。
 
-依赖按运行时所有者声明。宿主提供的服务放 `peerDependencies`，随插件提供的运行时库放 `dependencies`，两者使用 `runtime` catalog。纯类型用 `devDependencies` 和 `types` catalog。React 由宿主加载，只列开发依赖。Host/Client 构建均外部化 `@deepseek-ai/*` 和 React。`dsh.client.inject` 只声明需要加载的 assembly。[依赖归属决定](./adr/0003-declare-dependencies-by-runtime-owner.md)
+依赖按运行时所有者声明。宿主提供的服务放 `peerDependencies`，随插件提供的运行时库放 `dependencies`，两者使用 `runtime` catalog。纯类型用 `devDependencies` 和 `types` catalog。React 由宿主加载，只列开发依赖。Host/Client 构建均外部化 `@deepseek-ai/*` 和 React。`dsh.client.inject` 只声明需要加载的 assembly。`cordis.patch.yml` 引用的随 DSH 发布的插件包从宿主安装解析，不在本包 `package.json` 声明。[依赖归属决定](./adr/0003-declare-dependencies-by-runtime-owner.md)
 
 ## 生成与发布
 
 1. `native/scripts/fetch-upstream.ts` 按 `native/upstream.lock.json` 恢复已发布上游。`generate-pstack.ts` 从 `native/upstream/` 和 `native/dsh.md` 生成唯一的 `native/pstack/`。CLI 处理 I/O，`native/scripts/lib/` 负责纯转换和 Git 版本解析。基准能力、依据及缺口分别见 `native/dsh.md`、`dsh-evidence.md`、`gaps.json`。[基准维护](../native/AGENTS.md)
-2. 移植上游技能时先在 playground 审核，再改生成器或手写来源并重新生成。`vite.config.ts` 构建 Host/Client，将生成树、`src/dsh.md` 和 `src/pstack-overrides/pstack/` 中的替换文件装配到 `dist/pstack/`。替换文件沿用上游相对路径，`vp run overrides:check` 检查对应的上游文件是否变动。变更原因和复核流程见[替换记录](../src/pstack-overrides/OVERRIDES.md)。`src/lib/paths.ts` 定位发布资源。Client 入口通过 `?inline` 导入样式，客户端注册代码通过 `meta().stylesheets` 将其交给 DSH 渲染器按依赖顺序安装。
+2. 移植上游技能时先在 playground 审核，再改生成器或手写来源并重新生成。`vite.config.ts` 构建 Host/Client，只读取已提交的 `native/pstack/`，将生成树、`src/dsh.md` 和 `src/pstack-overrides/pstack/` 中的替换文件装配到 `dist/pstack/`；构建不运行生成器，生成树更新走 `vp run native:generate`。替换文件沿用上游相对路径，`vp run overrides:check` 检查对应的上游文件是否变动。变更原因和复核流程见[替换记录](../src/pstack-overrides/OVERRIDES.md)。`src/lib/paths.ts` 定位发布资源。Client 入口通过 `?inline` 导入样式，客户端注册代码通过 `meta().stylesheets` 将其交给 DSH 渲染器按依赖顺序安装。
 3. 构建按原样将 `skills/.agents/skills/`、`skills/authored/` 复制至 `dist/skills/vendored/`、`dist/skills/authored/`，补丁通过 `bundledSkillDir` 定位。[技能来源与同步](../skills/AGENTS.md)
 
 ## 发布元数据
@@ -66,6 +66,6 @@ agent 手动检查客户端交互时自行管理浏览器，复用独立的 adap
 
 ## 验证分层
 
-手动技能选择器的 `src/client/skills/catalogue.ts` 保存已核对的上游名称、描述和分组。列表展示 `src/client/locales/skills.ts` 中的本地化用途，浮层展示上游完整描述或译文。`scripts/lib/manual-skills.ts` 从打包技能提取元数据和引用证据，结合 `scripts/manual-skills.review.json` 中已复核的工作流来源、间接引用与排除理由，检查每项技能都有唯一去向。`vp run skills:audit` 输出清单，`vp run skills:check` 和漂移测试拦截遗漏、失效分类、调用限制及描述变化；复核流程见[手动技能目录维护](./manual-skills.md)。
+手动技能选择器的 `src/client/skills/catalogue.ts` 保存已核对的上游名称、描述和分组。列表展示 `src/client/locales/skills.ts` 中的本地化用途，浮层展示上游完整描述或译文。`scripts/lib/manual-skills.ts` 从生成树与替换文件合并后的技能提取元数据和引用证据，结合 `scripts/manual-skills.review.json` 中已复核的工作流来源、间接引用与排除理由，检查每项技能都有唯一去向。`vp run skills:audit` 输出清单，`vp run skills:check` 和漂移测试拦截遗漏、失效分类、调用限制及描述变化；复核流程见[手动技能目录维护](./manual-skills.md)。
 
-`vp run ci` 统一执行静态检查、根与 playground 类型检查、自动化测试、生成树一致性（`native:generate:check`）、技能覆盖、工具清单、发布元数据检查和构建。测试归所属目录，仓库发布测试在根 `tests/`。`native/tests/` 查钉定、生成转换、缺口枚举；`playground/tests/` 查场景契约与集成，`playground:gap-lock` 核对 confirmed 缺口覆盖与描述指纹。真实 Cordis、profile、模型验证按需在 playground 运行，原始证据留在 worker，结论及选用截图入 `playground/results/`。当前协议和行为以官方类型、`src/` 实现及契约测试为准。[验证场指引](../playground/AGENTS.md)
+`vp run ci` 统一执行静态检查、peer 依赖检查（`pnpm peers check`）、替换文件检查（`overrides:check`）、根与 playground 类型检查、自动化测试、生成树一致性（`native:generate:check`）、技能覆盖、工具清单、发布元数据检查和构建。测试归所属目录，仓库发布测试在根 `tests/`。`native/tests/` 查钉定、生成转换、缺口枚举；`playground/tests/` 查场景契约与集成，`playground:gap-lock` 核对 confirmed 缺口覆盖与描述指纹。真实 Cordis、profile、模型验证按需在 playground 运行，原始证据留在 worker，结论及选用截图入 `playground/results/`。当前协议和行为以官方类型、`src/` 实现及契约测试为准。[验证场指引](../playground/AGENTS.md)

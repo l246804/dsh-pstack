@@ -108,10 +108,10 @@ afterEach(() => {
 });
 
 describe("release metadata", () => {
-  it("skips release metadata when a local run creates no commit or tag", () => {
+  it("syncs release metadata whenever a release commit will be created", () => {
     expect(shouldSyncReleaseMetadata({})).toBe(false);
-    expect(shouldSyncReleaseMetadata({ commit: {} })).toBe(false);
     expect(shouldSyncReleaseMetadata({ tag: {} })).toBe(false);
+    expect(shouldSyncReleaseMetadata({ commit: {} })).toBe(true);
     expect(shouldSyncReleaseMetadata({ commit: {}, tag: {} })).toBe(true);
   });
 
@@ -336,7 +336,6 @@ describe("release metadata", () => {
     const next = { ...current, version: `${major}.${minor}.${Number.parseInt(patch, 10) + 1}` };
     const before = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
 
-    // Only the version badges and DSH release tables belong to the release writer.
     const withoutReleaseMetadata = (text: string): string =>
       text
         .replace(

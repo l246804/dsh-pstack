@@ -8,7 +8,10 @@ import { Worker } from "node:worker_threads";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { DEFAULT_POTETO_CHECKPOINT_SETTINGS } from "../poteto/checkpoint-settings.ts";
+import {
+  DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+  loadCheckpointSettings,
+} from "../poteto/checkpoint-settings.ts";
 import {
   EMPTY_SETTINGS,
   readSettings,
@@ -90,5 +93,43 @@ describe("pstack settings file", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("per-session checkpoint settings", () => {
+  it("returns saved settings without writing", async () => {
+    const saved = { contextPercent: 60, triggerTurns: 8, repeatTurns: 4 };
+    let wrote = false;
+    await expect(
+      loadCheckpointSettings(
+        {
+          get: (sessionId) => (sessionId === "session-1" ? saved : undefined),
+          put: async () => {
+            wrote = true;
+          },
+        },
+        "session-1",
+        DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+      ),
+    ).resolves.toBe(saved);
+    expect(wrote).toBe(false);
+  });
+
+  it("falls back to defaults when the first write fails", async () => {
+    const warnings: string[] = [];
+    await expect(
+      loadCheckpointSettings(
+        {
+          get: () => undefined,
+          put: async () => {
+            throw new Error("disk full");
+          },
+        },
+        "session-1",
+        DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+        (message) => warnings.push(message),
+      ),
+    ).resolves.toEqual(DEFAULT_POTETO_CHECKPOINT_SETTINGS);
+    expect(warnings).toEqual([expect.stringContaining("disk full")]);
   });
 });
