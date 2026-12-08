@@ -308,4 +308,4 @@
 
 ## 📄 许可证
 
-本仓原创代码与文档采用 [MIT License](./LICENSE) © [leiwang](https://github.com/l246804)。上游项目及 vendored 技能按各自的许可证使用。详见[鸣谢](#-鸣谢)。
+本仓原创代码与文档采用 [MIT License](./LICENSE) © [leiwang](https://github.com/l246804)。上游项目及 vendored 技能按各自的许可证使用，其版权声明见 [NOTICE](./NOTICE)。详见[鸣谢](#-鸣谢)。

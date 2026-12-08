@@ -308,4 +308,4 @@ If this project saves you time, you can buy me a coffee.
 
 ## 📄 License
 
-Original dsh-pstack code and documentation use the [MIT license](./LICENSE) © [leiwang](https://github.com/l246804). Bundled upstream projects and vendored skills use their upstream licenses. See [Credits](#-credits).
+Original dsh-pstack code and documentation use the [MIT license](./LICENSE) © [leiwang](https://github.com/l246804). Bundled upstream projects and vendored skills use their upstream licenses. Their copyright notices are in [NOTICE](./NOTICE). See [Credits](#-credits).

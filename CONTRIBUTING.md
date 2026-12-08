@@ -34,4 +34,4 @@ A maintainer merges after the check passes. Be ready to explain why you chose on
 
 ## Licensing
 
-There is no CLA. Contributions are accepted under the MIT license in `LICENSE`. Bundled upstream material and vendored skills keep their own licenses, so check the source project before copying its text or code.
+There is no CLA. Contributions are accepted under the MIT license in `LICENSE`. Bundled upstream material and vendored skills keep their own licenses and are credited in `NOTICE`, so check the source project before copying its text or code.
