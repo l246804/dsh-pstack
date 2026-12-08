@@ -1,15 +1,13 @@
-import { argValue } from "../shared/args.ts";
+import { reportCliError } from "./error.ts";
+import { argValue, variantArg } from "../shared/args.ts";
 import { readBrowserConfig } from "../config/config.ts";
 import { DEFAULT_CONFIG_FILE } from "../shared/paths.ts";
 import { listWorkers, workerPaths, type WorkerPaths } from "../worker/worker.ts";
-import type { Variant } from "../types.ts";
 import { bootstrapWorkers } from "../browser/bootstrap.ts";
 function selectWorkers(): WorkerPaths[] {
   const environment = argValue("--environment");
   if (environment === undefined) throw new Error("--environment is required");
-  const variant = argValue("--variant") as Variant;
-  if (variant !== "native" && variant !== "adapted")
-    throw new Error("--variant must be native or adapted");
+  const variant = variantArg();
   if (process.argv.includes("--all")) {
     const workers = listWorkers({ environmentId: environment, variant });
     if (workers.length === 0)
@@ -44,7 +42,4 @@ async function main(): Promise<void> {
   }
   process.exitCode = results.some((result) => result.failures.length > 0) ? 1 : 0;
 }
-main().catch((error: unknown) => {
-  console.error(`[bootstrap] ERROR: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+main().catch((error: unknown) => reportCliError("bootstrap", error));

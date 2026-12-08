@@ -2,7 +2,7 @@
 
 import type { CatalogueResult, ModelEntry } from "../models/catalogue.ts";
 import type { Route } from "./route.ts";
-import { WireTypeError } from "../lib/wire-error.ts";
+import { parseRecord, WireTypeError } from "../lib/wire-error.ts";
 
 export const BUDGET_TIERS = ["large", "medium", "small"] as const;
 export type BudgetTier = (typeof BUDGET_TIERS)[number];
@@ -100,10 +100,7 @@ export function budgetValueFor(tier: BudgetTier): string {
 
 /** Parse and validate a budget apply request at the wire boundary. */
 export function parseBudgetApplyRequest(value: unknown): BudgetApplyRequest {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new WireTypeError("request", "an object");
-  }
-  const record = value as Record<string, unknown>;
+  const record = parseRecord(value, "request");
   if (typeof record["tier"] !== "string" || !BUDGET_TIERS.includes(record["tier"] as BudgetTier)) {
     throw new WireTypeError("request.tier", `one of ${BUDGET_TIERS.join(", ")}`);
   }
@@ -165,28 +162,21 @@ function planRole(
   catalogue: CatalogueResult,
 ): BudgetRolePlan {
   const previous = role.routes;
-  if (role.hasIssues === true) {
-    return { key: role.key, status: "skipped", previous, routes: previous };
-  }
+  const skipped = { key: role.key, status: "skipped", previous, routes: previous } as const;
+  if (role.hasIssues === true) return skipped;
   if (!role.configured) {
-    if (request.scope !== "unconfigured" || defaultModel === undefined) {
-      return { key: role.key, status: "skipped", previous, routes: previous };
-    }
+    if (request.scope !== "unconfigured" || defaultModel === undefined) return skipped;
     const effort = effortFor(defaultModel, request.tier);
     return {
       key: role.key,
-      status: statusForNew(effort),
+      status: effort.status === "exact" ? "changed" : effort.status,
       previous,
       routes: [routeFor(defaultModel, effort.effort)],
       ...(effort.detail === undefined ? {} : { detail: effort.detail }),
     };
   }
-  if (request.scope !== "concrete") {
-    return { key: role.key, status: "skipped", previous, routes: previous };
-  }
-  if (previous.every((route) => route.kind === "inherit")) {
-    return { key: role.key, status: "skipped", previous, routes: previous };
-  }
+  if (request.scope !== "concrete" || previous.every((route) => route.kind === "inherit"))
+    return skipped;
 
   let aggregate: BudgetRowStatus = "unchanged";
   let detail: BudgetDetail | undefined;
@@ -217,20 +207,12 @@ function planRole(
   };
 }
 
-function statusForNew(effort: EffortResolution): BudgetRowStatus {
-  if (effort.status === "exact") return "changed";
-  if (effort.status === "fallback") return "fallback";
-  return effort.status;
-}
-
 function statusForExisting(
   effort: EffortResolution,
   route: Extract<Route, { kind: "route" }>,
 ): BudgetRowStatus {
-  if (effort.status === "exact" && route.effort === effort.effort) return "unchanged";
-  if (effort.status === "exact") return "changed";
-  if (effort.status === "fallback") return "fallback";
-  return effort.status;
+  if (effort.status !== "exact") return effort.status;
+  return route.effort === effort.effort ? "unchanged" : "changed";
 }
 
 function mergeStatus(left: BudgetRowStatus, right: BudgetRowStatus): BudgetRowStatus {
@@ -274,26 +256,14 @@ function effortFor(model: ModelEntry, tier: BudgetTier): EffortResolution {
   }
   const target = BUDGET_TARGETS[tier];
   if (model.efforts.includes(target)) return { status: "exact", effort: target };
-  const targetIndex = EFFORT_LADDER.indexOf(target as (typeof EFFORT_LADDER)[number]);
-  const known = model.efforts
-    .map((effort) => ({
-      effort,
-      index: EFFORT_LADDER.indexOf(effort as (typeof EFFORT_LADDER)[number]),
-    }))
-    .filter((entry) => entry.index >= 0);
+  const known = EFFORT_LADDER.filter((effort) => model.efforts.includes(effort));
   if (known.length === 0) {
     return { status: "custom", detail: { kind: "custom" } };
   }
-  const lower = known
-    .filter((entry) => entry.index <= targetIndex)
-    .sort((left, right) => right.index - left.index);
-  if (lower[0] !== undefined) {
-    return {
-      status: "fallback",
-      effort: lower[0].effort,
-      detail: { kind: "fallback", effort: lower[0].effort },
-    };
-  }
+  const targetIndex = (EFFORT_LADDER as readonly string[]).indexOf(target);
+  const effort = known.findLast((entry) => EFFORT_LADDER.indexOf(entry) <= targetIndex);
+  if (effort !== undefined)
+    return { status: "fallback", effort, detail: { kind: "fallback", effort } };
   return { status: "needs-choice", detail: { kind: "needs-choice" } };
 }
 

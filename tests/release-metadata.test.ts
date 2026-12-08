@@ -48,29 +48,17 @@ function releasedReadme(badgeVersion: string, release: string, pstack: string, z
   ])}`;
 }
 
-function enReadme(badgeVersion = "0.15.36"): string {
+function readme(badgeVersion = "0.15.36", zh = false): string {
+  const header = zh ? ZH_HEADER : EN_HEADER;
   return `${badge(badgeVersion)}\n\n${document(
-    "## 📦 Compatibility",
-    "Intro.",
+    zh ? "## 📦 兼容性" : "## 📦 Compatibility",
+    zh ? "说明。" : "Intro.",
     [
-      group(">=0.2.2-rc.1", [["0.3.1", "0.15.36"]]),
-      group(">=0.2.1-rc.5", [["0.2.2", "0.15.36"]]),
-      group(">=0.2.0", [["0.1.0", "0.15.29"]]),
+      group(">=0.2.2-rc.1", [["0.3.1", "0.15.36"]], header),
+      group(">=0.2.1-rc.5", [["0.2.2", "0.15.36"]], header),
+      group(">=0.2.0", [["0.1.0", "0.15.29"]], header),
     ],
-    "See tail.",
-  )}`;
-}
-
-function zhReadme(badgeVersion = "0.15.36"): string {
-  return `${badge(badgeVersion)}\n\n${document(
-    "## 📦 兼容性",
-    "说明。",
-    [
-      group(">=0.2.2-rc.1", [["0.3.1", "0.15.36"]], ZH_HEADER),
-      group(">=0.2.1-rc.5", [["0.2.2", "0.15.36"]], ZH_HEADER),
-      group(">=0.2.0", [["0.1.0", "0.15.29"]], ZH_HEADER),
-    ],
-    "见尾部。",
+    zh ? "见尾部。" : "See tail.",
   )}`;
 }
 
@@ -83,8 +71,8 @@ function prepare(): void {
   mkdirSync(join(ROOT, "docs"), { recursive: true });
   writeJson("package.json", { version: "0.4.0", engines: { dsh: ">=0.2.2-rc.1" } });
   writeJson("native/upstream.lock.json", { pstackVersion: "0.15.36" });
-  writeFileSync(join(ROOT, "README.md"), enReadme());
-  writeFileSync(join(ROOT, "README.zh.md"), zhReadme());
+  writeFileSync(join(ROOT, "README.md"), readme());
+  writeFileSync(join(ROOT, "README.zh.md"), readme(undefined, true));
   writeFileSync(
     join(ROOT, "docs", "compatibility-history.md"),
     document("## 📦 Compatibility history", "Older.", []),
@@ -210,7 +198,10 @@ describe("release metadata", () => {
 
   it("rejects a missing DSH badge before writing any release files", () => {
     prepare();
-    writeFileSync(join(ROOT, "README.zh.md"), zhReadme().replace(/<img[^\n]+dsh[^\n]+\n/, ""));
+    writeFileSync(
+      join(ROOT, "README.zh.md"),
+      readme(undefined, true).replace(/<img[^\n]+dsh[^\n]+\n/, ""),
+    );
     const before = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
     expect(() => syncReleaseMetadata(meta("0.4.0", ">=0.2.3-alpha.3"), ROOT)).toThrow(
       "README.zh.md dsh badge is missing",
@@ -244,7 +235,7 @@ describe("release metadata", () => {
 
   it("rejects a README badge that does not match the newest release", () => {
     prepare();
-    writeFileSync(join(ROOT, "README.zh.md"), zhReadme("0.15.43"));
+    writeFileSync(join(ROOT, "README.zh.md"), readme("0.15.43", true));
     expect(() => verifyMetadata(meta("0.4.0"), ROOT)).toThrow("README.zh.md badges are stale");
   });
 
@@ -283,7 +274,7 @@ describe("release metadata", () => {
     prepare();
     writeFileSync(
       join(ROOT, "README.md"),
-      enReadme().replace(/<a href="https:\/\/github.com\/cursor[^\n]+/, ""),
+      readme().replace(/<a href="https:\/\/github.com\/cursor[^\n]+/, ""),
     );
     expect(() => verifyMetadata(meta("0.4.0"), ROOT)).toThrow("README.md pstack badge is missing");
   });
@@ -377,7 +368,10 @@ describe("release metadata", () => {
 
   it("rejects localized tables that differ", () => {
     prepare();
-    writeFileSync(join(ROOT, "README.zh.md"), zhReadme().replace("`0.3.1`", "`0.9.9`"));
+    writeFileSync(
+      join(ROOT, "README.zh.md"),
+      readme(undefined, true).replace("`0.3.1`", "`0.9.9`"),
+    );
     expect(() => verifyMetadata(meta("0.4.0"), ROOT)).toThrow(
       "Localized compatibility tables differ",
     );

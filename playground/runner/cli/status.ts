@@ -1,8 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 
-import { isVariant } from "../types.ts";
-import { argValue } from "../shared/args.ts";
-import type { Variant } from "../types.ts";
+import { argValue, variantArg } from "../shared/args.ts";
 import { environmentMatrix } from "../scenario/environments.ts";
 import { progressFilePath, readProgress } from "../worker/progress.ts";
 import { currentTaskFile, workerPaths } from "../worker/worker.ts";
@@ -12,8 +10,7 @@ import { readRuntimeConfig } from "../config/config.ts";
 
 await readRuntimeConfig(CONFIG_FILE);
 
-const variant = argValue("--variant") as Variant | undefined;
-if (!isVariant(variant)) throw new Error("status requires --variant native|adapted");
+const variant = variantArg("status requires --variant native|adapted");
 const environment = argValue("--environment");
 if (environment === undefined) throw new Error("status requires --environment");
 environmentMatrix(environment);

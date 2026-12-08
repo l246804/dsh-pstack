@@ -1,3 +1,4 @@
+import { reportCliError } from "./error.ts";
 // Run a sequence of browser steps, navigating to the worker URL first.
 // For agent-driven UI inspection, follow playground/docs/ui.md.
 //
@@ -107,7 +108,4 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error: unknown) => {
-  console.error(`[browser] ERROR: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+main().catch((error: unknown) => reportCliError("browser", error));

@@ -1,18 +1,10 @@
-/**
- * Remote metadata for the pstack role settings page.
- *
- * The Host registers these descriptors with Typert and the Client mounts the
- * same contribution. The descriptors and their parsers are browser-safe and
- * import no Node runtime.
- */
-
 import type { RemoteResult } from "@deepseek-ai/dsh-typert-protocol";
 
 import type { CatalogueResult } from "../models/catalogue.ts";
 import {
   REMOTE_PACKAGE,
   codec,
-  directMethod,
+  directMethods,
   parameter,
   remoteInfo,
 } from "../lib/typert-method.ts";
@@ -37,46 +29,6 @@ export { REMOTE_PACKAGE };
 /** Cordis service key and wire namespace. */
 export const ROLES_SERVICE = "pstackRoles";
 
-const statusMethod = directMethod<Record<string, never>, RoleFileSnapshot>(ROLES_SERVICE, {
-  method: "status",
-  parameters: [],
-  result: codec("PstackRoleFileSnapshot", parseRoleFileSnapshot),
-});
-
-const catalogueMethod = directMethod<Record<string, never>, CatalogueResult>(ROLES_SERVICE, {
-  method: "catalogue",
-  parameters: [],
-  result: codec("PstackRoleCatalogue", parseCatalogueResult),
-  cancellation: true,
-});
-
-const saveMethod = directMethod<{ request: SaveRoleRequest }, SaveRoleResult>(ROLES_SERVICE, {
-  method: "save",
-  parameters: [parameter("request", "PstackSaveRoleRequest", parseSaveRoleRequest)],
-  result: codec("PstackSaveRoleResult", parseSaveRoleResult),
-  cancellation: true,
-});
-
-const saveManyMethod = directMethod<{ requests: readonly SaveRoleRequest[] }, SaveRoleResult[]>(
-  ROLES_SERVICE,
-  {
-    method: "saveMany",
-    parameters: [parameter("requests", "PstackSaveRoleRequests", parseSaveRoleRequests)],
-    result: codec("PstackSaveRoleResults", parseSaveRoleResults),
-    cancellation: true,
-  },
-);
-
-const budgetMethod = directMethod<{ request: BudgetApplyRequest }, BudgetApplyResult>(
-  ROLES_SERVICE,
-  {
-    method: "budget",
-    parameters: [parameter("request", "PstackBudgetApplyRequest", parseBudgetApplyRequest)],
-    result: codec("PstackBudgetApplyResult", parseBudgetApplyResult),
-    cancellation: true,
-  },
-);
-
 /** Typed Client face installed by `$mount()`. */
 export interface PstackRolesNamespace {
   readonly pstackRoles: {
@@ -94,11 +46,27 @@ export interface PstackRolesNamespace {
   };
 }
 
+const method = directMethods(ROLES_SERVICE);
 /** Mountable contribution shared by Host registration and Client `$mount`. */
 export const pstackRolesRemote = remoteInfo([
-  statusMethod,
-  catalogueMethod,
-  saveMethod,
-  saveManyMethod,
-  budgetMethod,
+  method("status", codec("PstackRoleFileSnapshot", parseRoleFileSnapshot)),
+  method("catalogue", codec("PstackRoleCatalogue", parseCatalogueResult), [], true),
+  method(
+    "save",
+    codec("PstackSaveRoleResult", parseSaveRoleResult),
+    [parameter("request", "PstackSaveRoleRequest", parseSaveRoleRequest)],
+    true,
+  ),
+  method(
+    "saveMany",
+    codec("PstackSaveRoleResults", parseSaveRoleResults),
+    [parameter("requests", "PstackSaveRoleRequests", parseSaveRoleRequests)],
+    true,
+  ),
+  method(
+    "budget",
+    codec("PstackBudgetApplyResult", parseBudgetApplyResult),
+    [parameter("request", "PstackBudgetApplyRequest", parseBudgetApplyRequest)],
+    true,
+  ),
 ]);

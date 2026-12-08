@@ -1,6 +1,4 @@
-import { isVariant } from "../types.ts";
-import { argValue } from "../shared/args.ts";
-import type { Variant } from "../types.ts";
+import { argValue, variantArg } from "../shared/args.ts";
 import { workerPaths } from "../worker/worker.ts";
 import { stopWorkerTask } from "../execution/stop-task.ts";
 import { DEFAULT_CONFIG_FILE as CONFIG_FILE } from "../shared/paths.ts";
@@ -9,8 +7,7 @@ import { environmentMatrix } from "../scenario/environments.ts";
 
 await readRuntimeConfig(CONFIG_FILE);
 
-const variant = argValue("--variant") as Variant | undefined;
-if (!isVariant(variant)) throw new Error("stop-task requires --variant native|adapted");
+const variant = variantArg("stop-task requires --variant native|adapted");
 const environment = argValue("--environment");
 if (environment === undefined) throw new Error("stop-task requires --environment");
 environmentMatrix(environment);

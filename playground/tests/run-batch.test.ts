@@ -8,6 +8,7 @@ import { batchLockFile, readBatchMetadata } from "../runner/worker/batch.ts";
 import { progressFilePath, readProgress } from "../runner/worker/progress.ts";
 import { currentTaskFile, stopRequestFile, workerPaths } from "../runner/worker/worker.ts";
 import type { RunRecord } from "../runner/types.ts";
+import { runtimeFixture } from "./runtime-fixture.ts";
 
 vi.mock("../runner/worker/capacity.ts", () => ({
   computeWorkers: (count: number) => ({ workers: Math.min(2, count) }),
@@ -78,20 +79,14 @@ run();
 `,
     { mode: 0o755 },
   );
-  setRuntimeSettings({
-    scenarioTimeoutMs: 600_000,
-    turnTimeoutMs: 180_000,
-    subagentTimeoutMs: 600_000,
-    networkMode: "host",
-    workerPortBase: 8080,
-    workerCapacity: { coreHeadroom: 2, memoryFraction: 0.7, memoryPerWorkerGB: 1 },
-    workspaceRoot: join(root, "workspace"),
-    workersDir: join(root, "workers"),
-    dockerBin: "unused",
-    dshBin: "unused",
-    vpxBin: executable,
-    pnpmBin: "unused",
-  });
+  setRuntimeSettings(
+    runtimeFixture(root, {
+      dockerBin: "unused",
+      dshBin: "unused",
+      vpxBin: executable,
+      pnpmBin: "unused",
+    }),
+  );
   for (const index of indices) {
     const paths = workerPaths(index, "base", "native");
     mkdirSync(paths.root, { recursive: true });

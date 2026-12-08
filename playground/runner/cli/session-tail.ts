@@ -1,8 +1,6 @@
 import { existsSync } from "node:fs";
 
-import { isVariant } from "../types.ts";
-import { argValue } from "../shared/args.ts";
-import type { Variant } from "../types.ts";
+import { argValue, variantArg } from "../shared/args.ts";
 import { environmentMatrix } from "../scenario/environments.ts";
 import { workerPaths } from "../worker/worker.ts";
 import { DEFAULT_CONFIG_FILE as CONFIG_FILE } from "../shared/paths.ts";
@@ -53,8 +51,7 @@ function detailOf(event: SessionEvent): string {
 }
 
 await readRuntimeConfig(CONFIG_FILE);
-const variant = argValue("--variant") as Variant | undefined;
-if (!isVariant(variant)) throw new Error("session-tail requires --variant native|adapted");
+const variant = variantArg("session-tail requires --variant native|adapted");
 const environment = argValue("--environment");
 if (environment === undefined) throw new Error("session-tail requires --environment");
 environmentMatrix(environment);

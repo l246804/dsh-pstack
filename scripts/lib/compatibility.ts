@@ -1,10 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const README_HEADING = "## 📦 Compatibility";
-const README_HEADING_ZH = "## 📦 兼容性";
-const HISTORY_HEADING = "## 📦 Compatibility history";
-const HISTORY_HEADING_ZH = "## 📦 兼容历史";
 const README_KEEP = 3;
 const GROUP_HEADING = /^\*\*DSH (.+)\*\*$/;
 const TABLE_SEPARATOR = "|---|---|";
@@ -43,31 +39,12 @@ interface Language {
 }
 
 const LANGUAGES: readonly Language[] = [
-  {
-    readme: {
-      file: "README.md",
-      heading: README_HEADING,
-      header: "| dsh-pstack release | pstack version |",
-    },
-    history: {
-      file: "docs/compatibility-history.md",
-      heading: HISTORY_HEADING,
-      header: "| dsh-pstack release | pstack version |",
-    },
-  },
-  {
-    readme: {
-      file: "README.zh.md",
-      heading: README_HEADING_ZH,
-      header: "| dsh-pstack 发布版本 | pstack 版本 |",
-    },
-    history: {
-      file: "docs/compatibility-history.zh.md",
-      heading: HISTORY_HEADING_ZH,
-      header: "| dsh-pstack 发布版本 | pstack 版本 |",
-    },
-  },
-];
+  ["", "Compatibility", "Compatibility history", "| dsh-pstack release | pstack version |"],
+  [".zh", "兼容性", "兼容历史", "| dsh-pstack 发布版本 | pstack 版本 |"],
+].map(([suffix, readme, history, header]) => ({
+  readme: { file: `README${suffix}.md`, heading: `## 📦 ${readme}`, header },
+  history: { file: `docs/compatibility-history${suffix}.md`, heading: `## 📦 ${history}`, header },
+}));
 
 export const README_FILES: readonly string[] = LANGUAGES.map((language) => language.readme.file);
 
@@ -249,6 +226,23 @@ function readSection(spec: SectionSpec, root: string) {
   return { text, start, end, parsed: parseSection(section) };
 }
 
+function updateSection(
+  spec: SectionSpec,
+  { parsed, text, start, end }: ReturnType<typeof readSection>,
+  groups: Group[],
+): MetadataFile {
+  const section = serializeSection({ ...parsed, groups }, spec.header);
+  return { file: spec.file, text: text.slice(0, start) + section + text.slice(end) };
+}
+
+function matchingGroups(perLanguage: Group[][]): Group[] {
+  const groups = perLanguage[0]!;
+  if (!perLanguage.every((localized) => sameGroups(groups, localized))) {
+    throw new Error("Localized compatibility tables differ");
+  }
+  return groups;
+}
+
 /** Prepare the release tables without writing files. Only the release hook applies them. */
 export function prepareCompatibility(metadata: ReleaseMetadata, root: string): CompatibilityUpdate {
   const perLanguage: Group[][] = [];
@@ -286,41 +280,19 @@ export function prepareCompatibility(metadata: ReleaseMetadata, root: string): C
     }
     addedRow = added;
     perLanguage.push(groups);
-    const readmeSection = serializeSection(
-      {
-        header: readme.parsed.header,
-        groups: groups.slice(0, README_KEEP),
-        trailing: readme.parsed.trailing,
-      },
-      language.readme.header,
+    files.push(
+      updateSection(language.readme, readme, groups.slice(0, README_KEEP)),
+      updateSection(language.history, history, groups.slice(README_KEEP)),
     );
-    const historySection = serializeSection(
-      {
-        header: history.parsed.header,
-        groups: groups.slice(README_KEEP),
-        trailing: history.parsed.trailing,
-      },
-      language.history.header,
-    );
-    files.push({
-      file: language.readme.file,
-      text: `${readme.text.slice(0, readme.start)}${readmeSection}${readme.text.slice(readme.end)}`,
-    });
-    files.push({
-      file: language.history.file,
-      text: `${history.text.slice(0, history.start)}${historySection}${history.text.slice(history.end)}`,
-    });
   }
-  if (!perLanguage.every((groups) => sameGroups(perLanguage[0]!, groups))) {
-    throw new Error("Localized compatibility tables differ");
-  }
-  const target = perLanguage[0]!.find((group) => group.dshRange === metadata.dshRange);
+  const groups = matchingGroups(perLanguage);
+  const target = groups.find((group) => group.dshRange === metadata.dshRange);
   const releases = (target?.rows ?? []).map((row) => wrap(row.release));
   return {
     files,
     addedRow: addedRow ?? false,
     releases,
-    pstackVersion: newestRow(perLanguage[0]!)?.pstack,
+    pstackVersion: newestRow(groups)?.pstack,
   };
 }
 
@@ -338,10 +310,7 @@ export function publishedCompatibility(root: string): PublishedCompatibility {
     }
     perLanguage.push(all);
   }
-  if (!perLanguage.every((groups) => sameGroups(perLanguage[0]!, groups))) {
-    throw new Error("Localized compatibility tables differ");
-  }
-  const all = perLanguage[0]!;
+  const all = matchingGroups(perLanguage);
   return { groups: all, pstackVersion: newestRow(all)?.pstack };
 }
 

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Variant } from "../types.ts";
+import type { RunStatus, Variant } from "../types.ts";
 import { readRunRecords } from "../evidence/run-record.ts";
 import { computeWorkers } from "../worker/capacity.ts";
 import { environmentMatrix } from "../scenario/environments.ts";
@@ -29,6 +29,19 @@ import { runtimeSettings } from "../config/runtime.ts";
 interface ChildResult {
   code: number | null;
   output: string;
+}
+
+function recordCompletion(
+  progress: ProgressState,
+  task: { worker: number; scenarioId: string },
+  status: RunStatus,
+  reason: string,
+): void {
+  progress.done += 1;
+  progress.statuses[status] += 1;
+  const worker = progress.perWorker[`w${task.worker}`];
+  if (worker) worker.done += 1;
+  if (status !== "completed") progress.failures.push({ ...task, reason });
 }
 
 function runCase(args: string[], env: NodeJS.ProcessEnv, paths: WorkerPaths): Promise<ChildResult> {
@@ -194,17 +207,7 @@ export async function runBatch(input: BatchInput): Promise<BatchResult> {
               current.running = current.running.filter(
                 (entry) => !(entry.worker === worker && entry.scenarioId === scenarioId),
               );
-              current.done += 1;
-              current.statuses[status] += 1;
-              const perWorker = current.perWorker[`w${worker}`];
-              if (perWorker) perWorker.done += 1;
-              if (status !== "completed") {
-                current.failures.push({
-                  scenarioId,
-                  worker,
-                  reason: failureReason,
-                });
-              }
+              recordCompletion(current, { scenarioId, worker }, status, failureReason);
             });
           }
         } catch (error) {
@@ -212,11 +215,12 @@ export async function runBatch(input: BatchInput): Promise<BatchResult> {
             const task = current.running.find((entry) => entry.worker === worker);
             if (!task) return;
             current.running = current.running.filter((entry) => entry.worker !== worker);
-            current.done += 1;
-            current.statuses.blocked += 1;
-            const perWorker = current.perWorker[`w${worker}`];
-            if (perWorker) perWorker.done += 1;
-            current.failures.push({ scenarioId: task.scenarioId, worker, reason: String(error) });
+            recordCompletion(
+              current,
+              { scenarioId: task.scenarioId, worker },
+              "blocked",
+              String(error),
+            );
           });
           throw error;
         }

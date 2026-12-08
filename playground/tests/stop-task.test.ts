@@ -6,6 +6,7 @@ import { setRuntimeSettings } from "../runner/config/runtime.ts";
 import { DockerSandbox } from "../runner/container/docker.ts";
 import { stopWorkerTask } from "../runner/execution/stop-task.ts";
 import { bootstrapReadyFile, stopRequestFile, workerPaths } from "../runner/worker/worker.ts";
+import { runtimeFixture } from "./runtime-fixture.ts";
 
 vi.mock("../runner/container/image.ts", () => ({ requireImage: () => "fixture" }));
 
@@ -41,20 +42,7 @@ if (args[0] === 'logs') process.stdout.write('dsh web: http://localhost:8080');
   );
   vi.stubEnv("STOP_TASK_TEST_CALLS", calls);
   vi.stubEnv("STOP_TASK_TEST_FAIL", failure);
-  setRuntimeSettings({
-    scenarioTimeoutMs: 600_000,
-    turnTimeoutMs: 180_000,
-    subagentTimeoutMs: 600_000,
-    networkMode: "host",
-    workerPortBase: 8080,
-    workerCapacity: { coreHeadroom: 2, memoryFraction: 0.7, memoryPerWorkerGB: 1 },
-    workspaceRoot: join(root, "workspace"),
-    workersDir: join(root, "workers"),
-    dockerBin: docker,
-    dshBin: "dsh",
-    vpxBin: "vpx",
-    pnpmBin: "pnpm",
-  });
+  setRuntimeSettings(runtimeFixture(root, { dockerBin: docker }));
   const paths = workerPaths(0, "base", "adapted");
   const sibling = workerPaths(1, "base", "adapted");
   for (const worker of [paths, sibling]) {

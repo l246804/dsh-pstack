@@ -1,3 +1,4 @@
+import { reportCliError } from "./error.ts";
 import { requiredArg, variantArg, workerArg } from "../shared/args.ts";
 import { DEFAULT_CONFIG_FILE } from "../shared/paths.ts";
 import { readConfig } from "../config/config.ts";
@@ -24,7 +25,4 @@ async function main(): Promise<void> {
   );
   process.exitCode = record.status === "completed" ? 0 : record.status === "blocked" ? 2 : 1;
 }
-main().catch((error: unknown) => {
-  console.error(`[run-scenario] ERROR: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+main().catch((error: unknown) => reportCliError("run-scenario", error));
