@@ -1,0 +1,14 @@
+dsh-pstack
+Copyright (c) 2026-PRESENT leiwang <leiwang2000@foxmail.com>
+
+This project is licensed under the MIT License. See LICENSE.
+
+Third-party skills
+
+The notices below cover skills vendored or adapted from these projects. The skills retain their upstream licenses.
+
+- mattpocock/skills
+  Copyright (c) 2026 Matt Pocock
+
+- cursor/plugins/cursor-team-kit
+  Copyright (c) 2026 Cursor
