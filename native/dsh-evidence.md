@@ -35,8 +35,8 @@
 | dsh.md 行 | DSH 证据 |
 | --- | --- |
 | `claude-<family>-<version>-<effort>[-fast]` | `dsh-tool-subagent` 的 `Config.modelSelection`/`modelDiscovery` 与参数 `provider`/`model`/`reasoning_effort`；`list_subagent_models` 仅在 `modelDiscovery: true` 时注册（`dsh-base/cordis.patch.yml` 未启用，`dsh-web-app/presets/standard.patch.yml` 启用）；授权路由每次调用读 Host 设置（`src/model-selection-settings.ts` 的 `SubagentModelSelectionConfig.allowedRoutes()`），未记录策略时只允许父级路由；`reasoning_effort` 必须与 `provider`/`model` 同时给 |
-| `gemini-*` 等非 Claude slug | 同上；只接受实际公布的 provider/model/effort 路由，否则省略并继承 |
-| `auto` / `inherit-parent` | 同上；省略 `provider`/`model`/`reasoning_effort` 时使用父级路由 |
+| `gemini-*` 等非 Claude slug | `list_subagent_models` 公布宿主授权的路由与可用档位，先从中找匹配项，否则按下行省略路由参数 |
+| `auto` / `inherit-parent` | `dsh-tool-subagent/src/index.ts` 的 `settingsDefaultRoute` 在省略路由参数、工具启用模型选择且工具与 provider 均无路由默认值时，读取 `SubagentModelSelectionConfig.defaultRoute()`；标准 spawn 工具由此采用宿主默认子代理路由，未配置时回退父级。宿主授权开关只管显式选择，与该默认值独立。 |
 | `pstack-models.mdc` / `~/.cursor/rules/pstack-models.mdc` | `dsh-agent-instructions/src/config.ts` 的 `DEFAULT_INSTRUCTION_FILE_CANDIDATES` 与 `DEFAULT_LOCAL_INSTRUCTION_FILE_CANDIDATES` 定义 AGENTS 链；`dsh-base` 无 `.mdc` rules 目录，也不读 `$DSH_HOME/pstack/models.json` |
 | 角色值 `<model> <effort>` | `dsh-tool-subagent` 的 `provider`、`model`、`reasoning_effort` 三个独立参数 |
 

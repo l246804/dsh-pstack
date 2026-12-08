@@ -106,7 +106,7 @@ Open **Plugins → Installed plugins → pstack → Configure**.
 
 | Switch | Effect |
 |---|---|
-| **Poteto workflow** | Keeps the `poteto-mode` rules in the system prompt on every turn. Available under any preset except the built-in Minimal preset. |
+| **Poteto workflow** | Keeps the `poteto-mode` rules in the system prompt on every turn and routes individual delegation and model discovery through pstack's tools. Available under any preset except the built-in Minimal preset. |
 | **Use Agent Teams** | Makes `pstack_subagent` start teammates that can track shared work on the Team board. |
 
 The switches are independent and can be enabled together. Change them for the **current Session** in the model and reasoning menu. Set defaults for **new Sessions** on the configuration dialog's **General** tab.

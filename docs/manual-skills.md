@@ -6,6 +6,7 @@
 
 ```sh
 vp run skills:audit
+mkdir -p .tmp
 vpx scripts/manual-skills.ts --json > .tmp/manual-skills.json
 vp run skills:check
 ```

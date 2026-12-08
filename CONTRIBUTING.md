@@ -10,7 +10,7 @@ dsh-pstack ports the pstack workflows to DeepSeek Harness. This file covers what
 
 ## Setup
 
-Install dependencies with `pnpm install`. The CI workflow pins the Node and pnpm versions, and `package.json` declares the supported Node range. The first install needs network access because it syncs the vendored skills.
+Install dependencies with `pnpm install`. The CI workflow pins the Node and pnpm versions, and `package.json` declares the supported Node range. Installation syncs developer and bundled skills. CI also restores the pinned upstream pstack tree if it is missing, so a fresh checkout needs network access.
 
 ## Check your change
 
@@ -26,7 +26,7 @@ The pull request check runs this command, so run it before you push.
 - Commit messages follow Conventional Commits. A breaking change uses the `type!:` form, for example `feat!: ...`.
 - Documentation has several localized versions. Update every localized version of a changed document in the same pull request.
 - Release notes are authored in an agent session following [the release notes guide](./docs/release-notes.md). Releases, version bumps, and tags are maintainer-only.
-- Describe how you verified the change. A test run, a reproduced failure, or a real UI screenshot counts. "Works locally" does not.
+- In the PR body, give one row per changed file with the file, the problem or requirement, and the reason for the change with its verification evidence. Check the rows against the PR's file list after each update. Include the command and source for generated files, then summarize verification and any remaining gaps separately. See [PR requirements](./AGENTS.md#pull-requests).
 
 ## Review
 
