@@ -31,7 +31,7 @@ export interface RoleEntry {
 
 /** A file-level issue. JSON has no line numbers, so none are invented. */
 export interface RoleFileIssue {
-  readonly kind: "unknown-role" | "invalid-role";
+  readonly kind: "unknown-role" | "invalid-role" | "invalid-route";
   readonly message: string;
 }
 
@@ -54,10 +54,10 @@ export const ROLE_FILE_VERSION = 2;
 export interface RoleFileDocumentLike {
   readonly version: number;
   readonly budget?: string;
-  readonly roles: Record<string, readonly unknown[]>;
+  readonly roles: Record<string, unknown>;
 }
 
-/** The editable JSON shape: version, optional budget, raw route entries per role. */
+/** The editable JSON shape: version, optional budget, and raw role values. */
 export interface RoleFileDocument extends RoleFileDocumentLike {
   readonly version: typeof ROLE_FILE_VERSION;
 }
@@ -98,15 +98,13 @@ function readRoleDocumentShape(text: string): {
  */
 export function parseRoleDocument(text: string, replacingRole?: string): RoleFileDocument {
   const { budget, rawRoles } = readRoleDocumentShape(text);
-  const roles: Record<string, readonly unknown[]> = {};
-  for (const [key, value] of Object.entries(rawRoles)) {
-    if (isRetiredRoleKey(key)) continue;
-    if (replacingRole !== undefined && findRole(key)?.key === replacingRole) continue;
-    if (!Array.isArray(value)) {
-      throw new Error(`role ${JSON.stringify(key)} routes must be an array of route entries`);
-    }
-    roles[key] = [...value];
-  }
+  const roles = Object.fromEntries(
+    Object.entries(rawRoles).filter(
+      ([key]) =>
+        !isRetiredRoleKey(key) &&
+        (replacingRole === undefined || findRole(key)?.key !== replacingRole),
+    ),
+  );
   return {
     version: ROLE_FILE_VERSION,
     ...(budget === undefined ? {} : { budget: normalizeBudgetValue(budget) }),
@@ -116,13 +114,11 @@ export function parseRoleDocument(text: string, replacingRole?: string): RoleFil
 
 /** Render an editable role document as stable, pretty-printed JSON. */
 export function serializeRoleDocument(document: RoleFileDocumentLike): string {
-  const roles: Record<string, readonly unknown[]> = {};
-  for (const [key, routes] of Object.entries(document.roles)) roles[key] = [...routes];
   return `${JSON.stringify(
     {
       version: ROLE_FILE_VERSION,
       ...(document.budget === undefined ? {} : { budget: document.budget }),
-      roles,
+      roles: document.roles,
     },
     null,
     2,
@@ -147,7 +143,7 @@ export function parseRoleConfiguration(text: string, path: string): RoleConfigur
     }
     if (!Array.isArray(rawValue)) {
       issues.push({
-        kind: "invalid-role",
+        kind: "invalid-route",
         message: `${spec.key}: routes must be an array of route entries`,
       });
       continue;
@@ -160,13 +156,18 @@ export function parseRoleConfiguration(text: string, path: string): RoleConfigur
     const entryIssues: string[] = [];
     rawValue.forEach((entry, index) => {
       const parsed = parseRouteEntry(entry);
-      if (parsed.route === undefined) entryIssues.push(`entry ${index + 1} ${parsed.issue}`);
-      else routes.push(parsed.route);
+      if (parsed.route === undefined) {
+        const message = `entry ${index + 1} ${parsed.issue}`;
+        entryIssues.push(message);
+        issues.push({ kind: "invalid-route", message: `${spec.key}: ${message}` });
+      } else {
+        routes.push(parsed.route);
+      }
     });
     const shapeIssue = validateRoleRouteShape(spec, routes);
-    if (shapeIssue !== undefined) entryIssues.push(shapeIssue);
-    for (const issue of entryIssues) {
-      issues.push({ kind: "invalid-role", message: `${spec.key}: ${issue}` });
+    if (shapeIssue !== undefined) {
+      entryIssues.push(shapeIssue);
+      issues.push({ kind: "invalid-role", message: `${spec.key}: ${shapeIssue}` });
     }
     if (roles.has(spec.key)) {
       issues.push({

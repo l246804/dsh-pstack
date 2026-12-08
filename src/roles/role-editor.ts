@@ -263,16 +263,14 @@ export async function saveBudgetConfiguration(
   const editable = readEditableRoleFile(path);
   if (!editable.ok) return editable.result;
   const current = editable.current;
-  if (
-    current.status === "loaded" &&
-    current.issues.some((issue) => issue.kind === "invalid-role")
-  ) {
+  const invalidRoutes =
+    current.status === "loaded"
+      ? current.issues.filter((issue) => issue.kind === "invalid-route")
+      : [];
+  if (invalidRoutes.length > 0) {
     return {
       ok: false,
-      reason: `the role file has invalid entries: ${current.issues
-        .filter((issue) => issue.kind === "invalid-role")
-        .map((issue) => issue.message)
-        .join("; ")}`,
+      reason: `the role file has invalid entries: ${invalidRoutes.map((issue) => issue.message).join("; ")}`,
     };
   }
   const { text, document } = editable;
