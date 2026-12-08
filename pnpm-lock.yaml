@@ -181,10 +181,6 @@ catalogs:
     vite-plus:
       specifier: 1.8.0
       version: 1.8.0
-  playground:
-    js-yaml:
-      specifier: ^5.5.0
-      version: 5.5.0
   runtime:
     '@deepseek-ai/cordis':
       specifier: ~4.2.0-alpha.3
@@ -522,7 +518,7 @@ importers:
         specifier: catalog:types
         version: 0.2.3-alpha.4(28b5a00af9c558a3c43cd0034f882ffb)
       js-yaml:
-        specifier: catalog:playground
+        specifier: catalog:testing
         version: 5.5.0
 
   skills:

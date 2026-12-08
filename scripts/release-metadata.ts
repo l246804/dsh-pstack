@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
+import { parseOptions } from "./lib/cli.ts";
 
 import {
   COMPATIBILITY_FILES,
@@ -99,9 +99,9 @@ export function verifyMetadata(metadata = releaseMetadata(), root = ROOT): Compa
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { values } = parseArgs({ options: { check: { type: "boolean" } } });
+  const { check } = parseOptions({ check: { type: "boolean" } });
   const metadata = releaseMetadata();
-  if (values.check) {
+  if (check) {
     const result = verifyMetadata(metadata);
     console.log(
       result.pending

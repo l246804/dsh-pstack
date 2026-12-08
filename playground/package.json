@@ -7,6 +7,6 @@
     "@deepseek-ai/dsh-tool-registry-native": "catalog:testing",
     "@deepseek-ai/dsh-tool-registry-ptc": "catalog:testing",
     "@deepseek-ai/dsh-workspace": "catalog:types",
-    "js-yaml": "catalog:playground"
+    "js-yaml": "catalog:testing"
   }
 }

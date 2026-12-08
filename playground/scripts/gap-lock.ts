@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
+import { parseOptions } from "../../scripts/lib/cli.ts";
 
 import { expectedGapLock, gapLockProblems, type GapLock, type LockedGap } from "./lib/gap-lock.ts";
 import { gapCoverageProblems } from "./lib/coverage.ts";
@@ -10,16 +10,9 @@ import { REPOSITORY_ROOT } from "../runner/shared/paths.ts";
 const GAPS_FILE = join(REPOSITORY_ROOT, "native", "gaps.json");
 const LOCK_FILE = join(REPOSITORY_ROOT, "playground", "scenarios", "gap-lock.json");
 
-const {
-  values: { write, check },
-} = parseArgs({
-  // `vp run <task> -- --check` forwards a bare `--`; drop it before strict parsing.
-  args: process.argv.slice(2).filter((arg) => arg !== "--"),
-  options: {
-    write: { type: "boolean", default: false },
-    check: { type: "boolean", default: false },
-  },
-  allowPositionals: false,
+const { write, check } = parseOptions({
+  write: { type: "boolean", default: false },
+  check: { type: "boolean", default: false },
 });
 
 if (write === check) {

@@ -27,6 +27,8 @@ vp run playground:run -- --worker 0 --scenario <id> --variant native --environme
 vp run playground:collect -- --variant native --environment base --scenarios <id>
 ```
 
+预检和场景执行会自行管理浏览器并保存整页截图。场景截图会先加高视口，让会话滚动区展开。
+
 运行记录与 session 位置由命令输出，可从 worker 的 `evidence` 目录读取；重建 worker 前完成所需分析。截图收集不要求两侧记录的版本相同。
 
 ## 进度与停止
@@ -38,9 +40,9 @@ vp run playground:stop-task -- --variant <variant> --environment <environment> -
 vp run playground:stop -- --variant <variant> --environment <environment>
 ```
 
-长批次定期检查进度、最后事件和 `latestAge`。持续重复工具调用、长期无进展或偏离任务时执行 `stop-task`：写入停止请求并停止该 worker 容器，结束服务端模型调用与子进程。runner 异常或超时也会停止对应容器；批次不再给已停止的 worker 派发任务，有未运行场景时返回非零。复用前重新 `prepare → bootstrap`，结束后用 `stop` 停止剩余容器。
+长批次定期检查进度、最后事件和 `latestAge`。持续重复工具调用、长期无进展或偏离任务时执行 `stop-task`：写入停止请求并停止该 worker 容器，结束服务端模型调用与子进程。runner 异常或超时也会停止对应容器；批次不再给已停止的 worker 派发任务，有未运行场景时返回非零。重跑时用 `prepare --reuse` 重启已准备的 worker，沿用安装好的 profile 和插件，再执行 `bootstrap` 和所需场景。插件构建变化时用普通 `prepare` 安装新产物。结束后用 `stop` 停止剩余容器。
 
-手动预览使用 `playground:open`、`playground:close`、`playground:reset`，对应 adapted/preview，不参与批次场景选择。普通 `prepare` 和 `playground:open` 保留已有工作区与会话，并为 adapted 安装当前打包产物。用 `prepare --reuse` 重启已准备的 worker 时，继续使用已安装的 profile 和插件。两种方式均保留工作区 ID、名称、顺序、会话归属、置顶和归档状态，补充缺少的场景工作区。`--reset` 和 `playground:reset` 清空对应 worker 的本地数据。
+手动预览使用 `playground:open`、`playground:close`、`playground:reset`，对应 adapted/preview，不参与批次场景选择。用 `vp run playground:open -- --port 8989` 可指定预览端口。普通 `prepare` 和 `playground:open` 保留已有工作区与会话，并为 adapted 安装当前打包产物。已有工作区的 ID、名称、顺序、会话归属、置顶和归档状态会保留，缺少的场景工作区会补齐。`--reset` 和 `playground:reset` 清空对应 worker 的本地数据。
 
 Agent 客户端交互验证使用独立的 `playground:ui:open`，见 [ui.md](./ui.md)。
 

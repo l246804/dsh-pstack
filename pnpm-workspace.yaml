@@ -84,8 +84,6 @@ catalogs:
     "@deepseek-ai/dsh-tool-registry-ptc": 0.2.3-alpha.4
     happy-dom: ^21.0.4
     js-yaml: ^5.5.0
-  playground:
-    js-yaml: ^5.5.0
 
 overrides:
   vite@*: catalog:cli

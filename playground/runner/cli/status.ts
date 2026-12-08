@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 
-import { argValue, variantArg } from "../shared/args.ts";
+import { parseOptions } from "../../../scripts/lib/cli.ts";
+import { requiredArg, variantArg, workerScope } from "../shared/args.ts";
 import { environmentMatrix } from "../scenario/environments.ts";
 import { progressFilePath, readProgress } from "../worker/progress.ts";
 import { currentTaskFile, workerPaths } from "../worker/worker.ts";
@@ -8,11 +9,11 @@ import { latestSessionFile } from "../storage/sessions.ts";
 import { DEFAULT_CONFIG_FILE as CONFIG_FILE } from "../shared/paths.ts";
 import { readRuntimeConfig } from "../config/config.ts";
 
+const args = parseOptions({ ...workerScope });
 await readRuntimeConfig(CONFIG_FILE);
 
-const variant = variantArg("status requires --variant native|adapted");
-const environment = argValue("--environment");
-if (environment === undefined) throw new Error("status requires --environment");
+const variant = variantArg(args.variant);
+const environment = requiredArg("--environment", args.environment);
 environmentMatrix(environment);
 const file = progressFilePath(environment, variant);
 const state = readProgress(file);

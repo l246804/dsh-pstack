@@ -1,27 +1,12 @@
 import { existsSync } from "node:fs";
 
-import { argValue, variantArg } from "../shared/args.ts";
+import { parseOptions } from "../../../scripts/lib/cli.ts";
+import { requiredArg, variantArg, workerArg, workerScope } from "../shared/args.ts";
 import { environmentMatrix } from "../scenario/environments.ts";
 import { workerPaths } from "../worker/worker.ts";
 import { DEFAULT_CONFIG_FILE as CONFIG_FILE } from "../shared/paths.ts";
 import { readRuntimeConfig } from "../config/config.ts";
 import { latestSessionFile, readSessionEvents, type SessionEvent } from "../storage/sessions.ts";
-
-function positiveInteger(value: string | undefined, fallback: number, label: string): number {
-  const parsed = value === undefined ? fallback : Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer`);
-  }
-  return parsed;
-}
-
-function nonNegativeInteger(value: string | undefined, fallback: number, label: string): number {
-  const parsed = value === undefined ? fallback : Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 0) {
-    throw new Error(`${label} must be a non-negative integer`);
-  }
-  return parsed;
-}
 
 function detailOf(event: SessionEvent): string {
   const data = event.data ?? {};
@@ -50,14 +35,21 @@ function detailOf(event: SessionEvent): string {
   return "";
 }
 
+const args = parseOptions({
+  ...workerScope,
+  worker: { type: "string" },
+  limit: { type: "string", default: "10" },
+  scenario: { type: "string" },
+});
 await readRuntimeConfig(CONFIG_FILE);
-const variant = variantArg("session-tail requires --variant native|adapted");
-const environment = argValue("--environment");
-if (environment === undefined) throw new Error("session-tail requires --environment");
+const variant = variantArg(args.variant);
+const environment = requiredArg("--environment", args.environment);
 environmentMatrix(environment);
-const worker = nonNegativeInteger(argValue("--worker"), 0, "--worker");
-const limit = positiveInteger(argValue("--limit"), 10, "--limit");
-const scenario = argValue("--scenario");
+const worker = workerArg(args.worker);
+const limit = Number(args.limit);
+if (!Number.isSafeInteger(limit) || limit < 1)
+  throw new Error("--limit must be a positive integer");
+const scenario = args.scenario;
 const paths = workerPaths(worker, environment, variant);
 const session = latestSessionFile(paths, {
   rootOnly: true,

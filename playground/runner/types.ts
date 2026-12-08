@@ -165,8 +165,6 @@ export interface EnvironmentMatrix {
   description: string;
   kind: EnvironmentKind;
   enabledPluginPackages: string[];
-  /** Package names force-loaded despite a peer/runtime version mismatch. */
-  versionExemptions?: string[];
 }
 
 export interface RunEnvironment {

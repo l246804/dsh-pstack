@@ -1,18 +1,18 @@
-import { argValue, variantArg } from "../shared/args.ts";
+import { parseOptions } from "../../../scripts/lib/cli.ts";
+import { requiredArg, variantArg, workerArg, workerScope } from "../shared/args.ts";
 import { workerPaths } from "../worker/worker.ts";
 import { stopWorkerTask } from "../execution/stop-task.ts";
 import { DEFAULT_CONFIG_FILE as CONFIG_FILE } from "../shared/paths.ts";
 import { readRuntimeConfig } from "../config/config.ts";
 import { environmentMatrix } from "../scenario/environments.ts";
 
+const args = parseOptions({ ...workerScope, worker: { type: "string" } });
 await readRuntimeConfig(CONFIG_FILE);
 
-const variant = variantArg("stop-task requires --variant native|adapted");
-const environment = argValue("--environment");
-if (environment === undefined) throw new Error("stop-task requires --environment");
+const variant = variantArg(args.variant);
+const environment = requiredArg("--environment", args.environment);
 environmentMatrix(environment);
-const worker = Number(argValue("--worker") ?? "0");
-if (!Number.isInteger(worker) || worker < 0) throw new Error("--worker must be non-negative");
+const worker = workerArg(args.worker);
 const paths = workerPaths(worker, environment, variant);
 stopWorkerTask(paths);
 console.log(

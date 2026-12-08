@@ -101,7 +101,7 @@ export class DockerSandbox {
     throw new Error(`container ${spec.name} did not report a URL within 120s: ${tail}`);
   }
 
-  stop(paths: WorkerPaths): { stopped: boolean; id: string | null } {
+  stop(paths: WorkerPaths): void {
     const name = paths.containerName;
     const stop = docker(["stop", "-t", "10", name], 20_000);
     const removed = docker(["rm", "-f", name]);
@@ -114,6 +114,5 @@ export class DockerSandbox {
       }
     }
     rmSync(paths.urlFile, { force: true });
-    return { stopped: true, id: name };
   }
 }

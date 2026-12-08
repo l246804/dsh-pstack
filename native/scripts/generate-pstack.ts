@@ -15,25 +15,17 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
-
-const {
-  values: { check: checkMode },
-} = parseArgs({
-  // `vp run native:generate:check -- --check` forwards a bare `--`; drop it first.
-  args: process.argv.slice(2).filter((arg) => arg !== "--"),
-  options: { check: { type: "boolean", default: false } },
-  allowPositionals: false,
-});
+import { parseOptions } from "../../scripts/lib/cli.ts";
 
 import { renderPstack, type TreeFile } from "./lib/generate.ts";
+
+const { check: checkMode } = parseOptions({ check: { type: "boolean" } });
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SOURCE = join(ROOT, "native/upstream");
 const ADAPTER_SOURCE = "native/dsh.md";
 const OUT = join(ROOT, "native/pstack");
 const LOCK = join(ROOT, "native/upstream.lock.json");
-const COMMAND = "vpx native/scripts/generate-pstack.ts";
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     if (name === ".DS_Store" || name === "node_modules") return [];
@@ -82,7 +74,7 @@ if (checkMode) {
     });
   for (const path of drifted.slice(0, 20)) console.log(`pstack/${path}`);
   if (drifted.length > 0) {
-    console.log(`pstack is out of date. Run \`${COMMAND}\` and commit the result.`);
+    console.log("pstack is out of date. Run `vp run native:generate` and commit the result.");
     process.exit(1);
   }
   console.log("pstack is up to date.");

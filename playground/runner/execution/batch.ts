@@ -97,7 +97,6 @@ export interface BatchInput {
   variant: Variant;
   environment: string;
   scenarioIds: readonly string[];
-  round?: number;
 }
 export interface BatchResult {
   progress: ProgressState;
@@ -113,12 +112,10 @@ export async function runBatch(input: BatchInput): Promise<BatchResult> {
   const prepared = listWorkers({ environmentId: matrix.id, variant })
     .filter((paths) => !existsSync(stopRequestFile(paths)))
     .sort((left, right) => left.index - right.index)
-    .slice(0, computeWorkers(ids.length).workers);
+    .slice(0, computeWorkers(ids.length));
   if (prepared.length === 0) throw new Error("no prepared workers; run playground:prepare first");
   const pending = [...ids];
   const file = progressFilePath(matrix.id, variant);
-  const round = input.round ?? (readProgress(file)?.round ?? 0) + 1;
-  if (!Number.isInteger(round) || round < 1) throw new Error("--round must be positive");
   const batch: BatchMetadata = {
     batchId: randomUUID(),
     variant,
@@ -128,6 +125,7 @@ export async function runBatch(input: BatchInput): Promise<BatchResult> {
   };
   const releaseBatch = acquireBatchLock(batch);
   try {
+    const round = (readProgress(file)?.round ?? 0) + 1;
     const state: ProgressState = {
       variant,
       environmentId: matrix.id,

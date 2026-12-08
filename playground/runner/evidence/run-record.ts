@@ -26,7 +26,6 @@ const runRecord = z.object({
       description: z.string(),
       kind: z.enum(["base", "capability", "conflict"]),
       enabledPluginPackages: strings,
-      versionExemptions: strings.optional(),
     }),
   }),
   target: target.nullable(),

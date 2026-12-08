@@ -9,7 +9,6 @@ import { WORKER_PORT_STRIDE, WORKER_VARIANT_PORT_OFFSET } from "../container/lay
 import {
   copyCredentials,
   mountNativeTree,
-  resetHome,
   writeHomePatch,
   writeRoleFile,
   writePstackSettings,
@@ -19,7 +18,6 @@ import { loadProviderPlan, type ProviderPlan } from "../config/provider.ts";
 import {
   cloneInstalledProfile,
   ensureWebProfile,
-  grantVersionExemptions,
   installPluginPackage,
   packPlugin,
 } from "./profile.ts";
@@ -32,10 +30,6 @@ import {
   workerPaths,
   type WorkerPaths,
 } from "./worker.ts";
-
-function readVariant(paths: WorkerPaths): string {
-  return existsSync(paths.variantFile) ? readFileSync(paths.variantFile, "utf8").trim() : "";
-}
 
 async function waitReachable(url: string): Promise<boolean> {
   const deadline = Date.now() + 30_000;
@@ -53,19 +47,13 @@ async function waitReachable(url: string): Promise<boolean> {
 async function startWorkers(
   paths: WorkerPaths[],
   plan: ProviderPlan,
-  port: number | undefined,
   networkMode: NonNullable<Parameters<typeof startWeb>[3]>,
   workerPortBase: number,
 ): Promise<Array<{ worker: WorkerPaths; url: string; port: number }>> {
   const started = await Promise.all(
     paths.map(async (worker, index) => ({
       worker,
-      ...(await startWeb(
-        worker,
-        plan,
-        port === undefined ? workerPortBase + index : port + index,
-        networkMode,
-      )),
+      ...(await startWeb(worker, plan, workerPortBase + index, networkMode)),
     })),
   );
   const ports = started.map((entry) => entry.port);
@@ -91,8 +79,8 @@ export async function prepareWorkers(
   input: PrepareInput,
 ): Promise<Array<{ worker: WorkerPaths; url: string; port: number }>> {
   const { variant, config, scenarioIds, port, reset = false, reuse = false } = input;
+  if (reset && reuse) throw new Error("--reset and --reuse are mutually exclusive");
   const matrix = environmentMatrix(input.environment);
-  clearBootstrapReady(matrix.id, variant);
   if (
     variant === "native" &&
     matrix.enabledPluginPackages.length > 0 &&
@@ -102,93 +90,68 @@ export async function prepareWorkers(
       "native only accepts additional packages in an explicit capability environment",
     );
   }
-  const enabledPackages =
-    variant === "adapted"
-      ? ["dsh-pstack", ...matrix.enabledPluginPackages]
-      : matrix.enabledPluginPackages;
 
   const plan = loadProviderPlan(config);
-  const count = computeWorkers(scenarioIds.length).workers;
+  const count = computeWorkers(scenarioIds.length);
   const portStride = Math.max(WORKER_PORT_STRIDE, count);
   const variantPortOffset = variant === "adapted" ? Math.max(WORKER_VARIANT_PORT_OFFSET, count) : 0;
-  const effectivePortBase =
+  const portBase =
+    port ??
     config.runtime.workerPortBase + variantPortOffset + environmentOffset(matrix.id) * portStride;
-  if (port === undefined && effectivePortBase + count - 1 > 65_535) {
-    throw new Error("runtime.workerPortBase leaves no room for every worker");
-  }
-  if (
-    port !== undefined &&
-    (!Number.isSafeInteger(port) || port < 1 || port > 65_535 || port + count - 1 > 65_535)
-  ) {
-    throw new Error("--port must be a port number that leaves room for every worker");
-  }
-  if (reset && reuse) throw new Error("--reset and --reuse are mutually exclusive");
-  if (reuse) {
-    const workers = Array.from({ length: count }, (_, index) =>
-      workerPaths(index, matrix.id, variant),
+  if (!Number.isSafeInteger(portBase) || portBase < 1 || portBase + count - 1 > 65_535) {
+    throw new Error(
+      `${port === undefined ? "runtime.workerPortBase" : "--port"} must leave room for every worker`,
     );
-    for (const worker of workers) {
-      if (readVariant(worker) !== variant) {
-        throw new Error(
-          `cannot reuse ${variant}/${matrix.id}/w${worker.index}: worker is not prepared for ${variant}`,
-        );
-      }
-    }
-    for (const worker of listWorkers({ environmentId: matrix.id, variant })) {
-      if (worker.index >= count) stopWeb(worker);
-    }
-    for (const worker of workers) stopWeb(worker);
-    // The reused profile points at the worker's native mount outside the repo; refresh it so a
-    // cleared temp root does not restart native workers with missing skills.
-    for (const worker of workers) {
-      if (readVariant(worker) === "native") mountNativeTree(worker);
-      writeHomePatch(worker, plan, variant, config.runtime.networkMode);
-      writeRoleFile(worker, config);
-      writePstackSettings(worker, variant === "adapted");
-      registerWorkspaces(worker, scenarioIds);
-    }
-    return startWorkers(workers, plan, port, config.runtime.networkMode, effectivePortBase);
   }
 
   const workers = Array.from({ length: count }, (_, index) =>
     workerPaths(index, matrix.id, variant),
   );
-  if (reset) {
-    for (const worker of listWorkers({ environmentId: matrix.id, variant })) stopWeb(worker);
-    resetVariant(matrix.id, variant);
-  } else {
-    for (const worker of listWorkers({ environmentId: matrix.id, variant })) {
-      if (worker.index >= count) stopWeb(worker);
+  if (reuse) {
+    for (const worker of workers) {
+      if (
+        !existsSync(worker.variantFile) ||
+        readFileSync(worker.variantFile, "utf8").trim() !== variant
+      ) {
+        throw new Error(
+          `cannot reuse ${variant}/${matrix.id}/w${worker.index}: worker is not prepared for ${variant}`,
+        );
+      }
     }
   }
+  clearBootstrapReady(matrix.id, variant);
+  for (const worker of listWorkers({ environmentId: matrix.id, variant })) {
+    if (reset || worker.index >= count) stopWeb(worker);
+  }
+  if (reset) resetVariant(matrix.id, variant);
+  if (reuse) for (const worker of workers) stopWeb(worker);
   mkdirSync(workersDirectory(), { recursive: true });
   const pluginTarball =
-    variant === "adapted"
+    !reuse && variant === "adapted"
       ? packPlugin(join(workersDirectory(), variant, matrix.id, "package"))
       : null;
   let installed: WorkerPaths | null = null;
   for (const worker of workers) {
-    if (reset) resetHome(worker);
-    else mkdirSync(worker.home, { recursive: true });
+    mkdirSync(worker.home, { recursive: true });
     if (variant === "native") mountNativeTree(worker);
-    if (installed === null) {
-      ensureWebProfile(worker);
-      if (pluginTarball !== null) installPluginPackage(worker, pluginTarball);
-      for (const name of enabledPackages.filter((name) => name !== "dsh-pstack")) {
-        installPluginPackage(worker, name);
+    if (!reuse) {
+      if (installed === null) {
+        ensureWebProfile(worker);
+        if (pluginTarball !== null) installPluginPackage(worker, pluginTarball);
+        for (const name of matrix.enabledPluginPackages) {
+          installPluginPackage(worker, name);
+        }
+        installed = worker;
+      } else {
+        cloneInstalledProfile(installed, worker);
       }
-      const exemptions = matrix.versionExemptions ?? [];
-      if (exemptions.length > 0) grantVersionExemptions(worker, exemptions);
-      installed = worker;
-    } else {
-      cloneInstalledProfile(installed, worker);
+      writeFileSync(worker.variantFile, `${variant}\n`);
+      if (config.copyCredentials) copyCredentials(worker, config.credentialsFile);
     }
-    writeFileSync(worker.variantFile, `${variant}\n`);
-    if (config.copyCredentials) copyCredentials(worker, config.credentialsFile);
     writeHomePatch(worker, plan, variant, config.runtime.networkMode);
     writeRoleFile(worker, config);
     writePstackSettings(worker, variant === "adapted");
     registerWorkspaces(worker, scenarioIds);
   }
-  return startWorkers(workers, plan, port, config.runtime.networkMode, effectivePortBase);
+  return startWorkers(workers, plan, config.runtime.networkMode, portBase);
 }
