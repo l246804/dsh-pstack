@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { auditManualSkills, readSkillDocuments } from "./lib/manual-skills.ts";
+import { auditManualSkills, readSkillDocumentsWithOverrides } from "./lib/manual-skills.ts";
 import review from "./manual-skills.review.json" with { type: "json" };
 import { MANUAL_SKILLS } from "../src/client/skills/catalogue.ts";
 
@@ -8,7 +8,10 @@ if (args.some((arg) => arg !== "--json" && arg !== "--check")) {
   throw new Error("Usage: vpx scripts/manual-skills.ts [--json] [--check]");
 }
 const report = auditManualSkills(
-  readSkillDocuments(fileURLToPath(new URL("../native/pstack/skills", import.meta.url))),
+  readSkillDocumentsWithOverrides(
+    fileURLToPath(new URL("../native/pstack/skills", import.meta.url)),
+    fileURLToPath(new URL("../src/pstack-overrides/pstack/skills", import.meta.url)),
+  ),
   review,
   MANUAL_SKILLS,
 );

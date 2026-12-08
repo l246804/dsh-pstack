@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 
+import { describeError } from "../lib/errors.ts";
+
 export interface PotetoCheckpointSettings {
   /** Context occupancy percentage that starts a checkpoint cycle. */
   readonly contextPercent: number;
@@ -72,4 +74,33 @@ export function parsePotetoCheckpointSettings(value: unknown): PotetoCheckpointS
     settings[key] = value;
   }
   return settings;
+}
+
+/** The sidecar surface needed to seed one Session's checkpoint settings. */
+export interface CheckpointSettingsTable {
+  get(sessionId: string): PotetoCheckpointSettings | undefined;
+  put(sessionId: string, settings: PotetoCheckpointSettings): Promise<void>;
+}
+
+/**
+ * Read one Session's checkpoint settings, seeding the current defaults on first
+ * use. A failed seed is best effort: the reminder still runs on the defaults and
+ * the next access retries.
+ */
+export async function loadCheckpointSettings(
+  table: CheckpointSettingsTable,
+  sessionId: string,
+  defaults: PotetoCheckpointSettings,
+  warn: (message: string) => void = (message) => console.warn(message),
+): Promise<PotetoCheckpointSettings> {
+  const saved = table.get(sessionId);
+  if (saved !== undefined) return saved;
+  try {
+    await table.put(sessionId, defaults);
+  } catch (error) {
+    warn(
+      `[pstack] could not save checkpoint settings for session ${sessionId}: ${describeError(error)}`,
+    );
+  }
+  return defaults;
 }

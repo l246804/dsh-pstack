@@ -79,7 +79,7 @@
 
 ## 验证范围
 
-- `vp run ci` 通过，覆盖格式、lint、两套类型检查、自动化测试、构建、工具声明、缺口场景契约与生成树一致性。`pnpm peers check` 和 `vp run native:generate:check` 均通过。
+- `vp run ci` 通过，覆盖格式、lint、peer 依赖检查、替换文件检查、两套类型检查、自动化测试、构建、工具声明、缺口场景契约与生成树一致性。`vp run native:generate:check` 也通过。
 - 包装工具的 schema、默认值、提示及返回契约由 `src/tests/dsh-tool-contract.test.ts` 对目标版本核查，差异清单仍成立。
 - 同一 tarball 的构建产物分别接入 alpha.3 和 alpha.4 的注册表。四个工具均能注册并通过调度准备，模型与角色发现调用成功。alpha.4 另用模拟非本地目标验证切换环境与 PTC 嵌套调度。
 - 对生成树的技能、agent、guide 共 147 个 Markdown 复核缺口映射。四条 confirmed 缺口继续由原有场景覆盖。

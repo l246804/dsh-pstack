@@ -24,6 +24,7 @@ import {
   type CheckpointState,
 } from "./poteto/checkpoint.ts";
 import {
+  loadCheckpointSettings,
   parsePotetoCheckpointSettings,
   type PotetoCheckpointSettings,
 } from "./poteto/checkpoint-settings.ts";
@@ -484,11 +485,11 @@ export class PotetoModeService extends TypertRemoteService {
     const pending = this.checkpointSettingsWrites.get(agent);
     if (pending !== undefined) return pending;
 
-    const settings = this.settings.potetoCheckpoint;
-    const write = this.checkpointTable
-      .put(sessionId, settings)
-      .then(() => settings)
-      .finally(() => this.checkpointSettingsWrites.delete(agent));
+    const write = loadCheckpointSettings(
+      this.checkpointTable,
+      sessionId,
+      this.settings.potetoCheckpoint,
+    ).finally(() => this.checkpointSettingsWrites.delete(agent));
     this.checkpointSettingsWrites.set(agent, write);
     return write;
   }

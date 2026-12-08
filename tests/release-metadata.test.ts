@@ -108,10 +108,10 @@ afterEach(() => {
 });
 
 describe("release metadata", () => {
-  it("skips release metadata when a local run creates no commit or tag", () => {
+  it("syncs release metadata whenever a release commit will be created", () => {
     expect(shouldSyncReleaseMetadata({})).toBe(false);
-    expect(shouldSyncReleaseMetadata({ commit: {} })).toBe(false);
     expect(shouldSyncReleaseMetadata({ tag: {} })).toBe(false);
+    expect(shouldSyncReleaseMetadata({ commit: {} })).toBe(true);
     expect(shouldSyncReleaseMetadata({ commit: {}, tag: {} })).toBe(true);
   });
 

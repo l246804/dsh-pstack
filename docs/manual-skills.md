@@ -1,6 +1,6 @@
 # 手动技能目录维护
 
-快捷入口补充 Poteto 工作流没有覆盖的用户操作。审计范围为生成树 `native/pstack/skills/` 中随包交付的 pstack 技能。
+快捷入口补充 Poteto 工作流没有覆盖的用户操作。审计范围为生成树 `native/pstack/skills/` 与 `src/pstack-overrides/pstack/skills/` 合并后随包交付的 pstack 技能。
 
 ## 提取与检查
 
@@ -10,7 +10,7 @@ vpx scripts/manual-skills.ts --json > .tmp/manual-skills.json
 vp run skills:check
 ```
 
-`vp run skills:audit` 逐项列出技能归类，并在末尾汇总随包技能数和手动入口数。JSON 报告包含上游完整描述、调用限制、引用文件与行号、工作流依据和排除原因。`--check` 遇到未复核情况以非零状态退出，已接入 `vp run ci`。测试会实际添加技能、删除引用和改变描述，确认检查能发现遗漏。
+`vp run skills:audit` 逐项列出技能归类，并在末尾汇总随包技能数和手动入口数。JSON 报告包含合并后技能描述、调用限制、引用文件与行号、工作流依据和排除原因。`--check` 遇到未复核情况以非零状态退出，已接入 `vp run ci`。测试会实际添加技能、删除引用和改变描述，确认检查能发现遗漏。
 
 脚本提取事实，人工复核引用语义：
 
