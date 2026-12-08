@@ -1,4 +1,3 @@
-/* Shared page composition; DSH controls retain their own appearance. */
 /* Menu has no width prop. Skill names and purposes share one row. */
 .pstack-skill-menu[data-menu-popup] {
   width: min(760px, calc(100vw - 24px));
@@ -291,7 +290,6 @@
 .pstack-setting-item > :last-child {
   flex: none;
 }
-/* Use the spacing and theme tokens of DSH General Settings groups. */
 .pstack-setting-groups {
   gap: 28px;
   padding: 8px 0;
@@ -382,7 +380,6 @@
   z-index: 1;
   flex: none;
 }
-/* Stretch the switch hit area to the menu row, leaving its help button above it. */
 .pstack-poteto-row .pstack-poteto-switch {
   position: static;
 }

@@ -194,7 +194,6 @@ export function readRoleConfiguration(path: string): RoleConfiguration {
   }
 }
 
-/** Read the configured roles for discovery and delegation. */
 export function readConfiguredRoles(path: string): ReadonlyMap<string, RoleEntry> | undefined {
   const roleFile = readRoleConfiguration(path);
   if (roleFile.status === "missing") return undefined;

@@ -1,5 +1,3 @@
-/** Poteto checkpoint reminder settings shared by Host storage and the client form. */
-
 import { z } from "zod";
 
 import { describeError } from "../lib/errors.ts";
@@ -44,7 +42,6 @@ function readField(record: Record<string, unknown>, key: keyof PotetoCheckpointS
   }
 }
 
-/** Replace missing or invalid saved fields with defaults. */
 export function normalizePotetoCheckpointSettings(value: unknown): PotetoCheckpointSettings {
   const record =
     typeof value === "object" && value !== null && !Array.isArray(value)

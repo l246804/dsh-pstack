@@ -51,7 +51,6 @@ export function Notice({ tone, children }: { tone?: "error"; children: ReactNode
   );
 }
 
-/** Compose the official menu and trigger without restyling either control. */
 export function SelectField({
   label,
   "aria-label": ariaLabel,

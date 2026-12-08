@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// One entry for current README badges, release tables, and their read-only checks.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +21,6 @@ export type { ReleaseMetadata } from "./lib/compatibility.ts";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/;
 
-/** Every file the release hook can rewrite; all belong in the release commit. */
 export const RELEASE_METADATA_FILES = COMPATIBILITY_FILES;
 
 interface Manifest {

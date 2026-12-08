@@ -1,5 +1,3 @@
-/** Copy for the Poteto switch and workflow settings. */
-
 const en = {
   label: "Poteto workflow",
   description:

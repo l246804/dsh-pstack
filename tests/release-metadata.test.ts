@@ -336,7 +336,6 @@ describe("release metadata", () => {
     const next = { ...current, version: `${major}.${minor}.${Number.parseInt(patch, 10) + 1}` };
     const before = new Map(RELEASE_METADATA_FILES.map((file) => [file, read(file)]));
 
-    // Only the version badges and DSH release tables belong to the release writer.
     const withoutReleaseMetadata = (text: string): string =>
       text
         .replace(

@@ -71,7 +71,6 @@ const LANGUAGES: readonly Language[] = [
 
 export const README_FILES: readonly string[] = LANGUAGES.map((language) => language.readme.file);
 
-/** Every document included in a compatibility update. */
 export const COMPATIBILITY_FILES: readonly string[] = LANGUAGES.flatMap((language) => [
   language.readme.file,
   language.history.file,
@@ -230,7 +229,6 @@ function sameRows(left: readonly ReleaseRow[], right: readonly ReleaseRow[]): bo
   );
 }
 
-/** The latest released row across every DSH group. */
 function newestRow(groups: readonly Group[]): ReleaseRow | undefined {
   return groups
     .flatMap((group) => group.rows)
