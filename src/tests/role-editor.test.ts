@@ -434,23 +434,29 @@ describe("role editor", () => {
     expect(result.snapshot.issues).toEqual([]);
   });
 
-  it("keeps an unrelated malformed entry intact when a role save is refused", async () => {
+  it("preserves an unrelated malformed entry while saving another role", async () => {
     const home = tempHome(undefined);
     const path = pathOf(home);
     mkdirSync(dirname(path), { recursive: true });
-    const original = JSON.stringify({
-      version: 2,
-      roles: { "perf-issue": [{ kind: "route", model: "model-a" }] },
-    });
-    writeFileSync(path, original);
+    writeFileSync(
+      path,
+      JSON.stringify({
+        version: 2,
+        roles: { "perf-issue": [{ kind: "route", model: "model-a" }] },
+      }),
+    );
     const result = await saveRoleConfiguration(
       path,
       { key: "bug-fix", routes: [{ kind: "inherit", alias: "auto" }] },
       unavailable,
       new AbortController().signal,
     );
-    expect(result).toMatchObject({ ok: false, reason: expect.stringContaining("perf-issue") });
-    expect(readFileSync(path, "utf8")).toBe(original);
+    expect(result.ok).toBe(true);
+    const saved = JSON.parse(readFileSync(path, "utf8")) as {
+      roles: Record<string, unknown>;
+    };
+    expect(saved.roles["perf-issue"]).toEqual([{ kind: "route", model: "model-a" }]);
+    expect(saved.roles["bug-fix"]).toEqual([{ kind: "inherit", alias: "auto" }]);
   });
 
   it("updates every route of a list role", async () => {

@@ -33,12 +33,12 @@
 
 用 `import type` 直接引用对应 `@deepseek-ai/*` 包的完整契约。跨包 Remote 类型来自 `@deepseek-ai/dsh-api-remotes/client`。本地类型限于角色文件、委派结果、页面草稿等自有结构，以及官方声明缺失的服务切片。避免多余的 `Pick`、别名及静态类型已保证的检查。
 
-依赖按运行时所有者声明。宿主提供的服务放 `peerDependencies`，随插件提供的运行时库放 `dependencies`，两者使用 `runtime` catalog。纯类型用 `devDependencies` 和 `types` catalog。React 由宿主加载，只列开发依赖。Host/Client 构建均外部化 `@deepseek-ai/*` 和 React。`dsh.client.inject` 只声明需要加载的 assembly。[依赖归属决定](./adr/0003-declare-dependencies-by-runtime-owner.md)
+依赖按运行时所有者声明。宿主提供的服务放 `peerDependencies`，随插件提供的运行时库放 `dependencies`，两者使用 `runtime` catalog。纯类型用 `devDependencies` 和 `types` catalog。React 由宿主加载，只列开发依赖。Host/Client 构建均外部化 `@deepseek-ai/*` 和 React。`dsh.client.inject` 只声明需要加载的 assembly。`cordis.patch.yml` 引用的随 DSH 发布的插件包从宿主安装解析，不在本包 `package.json` 声明。[依赖归属决定](./adr/0003-declare-dependencies-by-runtime-owner.md)
 
 ## 生成与发布
 
 1. `native/scripts/fetch-upstream.ts` 按 `native/upstream.lock.json` 恢复已发布上游。`generate-pstack.ts` 从 `native/upstream/` 和 `native/dsh.md` 生成唯一的 `native/pstack/`。CLI 处理 I/O，`native/scripts/lib/` 负责纯转换和 Git 版本解析。基准能力、依据及缺口分别见 `native/dsh.md`、`dsh-evidence.md`、`gaps.json`。[基准维护](../native/AGENTS.md)
-2. 移植上游技能时先在 playground 审核，再改生成器或手写来源并重新生成。`vite.config.ts` 构建 Host/Client，将生成树、`src/dsh.md` 和 `src/pstack-overrides/pstack/` 中的替换文件装配到 `dist/pstack/`。替换文件沿用上游相对路径，`vp run overrides:check` 检查对应的上游文件是否变动。变更原因和复核流程见[替换记录](../src/pstack-overrides/OVERRIDES.md)。`src/lib/paths.ts` 定位发布资源。Client 入口通过 `?inline` 导入样式，客户端注册代码通过 `meta().stylesheets` 将其交给 DSH 渲染器按依赖顺序安装。
+2. 移植上游技能时先在 playground 审核，再改生成器或手写来源并重新生成。`vite.config.ts` 构建 Host/Client，只读取已提交的 `native/pstack/`，将生成树、`src/dsh.md` 和 `src/pstack-overrides/pstack/` 中的替换文件装配到 `dist/pstack/`；构建不运行生成器，生成树更新走 `vp run native:generate`。替换文件沿用上游相对路径，`vp run overrides:check` 检查对应的上游文件是否变动。变更原因和复核流程见[替换记录](../src/pstack-overrides/OVERRIDES.md)。`src/lib/paths.ts` 定位发布资源。Client 入口通过 `?inline` 导入样式，客户端注册代码通过 `meta().stylesheets` 将其交给 DSH 渲染器按依赖顺序安装。
 3. 构建按原样将 `skills/.agents/skills/`、`skills/authored/` 复制至 `dist/skills/vendored/`、`dist/skills/authored/`，补丁通过 `bundledSkillDir` 定位。[技能来源与同步](../skills/AGENTS.md)
 
 ## 发布元数据

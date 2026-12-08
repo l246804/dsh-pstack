@@ -96,7 +96,6 @@ export default defineConfig({
       // Repository level: build, static checks, release consistency.
       build: {
         command: "vp pack",
-        dependsOn: ["native:generate"],
       },
       typecheck: {
         command: "tsc --noEmit -p tsconfig.json",

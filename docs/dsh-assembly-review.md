@@ -13,6 +13,8 @@
 
 根补丁 34 行的插件入口均可解析。配置通过对应插件导出的 `Config` 或本仓配置解析器核查，无配置行按默认装配检查；三组技能目录由实际安装后的插件加载验证。同结论的行按 `preset-*` 归组，`preset-*` 指 `preset-poteto-agent`、`preset-comment-sicko`、`preset-readonly` 三条同名子行。表中省略官方包的 `@deepseek-ai/` 前缀，含 `!!js` 的表达式在 schema 检查中仅作为字符串处理。
 
+补丁行引用的 `@deepseek-ai/dsh-persona`、`@deepseek-ai/dsh-skill-filesystem` 和 `@deepseek-ai/dsh-tool-*` 随 DSH 安装解析，`package.json` 不声明这些包；新增或替换行时按宿主包清单核对，`pnpm peers check` 只覆盖本包声明过的运行时 peer。
+
 | 行 id | 插件 | 当前结论 |
 | --- | --- | --- |
 | `pstack` | `dsh-pstack` | 根 Remote 和用户目录服务正常挂载。 |
