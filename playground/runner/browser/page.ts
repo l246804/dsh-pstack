@@ -7,24 +7,22 @@ export const UI_LABELS = {
   newSession: "新会话",
   previewNotice: "预览版说明",
   continue: "继续",
+  sendMessage: "发送消息",
 } as const;
 
-export const PRESET_LABELS: Record<string, string[]> = {
-  "poteto-mode": ["Poteto 模式", "Poteto mode"],
-  standard: ["标准模式", "Standard mode"],
-};
+/** Standard preset names the new-session seat renders, in the host's locale. */
+const STANDARD_PRESET_LABELS = ["标准模式", "Standard mode"];
 
 const {
   composerSelector: COMPOSER_SELECTOR,
   newSession: NEW_SESSION_LABEL,
   previewNotice: PREVIEW_NOTICE,
   continue: CONTINUE_LABEL,
+  sendMessage: SEND_MESSAGE_LABEL,
 } = UI_LABELS;
-// The preset seat has its own slot outside the composer card. The card also holds the
-// dsh-pstack skills menu button, so the first label-less menu button there is not the seat.
-const PRESET_TRIGGER_SELECTOR =
+const PRESET_SEAT_SELECTOR =
   '[data-slot="conversation.hero.agentPreset"] button[aria-haspopup="menu"]';
-const SEND_BUTTON_SELECTOR = 'button[aria-label="发送消息"]:not([disabled])';
+const SEND_BUTTON_SELECTOR = `button[aria-label="${SEND_MESSAGE_LABEL}"]:not([disabled])`;
 /**
  * Collapse the left sidebar before taking screenshots. It hides the session list
  * and account name and widens the conversation area; an already collapsed sidebar
@@ -92,52 +90,18 @@ export function startSession(session: BrowserSession, scenarioId: string): void 
 }
 
 /**
- * Ensure the new-session preset matches `preset`. DSH opens a fresh session on the
- * default preset, so when the seat already shows the wanted label there is nothing to
- * click. The menu renders in a body-level portal, so it is found through the CSS anchor
- * it sets from the trigger wrapper (`position-anchor` matches the trigger's
- * `anchor-name`); a document-wide menu item search would also match other menus.
+ * Fail before the first turn unless the new-session seat shows the Standard preset.
+ * DSH starts a session on its default preset, so a seat on another preset means the
+ * worker state diverged; failing here beats a full run that trips the preset check
+ * after the turn.
  */
-export function selectPreset(session: BrowserSession, preset: string): void {
-  const labels = PRESET_LABELS[preset] ?? [preset];
-  const trigger = `document.querySelector(${JSON.stringify(PRESET_TRIGGER_SELECTOR)})`;
-  const current = session.eval<{ label: string; expanded: boolean } | null>(
-    `(() => {
-      const button = ${trigger};
-      return button && {
-        label: button.innerText.trim(),
-        expanded: button.getAttribute("aria-expanded") === "true",
-      };
-    })()`,
+export function assertStandardPreset(session: BrowserSession): void {
+  const label = session.eval<string>(
+    `document.querySelector(${JSON.stringify(PRESET_SEAT_SELECTOR)})?.innerText.trim() ?? ""`,
   );
-  if (!current) throw new Error("preset selector is unavailable");
-  if (labels.includes(current.label)) return;
-  if (!current.expanded) session.click(PRESET_TRIGGER_SELECTOR);
-  waitForPageState(
-    session,
-    `(() => {
-      const button = ${trigger};
-      const anchor = button?.parentElement?.style.getPropertyValue("anchor-name").trim();
-      if (!anchor) return false;
-      const menu = [...document.querySelectorAll('[role="menu"]')].find(
-        (element) => element.style.getPropertyValue("position-anchor").trim() === anchor,
-      );
-      if (!menu) return false;
-      const labels = ${JSON.stringify(labels)};
-      const item = [...menu.querySelectorAll('[role="menuitem"]')].find((element) =>
-        labels.some((label) => element.textContent.trim().startsWith(label)),
-      );
-      if (!item) return false;
-      item.click();
-      return true;
-    })()`,
-    `could not select preset ${preset}`,
-  );
-  waitForPageState(
-    session,
-    `${JSON.stringify(labels)}.includes(${trigger}?.innerText.trim())`,
-    `preset did not change to ${preset}`,
-  );
+  if (label === "") throw new Error("preset seat is unavailable");
+  if (!STANDARD_PRESET_LABELS.some((item) => label.startsWith(item)))
+    throw new Error(`session preset is ${label}, expected standard`);
 }
 
 /**

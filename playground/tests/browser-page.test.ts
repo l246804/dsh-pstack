@@ -1,6 +1,11 @@
 import { Window } from "happy-dom";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { openPage, selectPreset, sendPrompt, startSession } from "../runner/browser/page.ts";
+import {
+  assertStandardPreset,
+  openPage,
+  sendPrompt,
+  startSession,
+} from "../runner/browser/page.ts";
 import type { BrowserSession } from "../runner/browser/session.ts";
 
 const windows: Window[] = [];
@@ -100,101 +105,33 @@ describe("DSH page readiness", () => {
   });
 });
 
-/**
- * Mirrors the adapted page. The preset seat has its own slot outside the composer card and
- * opens a menu portalled to the body. The dsh-pstack skills trigger sits inside the card as
- * a label-less menu button. This fixture also gives the skills menu a "标准模式" item, so a
- * lookup that is not anchored to the preset trigger clicks the wrong option.
- */
-function presetPage(setsSeatLabel = true) {
+function presetPage(seatLabel = "标准模式") {
   const fixture = page(() => {});
-  const { document } = fixture.window;
-  document.body.innerHTML = `
+  fixture.window.document.body.innerHTML = `
     <div data-composer-card="true">
-      <span style="anchor-name: --dsh-menu-trigger-skills;">
-        <button id="skills" aria-haspopup="menu" aria-expanded="false">PStack 技能</button>
-      </span>
+      <span><button aria-haspopup="menu" aria-expanded="false">PStack 技能</button></span>
     </div>
     <div data-plugin="@deepseek-ai/dsh-client-ui-agent-preset" data-slot="conversation.hero.agentPreset">
-      <span style="anchor-name: --dsh-menu-trigger-preset;">
-        <button id="preset" aria-haspopup="menu" aria-expanded="false">
-          <span id="seat-label">PTC 模式</span>
-        </button>
-      </span>
-    </div>
-    <div id="skills-menu" role="menu" style="position-anchor: --dsh-menu-trigger-skills;">
-      <button id="skills-standard" role="menuitem"><span>标准模式</span><span>处理代码、文件和资料。</span></button>
+      <span><button aria-haspopup="menu" aria-expanded="false">${seatLabel}</button></span>
     </div>`;
-  const trigger = document.getElementById("preset") as InstanceType<Window["HTMLElement"]>;
-  const menu = document.createElement("div");
-  menu.id = "preset-menu";
-  menu.setAttribute("role", "menu");
-  menu.setAttribute("style", "position-anchor: --dsh-menu-trigger-preset;");
-  menu.innerHTML = `
-    <button id="standard" role="menuitem"><span>标准模式</span><span>处理代码、文件和资料。</span></button>
-    <button id="ptc" role="menuitem"><span>PTC 模式</span><span>更适合批量调用工具。</span></button>`;
-  trigger.addEventListener("click", () => {
-    trigger.setAttribute("aria-expanded", "true");
-    document.body.append(menu);
-  });
-  menu.addEventListener("click", (event) => {
-    const item = (event.target as InstanceType<Window["HTMLElement"]>).closest('[role="menuitem"]');
-    if (!item) return;
-    trigger.setAttribute("aria-expanded", "false");
-    menu.remove();
-    if (setsSeatLabel) {
-      trigger.querySelector("#seat-label")!.textContent = item.querySelector("span")!.textContent;
-    }
-  });
-  return { ...fixture, document, trigger, menu };
+  return fixture;
 }
 
-describe("Agent preset selection", () => {
-  it("scopes the preset option to the trigger's own menu when another menu is present", () => {
-    const { session, document, trigger, menu, elapsed } = presetPage();
-    const wrongClick = vi.fn();
-    document.getElementById("skills")!.addEventListener("click", wrongClick);
-    document.getElementById("skills-standard")!.addEventListener("click", wrongClick);
-
-    selectPreset(session, "standard");
-    expect(trigger.innerText.trim()).toBe("标准模式");
-    expect(document.body.contains(menu)).toBe(false);
-    expect(wrongClick).not.toHaveBeenCalled();
-
-    // The seat already shows the wanted preset, so a second call only reads the label.
-    selectPreset(session, "standard");
-    expect(elapsed()).toBe(0);
+describe("Agent preset check", () => {
+  it("reads the hero seat instead of the label-less menu button in the composer card", () => {
+    expect(() => assertStandardPreset(presetPage().session)).not.toThrow();
   });
 
-  it("reports when clicking the preset option did not change the selected preset", () => {
-    const { session, trigger, menu } = presetPage(false);
-    const clicked = vi.fn();
-    menu.querySelector("#standard")!.addEventListener("click", clicked);
-
-    expect(() => selectPreset(session, "standard")).toThrow("preset did not change to standard");
-    expect(clicked).toHaveBeenCalledOnce();
-    expect(trigger.innerText.trim()).toBe("PTC 模式");
-  });
-
-  it("fails instead of searching other menus when the anchored preset menu never opens", () => {
-    const fixture = page(() => {});
-    fixture.window.document.body.innerHTML = `
-      <div data-slot="conversation.hero.agentPreset">
-        <span style="anchor-name: --dsh-menu-trigger-preset;">
-          <button aria-haspopup="menu" aria-expanded="false">PTC 模式</button>
-        </span>
-      </div>
-      <div role="menu" style="position-anchor: --dsh-menu-trigger-other;">
-        <button id="other-standard" role="menuitem">标准模式</button>
-      </div>`;
-    const other = vi.fn();
-    fixture.window.document.getElementById("other-standard")!.addEventListener("click", other);
-
-    expect(() => selectPreset(fixture.session, "standard")).toThrow(
-      "could not select preset standard",
+  it("reports the preset the session would start on when it is not standard", () => {
+    expect(() => assertStandardPreset(presetPage("PTC 模式").session)).toThrow(
+      "session preset is PTC 模式, expected standard",
     );
-    expect(other).not.toHaveBeenCalled();
-    expect(fixture.elapsed()).toBe(15_000);
+  });
+
+  it("reports a page that renders no preset seat", () => {
+    const fixture = page(() => {});
+    fixture.window.document.body.innerHTML = '<div data-composer-card="true"></div>';
+    expect(() => assertStandardPreset(fixture.session)).toThrow("preset seat is unavailable");
   });
 });
 
