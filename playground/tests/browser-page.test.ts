@@ -1,6 +1,11 @@
 import { Window } from "happy-dom";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { openPage, startSession } from "../runner/browser/page.ts";
+import {
+  assertStandardPreset,
+  openPage,
+  sendPrompt,
+  startSession,
+} from "../runner/browser/page.ts";
 import type { BrowserSession } from "../runner/browser/session.ts";
 
 const windows: Window[] = [];
@@ -26,7 +31,12 @@ function page(onOpen: (window: Window) => void, onWait: (window: Window) => void
       return "";
     },
     eval: <T>(expression: string): T => window.eval(expression) as T,
-    click: () => "",
+    click: (selector) => {
+      const element = window.document.querySelector(selector);
+      if (!element) throw new Error(`no element matches ${selector}`);
+      (element as InstanceType<Window["HTMLElement"]>).click();
+      return "";
+    },
     keyboardType: () => "",
     press: () => "",
     setViewport: () => "",
@@ -93,4 +103,53 @@ describe("DSH page readiness", () => {
     startSession(fixture.session, "chosen");
     expect(clicked).toEqual(["workspace:chosen:new"]);
   });
+});
+
+function presetPage(seatLabel = "标准模式") {
+  const fixture = page(() => {});
+  fixture.window.document.body.innerHTML = `
+    <div data-composer-card="true">
+      <span><button aria-haspopup="menu" aria-expanded="false">PStack 技能</button></span>
+    </div>
+    <div data-plugin="@deepseek-ai/dsh-client-ui-agent-preset" data-slot="conversation.hero.agentPreset">
+      <span><button aria-haspopup="menu" aria-expanded="false">${seatLabel}</button></span>
+    </div>`;
+  return fixture;
+}
+
+describe("Agent preset check", () => {
+  it("reads the hero seat instead of the label-less menu button in the composer card", () => {
+    expect(() => assertStandardPreset(presetPage().session)).not.toThrow();
+  });
+
+  it("reports the preset the session would start on when it is not standard", () => {
+    expect(() => assertStandardPreset(presetPage("PTC 模式").session)).toThrow(
+      "session preset is PTC 模式, expected standard",
+    );
+  });
+
+  it("reports a page that renders no preset seat", () => {
+    const fixture = page(() => {});
+    fixture.window.document.body.innerHTML = '<div data-composer-card="true"></div>';
+    expect(() => assertStandardPreset(fixture.session)).toThrow("preset seat is unavailable");
+  });
+});
+
+it("submits a pending draft through the composer button when Enter leaves it in place", () => {
+  const { session, window } = page(() => {});
+  window.document.body.innerHTML = `
+    <div data-composer-card="true">
+      <div data-composer-input="true" contenteditable="true">draft</div>
+      <button id="send" aria-label="发送消息"><svg></svg></button>
+    </div>
+    <button id="sidebar" aria-label="收起右侧边栏"><svg></svg></button>`;
+  const send = vi.fn();
+  const sidebar = vi.fn();
+  window.document.getElementById("send")!.addEventListener("click", send);
+  window.document.getElementById("sidebar")!.addEventListener("click", sidebar);
+
+  sendPrompt(session, "draft");
+
+  expect(send).toHaveBeenCalledOnce();
+  expect(sidebar).not.toHaveBeenCalled();
 });

@@ -82,7 +82,7 @@ function record(variant: "native" | "adapted", environmentId: string): RunRecord
       sessionId: "session",
       sessionFile: "session-file",
       workspacePath: null,
-      agentPreset: variant === "native" ? "standard" : "poteto-mode",
+      agentPreset: "standard",
       skillLoads: ["poteto-help"],
       toolCalls: [],
       turnEndReason: "completed",

@@ -73,7 +73,6 @@ export function runScenario(input: ScenarioInput): RunRecord {
       scenario,
       url: readWebUrl(paths),
       screenshotFile,
-      expectedPreset,
       ...(config.browser === undefined ? {} : { browser: config.browser }),
       scenarioTimeoutMs: config.runtime.scenarioTimeoutMs,
     });

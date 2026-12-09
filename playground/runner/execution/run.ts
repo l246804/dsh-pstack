@@ -5,7 +5,7 @@ import {
   openPage,
   startSession,
   waitForComposer,
-  selectPreset,
+  assertStandardPreset,
   sendPrompt,
   answerPendingQuestions,
 } from "../browser/page.ts";
@@ -25,7 +25,6 @@ interface AttemptInput {
   scenario: BehaviorScenario;
   url: string;
   screenshotFile: string;
-  expectedPreset: string;
   browser?: BrowserConfig;
   scenarioTimeoutMs: number;
 }
@@ -50,11 +49,9 @@ export function attemptScenario(input: AttemptInput): {
     scenario,
     url,
     screenshotFile,
-    expectedPreset,
     browser,
     scenarioTimeoutMs: timeoutOverride,
   } = input;
-  const preset = expectedPreset;
   const session = createBrowserSession({
     session: `${paths.environmentId}-w${paths.index}`,
     browserDir: paths.browserDir,
@@ -72,7 +69,7 @@ export function attemptScenario(input: AttemptInput): {
     openPage(session, url);
     startSession(session, scenario.id);
     waitForComposer(session);
-    selectPreset(session, preset);
+    assertStandardPreset(session);
     const prompt = scenario.turns[0]?.prompt;
     if (!prompt) throw new Error("scenario has no turn");
     const before = new Set(listSessionFiles(paths).map((entry) => entry.id));
