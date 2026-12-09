@@ -1,6 +1,6 @@
 import { fork } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { describe, expect, it } from "vite-plus/test";
@@ -12,22 +12,25 @@ const settingsUrl = new URL("../pstack/settings.ts", import.meta.url).href;
 const migrationUrl = new URL("../compat/migrate-pstack-home.ts", import.meta.url).href;
 
 describe("configuration writers across processes", () => {
-  it.each(["settings", "role", "batch", "budget", "migration"])(
+  it.each(["settings", "role", "batch", "budget", "migration", "settings-migration"])(
     "%s waits for the shared file lock and preserves the latest committed values",
     async (operation) => {
       mkdirSync(".tmp", { recursive: true });
       const home = mkdtempSync(resolve(".tmp/config-concurrency-"));
-      const path = join(home, "pstack", operation === "settings" ? "settings.json" : "models.json");
+      const settingsFile = operation === "settings" || operation === "settings-migration";
+      const path = join(home, "pstack", settingsFile ? "settings.json" : "models.json");
       const lock = lockConfigurationFile(path);
       const initialRole = { kind: "inherit", alias: "auto" };
+      const version = operation === "migration" ? 1 : 2;
+      const storedRole = version === 1 ? "auto" : initialRole;
       writeFileSync(
-        path,
+        operation === "settings-migration" ? join(home, "pstack-settings.json") : path,
         JSON.stringify(
-          operation === "settings"
-            ? {}
+          settingsFile
+            ? { potetoDefault: false }
             : {
-                version: 2,
-                roles: { "bug-fix": [initialRole] },
+                version,
+                roles: { "bug-fix": [storedRole] },
               },
         ),
       );
@@ -46,7 +49,7 @@ describe("configuration writers across processes", () => {
         process.send("ready");
         const result = operation === "settings" ? updateSettings({ restrictSubagentModels: true }, path)
           : operation === "role" ? await saveRoleConfiguration(path, request, llm, signal)
-          : operation === "batch" ? await saveRoleConfigurations(path, [request], llm, signal)
+          : operation === "batch" ? await saveRoleConfigurations(path, [request, { ...request, key: "hillclimb" }], llm, signal)
           : operation === "budget" ? await saveBudgetConfiguration(path, { tier: "large", scope: "concrete" }, llm, signal)
           : migratePstackHome(${JSON.stringify(home)});
         process.send({ result });
@@ -72,11 +75,11 @@ describe("configuration writers across processes", () => {
         writeFileSync(
           path,
           JSON.stringify(
-            operation === "settings"
+            settingsFile
               ? { potetoDefault: true }
               : {
-                  version: 2,
-                  roles: { "bug-fix": [initialRole], "perf-issue": [initialRole] },
+                  version,
+                  roles: { "bug-fix": [storedRole], "perf-issue": [storedRole] },
                 },
           ),
         );
@@ -84,18 +87,28 @@ describe("configuration writers across processes", () => {
         locked = false;
         const [message] = await saved;
         if (operation === "role" || operation === "budget") expect(message.result.ok).toBe(true);
-        if (operation === "batch") expect(message.result[0].ok).toBe(true);
-        if (operation === "settings") {
+        if (operation === "batch")
+          expect(message.result.map((row: { ok: boolean }) => row.ok)).toEqual([true, true]);
+        if (settingsFile) {
           expect(readSettings(path)).toEqual({
             ...EMPTY_SETTINGS,
             potetoDefault: true,
-            restrictSubagentModels: true,
+            restrictSubagentModels: operation === "settings",
           });
+          if (operation === "settings-migration") {
+            expect(existsSync(join(home, "pstack-settings.json"))).toBe(true);
+          }
         } else {
           const document = JSON.parse(readFileSync(path, "utf8"));
+          expect(document.version).toBe(2);
           expect(document.roles["perf-issue"]).toEqual([initialRole]);
           if (operation === "role" || operation === "batch") {
             expect(document.roles["bug-fix"]).toEqual([
+              { kind: "inherit", alias: "inherit-parent" },
+            ]);
+          }
+          if (operation === "batch") {
+            expect(document.roles["hillclimb"]).toEqual([
               { kind: "inherit", alias: "inherit-parent" },
             ]);
           }

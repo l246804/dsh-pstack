@@ -1,6 +1,6 @@
 import { builtinModules } from "node:module";
 import { globSync, readFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseSync, Visitor } from "vite-plus";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -10,7 +10,10 @@ interface Dependency {
 }
 
 const root = resolve("src");
-const files = globSync("src/**/*.{ts,tsx}").filter((file) => !file.startsWith("src/tests/"));
+const within = (directory: string, path: string) => path.startsWith(`${directory}${sep}`);
+const files = globSync("src/**/*.{ts,tsx}")
+  .map((file) => resolve(file))
+  .filter((file) => !within(join(root, "tests"), file));
 const graph = new Map<string, Dependency[]>();
 for (const file of files) {
   const source = parseSync(file, readFileSync(file, "utf8"));
@@ -60,23 +63,23 @@ for (const file of files) {
       add(node.source.value, false);
     },
   }).visit(source.program);
-  graph.set(resolve(file), dependencies);
+  graph.set(file, dependencies);
 }
 
-const label = (path: string) => (path.startsWith(root) ? relative(process.cwd(), path) : path);
+const label = (path: string) => (isAbsolute(path) ? relative(process.cwd(), path) : path);
 
 describe("source dependency boundaries", () => {
   it("keeps production modules independent of repository tooling and plugin entries", () => {
     const violations: string[] = [];
     for (const [file, dependencies] of graph) {
       for (const { target } of dependencies) {
-        if (target.startsWith(resolve(".")) && !target.startsWith(`${root}/`)) {
+        if (isAbsolute(target) && !within(root, target)) {
           violations.push(`${label(file)} -> ${label(target)} leaves src`);
         }
         if (graph.has(target) && dirname(target) === root) {
           violations.push(`${label(file)} -> ${label(target)} imports a plugin entry`);
         }
-        if (target.startsWith(`${root}/tests/`)) {
+        if (within(join(root, "tests"), target)) {
           violations.push(`${label(file)} -> ${label(target)} imports tests`);
         }
       }
@@ -101,7 +104,7 @@ describe("source dependency boundaries", () => {
       }
     };
     for (const file of graph.keys()) {
-      if (file.startsWith(`${root}/client/`) || file.startsWith(`${root}/shared/`)) {
+      if (within(join(root, "client"), file) || within(join(root, "shared"), file)) {
         visit(file, [label(file)]);
       }
     }
