@@ -20,6 +20,11 @@ const {
   previewNotice: PREVIEW_NOTICE,
   continue: CONTINUE_LABEL,
 } = UI_LABELS;
+// The preset seat has its own slot outside the composer card. The card also holds the
+// dsh-pstack skills menu button, so the first label-less menu button there is not the seat.
+const PRESET_TRIGGER_SELECTOR =
+  '[data-slot="conversation.hero.agentPreset"] button[aria-haspopup="menu"]';
+const SEND_BUTTON_SELECTOR = 'button[aria-label="发送消息"]:not([disabled])';
 /**
  * Collapse the left sidebar before taking screenshots. It hides the session list
  * and account name and widens the conversation area; an already collapsed sidebar
@@ -89,46 +94,50 @@ export function startSession(session: BrowserSession, scenarioId: string): void 
 /**
  * Ensure the new-session preset matches `preset`. DSH opens a fresh session on the
  * default preset, so when the seat already shows the wanted label there is nothing to
- * click. rc.2 preset menus ignore a bare `.click()` and open only on a full pointer
- * sequence, so a switch dispatches one before looking for the menu item.
+ * click. The menu renders in a body-level portal, so it is found through the CSS anchor
+ * it sets from the trigger wrapper (`position-anchor` matches the trigger's
+ * `anchor-name`); a document-wide menu item search would also match other menus.
  */
 export function selectPreset(session: BrowserSession, preset: string): void {
   const labels = PRESET_LABELS[preset] ?? [preset];
-  const current = session.eval<string>(
+  const trigger = `document.querySelector(${JSON.stringify(PRESET_TRIGGER_SELECTOR)})`;
+  const current = session.eval<{ label: string; expanded: boolean } | null>(
     `(() => {
-      const stable = document.querySelector('[data-composer-card] button[aria-haspopup="menu"]:not([aria-label])');
-      const fallback = [...document.querySelectorAll("button")].find((element) =>
-        (element.className || "").toString().includes("seat") ||
-        (element.getAttribute("aria-haspopup") === "menu" && !element.getAttribute("aria-label") && /模式|Mode/.test(element.innerText || ""))
-      );
-      const button = stable || fallback;
-      if (!button) return "no-seat";
-      button.setAttribute("data-playground-preset-seat", "1");
-      return (button.innerText || "").trim();
+      const button = ${trigger};
+      return button && {
+        label: button.innerText.trim(),
+        expanded: button.getAttribute("aria-expanded") === "true",
+      };
     })()`,
   );
-  if (current === "no-seat") throw new Error("preset selector is unavailable");
-  if (labels.some((label) => current.startsWith(label))) return;
-  session.eval(
+  if (!current) throw new Error("preset selector is unavailable");
+  if (labels.includes(current.label)) return;
+  if (!current.expanded) session.click(PRESET_TRIGGER_SELECTOR);
+  waitForPageState(
+    session,
     `(() => {
-      const button = document.querySelector("button[data-playground-preset-seat]");
-      for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
-        button.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0 }));
-      }
+      const button = ${trigger};
+      const anchor = button?.parentElement?.style.getPropertyValue("anchor-name").trim();
+      if (!anchor) return false;
+      const menu = [...document.querySelectorAll('[role="menu"]')].find(
+        (element) => element.style.getPropertyValue("position-anchor").trim() === anchor,
+      );
+      if (!menu) return false;
+      const labels = ${JSON.stringify(labels)};
+      const item = [...menu.querySelectorAll('[role="menuitem"]')].find((element) =>
+        labels.some((label) => element.textContent.trim().startsWith(label)),
+      );
+      if (!item) return false;
+      item.click();
       return true;
     })()`,
+    `could not select preset ${preset}`,
   );
-  session.wait(900);
-  const picked = session.eval<string>(
-    `(() => {
-      const labels = ${JSON.stringify(labels)};
-      const item = [...document.querySelectorAll("[role=menuitem]")].find((element) => labels.some((label) => (element.innerText || "").trim().startsWith(label)));
-      if (!item) return "no-item";
-      item.click(); return "selected";
-    })()`,
+  waitForPageState(
+    session,
+    `${JSON.stringify(labels)}.includes(${trigger}?.innerText.trim())`,
+    `preset did not change to ${preset}`,
   );
-  if (picked !== "selected") throw new Error(`could not select preset ${preset}`);
-  session.wait(900);
 }
 
 /**
@@ -272,7 +281,13 @@ export function sendPrompt(session: BrowserSession, prompt: string): void {
     ) !== ""
   ) {
     session.eval<boolean>(
-      `(() => { const buttons = [...document.querySelectorAll("button")].filter((b) => !b.disabled && b.querySelector("svg")); const last = buttons.at(-1); if (!last) return false; last.click(); return true; })()`,
+      `(() => {
+        const input = document.querySelector(${JSON.stringify(COMPOSER_SELECTOR)});
+        const button = input?.closest("[data-composer-card]")?.querySelector(${JSON.stringify(SEND_BUTTON_SELECTOR)});
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`,
     );
     session.wait(2500);
   }
