@@ -87,7 +87,7 @@
 | 规划与实现 | `/poteto-mode`、`/architect`、`/arena`、`/swarm` |
 | 理解与调查 | `/how`、`/why`、`/teach` |
 | 验证 | `/create-verification-skill`、`/statechart` |
-| 审查与维护 | `/show-me-your-work`、`/retro`、`/docs-drift`、`/no-prose` |
+| 审查与维护 | `/show-me-your-work`、`/reflect`、`/correct`、`/docs-drift`、`/no-prose` |
 
 <a id="configuration"></a>
 
@@ -179,7 +179,6 @@
 | 技能 | 使用场景 |
 |---|---|
 | `writing-for-agents` | 编写或评审技能，以及 `AGENTS.md`、`CLAUDE.md` 等智能体指令。 |
-| `retro` | 复盘编码会话的智能体环境，改进导航、自动化检查、编码约定、工具效率和信息获取。 |
 | `deslop` | 在不改变行为的前提下，清理 diff 中多余的注释、防御性代码、类型断言和嵌套。 |
 | `control-ui` | 操作本地 Web、IDE 或 Electron 界面，采集视觉或可访问性证据。 |
 | `control-cli` | 操作交互式 CLI 或 TUI，采集终端操作记录或性能证据。 |
@@ -289,7 +288,7 @@
 - [pstack](https://github.com/cursor/plugins/tree/main/pstack)，由 Lauren Tan 与 Cursor 团队设计并开源，是本项目的工作流基础。
 - [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)，由 DeepSeek 团队开发，是本插件的运行平台。
 - [cursor-team-kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit)，是 vendored `deslop`、`control-ui` 与 `control-cli` 技能的来源。
-- [mattpocock/skills](https://github.com/mattpocock/skills)，是 vendored `writing-for-agents`、`retro` 和 `domain-modeling` 技能的来源。
+- [mattpocock/skills](https://github.com/mattpocock/skills)，是 vendored `writing-for-agents` 和 `domain-modeling` 技能的来源。
 
 随包第三方技能的来源版本见 [`skills/skills-lock.json`](./skills/skills-lock.json)。本项目是社区移植，不是 Cursor 或 DeepSeek 官方发行。
 
