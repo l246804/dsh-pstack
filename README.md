@@ -87,7 +87,7 @@ Use **PStack skills** to find and invoke manual skills for tasks outside the wor
 | Plan and build | `/poteto-mode`, `/architect`, `/arena`, `/swarm` |
 | Understand and investigate | `/how`, `/why`, `/teach` |
 | Verify | `/create-verification-skill`, `/statechart` |
-| Review and maintain | `/show-me-your-work`, `/retro`, `/docs-drift`, `/no-prose` |
+| Review and maintain | `/show-me-your-work`, `/reflect`, `/correct`, `/docs-drift`, `/no-prose` |
 
 <a id="configuration"></a>
 
@@ -179,7 +179,6 @@ These skills add authoring, project-maintenance, and evidence-gathering workflow
 | Skill | Use it to |
 |---|---|
 | `writing-for-agents` | Write or review skills and agent instructions such as `AGENTS.md` and `CLAUDE.md`. |
-| `retro` | Review a coding session's environment for improvements to navigation, checks, conventions, tools, and information access. |
 | `deslop` | Remove unnecessary comments, defensive code, casts, and nesting from a diff without changing behavior. |
 | `control-ui` | Drive a local Web, IDE, or Electron interface and capture visual or accessibility evidence. |
 | `control-cli` | Drive an interactive CLI or TUI and capture terminal transcripts or performance evidence. |
@@ -289,7 +288,7 @@ Setup, the pull request check, commit and localization rules, and the merge requ
 - [pstack](https://github.com/cursor/plugins/tree/main/pstack), designed and open-sourced by Lauren Tan and the Cursor team; the foundation of this port.
 - [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), developed by the DeepSeek team and the host platform for this plugin.
 - [cursor-team-kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit), the source of the vendored `deslop`, `control-ui`, and `control-cli` skills.
-- [mattpocock/skills](https://github.com/mattpocock/skills), the source of the vendored `writing-for-agents`, `retro`, and `domain-modeling` skills.
+- [mattpocock/skills](https://github.com/mattpocock/skills), the source of the vendored `writing-for-agents` and `domain-modeling` skills.
 
 Source revisions for bundled third-party skills are in [`skills/skills-lock.json`](./skills/skills-lock.json). This project is a community port, not an official Cursor or DeepSeek release.
 

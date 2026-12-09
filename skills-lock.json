@@ -8,7 +8,7 @@
       "version": "0.41.2"
     },
     "docs-drift": {
-      "computedHash": "be3ea76ea395eedb117466dbc2dfcdf5199e9fae20f48ae25a05c372a27cf084",
+      "computedHash": "5cd054babb1983d3d65355b271934b250edf36a4679c3fde816a2f4a0be5bbdf",
       "installMode": "copy",
       "source": "./skills/authored",
       "sourceType": "local"
