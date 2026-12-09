@@ -47,6 +47,10 @@ describe("pstack settings file", () => {
     });
   });
 
+  it("surfaces I/O errors other than a missing settings file", () => {
+    expect(() => readSettings(import.meta.dirname)).toThrow();
+  });
+
   it("round-trips a written value and leaves no temp file behind", () => {
     inTempFile((path, dir) => {
       updateSettings({ potetoDefault: true, restrictSubagentModels: true }, path);

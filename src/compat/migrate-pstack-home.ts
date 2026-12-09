@@ -31,9 +31,9 @@ function moveLegacyIfDestinationMissing(legacyPath: string, currentPath: string)
   }
 }
 
-/** Log a skipped legacy file without blocking startup. */
+/** Report the target and failure for a skipped startup migration, including lock failures. */
 function warnMigration(source: string, error: unknown): void {
-  console.warn(`[pstack] legacy ${source} was not migrated: ${describeError(error)}`);
+  console.warn(`[pstack] startup migration for ${source} was skipped: ${describeError(error)}`);
 }
 
 /** Converge `$DSH_HOME` on the current pstack layout in one best-effort startup pass. */
@@ -52,7 +52,7 @@ export function migratePstackHome(dshHome: string = resolveDshHome()): void {
       migrateModels(dshHome, paths);
     }
   } catch (error) {
-    warnMigration("role file", error);
+    warnMigration(paths.models, error);
   }
 
   try {
@@ -62,7 +62,7 @@ export function migratePstackHome(dshHome: string = resolveDshHome()): void {
       moveLegacyIfDestinationMissing(legacySettings, paths.settings);
     }
   } catch (error) {
-    warnMigration("settings file", error);
+    warnMigration(paths.settings, error);
   }
 }
 

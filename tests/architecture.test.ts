@@ -1,6 +1,7 @@
 import { builtinModules } from "node:module";
 import { globSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseSync, Visitor } from "vite-plus";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -9,11 +10,13 @@ interface Dependency {
   runtime: boolean;
 }
 
-const root = resolve("src");
+const projectRoot = fileURLToPath(new URL("../", import.meta.url));
+const root = join(projectRoot, "src");
 const within = (directory: string, path: string) => path.startsWith(`${directory}${sep}`);
-const files = globSync("src/**/*.{ts,tsx}")
-  .map((file) => resolve(file))
+const files = globSync("**/*.{ts,tsx}", { cwd: root })
+  .map((file) => join(root, file))
   .filter((file) => !within(join(root, "tests"), file));
+expect(files.length, `source files under ${root}`).toBeGreaterThan(0);
 const graph = new Map<string, Dependency[]>();
 for (const file of files) {
   const source = parseSync(file, readFileSync(file, "utf8"));
@@ -66,7 +69,7 @@ for (const file of files) {
   graph.set(file, dependencies);
 }
 
-const label = (path: string) => (isAbsolute(path) ? relative(process.cwd(), path) : path);
+const label = (path: string) => (isAbsolute(path) ? relative(projectRoot, path) : path);
 
 describe("source dependency boundaries", () => {
   it("keeps production modules independent of repository tooling and plugin entries", () => {

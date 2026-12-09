@@ -6,7 +6,7 @@ import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import PstackHomeService from "../../src/index.ts";
 import { PotetoModeService } from "../../src/poteto-toggle.ts";
-import { EMPTY_SETTINGS, readSettings } from "../../src/pstack/settings.ts";
+import { EMPTY_SETTINGS, readSettings, settingsFilePath } from "../../src/pstack/settings.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -116,6 +116,43 @@ it("shares one settings file across live profiles while retaining each session's
     }
   } finally {
     await web.dispose();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+it("rejects startup when the global settings file is unreadable", async () => {
+  mkdirSync(".tmp", { recursive: true });
+  const home = mkdtempSync(resolve(".tmp/profile-settings-"));
+  vi.stubEnv("DSH_HOME", home);
+  try {
+    mkdirSync(settingsFilePath(), { recursive: true });
+    await expect(profile()).rejects.toThrow();
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+it("reports unreadable defaults without replacing saved session settings", async () => {
+  mkdirSync(".tmp", { recursive: true });
+  const home = mkdtempSync(resolve(".tmp/profile-settings-"));
+  vi.stubEnv("DSH_HOME", home);
+  const current = await profile();
+  try {
+    const existing = await current.create("existing");
+    mkdirSync(settingsFilePath(), { recursive: true });
+
+    expect(() => current.service.getDefault()).toThrow();
+    expect(() => current.service.getCheckpointSettings()).toThrow();
+    expect(() => current.service.getSubagentModelRestrictionDefault()).toThrow();
+    await expect(current.create("requires-defaults")).rejects.toThrow();
+
+    expect(current.service.status(existing.session.id)).toEqual({ enabled: false });
+    expect(await current.service.restrictsSubagentModels(existing.session.id)).toBe(false);
+    expect(current.tables.get("poteto_checkpoints")?.get(existing.session.id)).toEqual(
+      EMPTY_SETTINGS.potetoCheckpoint,
+    );
+  } finally {
+    await current.dispose();
     rmSync(home, { recursive: true, force: true });
   }
 });

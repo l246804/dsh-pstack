@@ -3,9 +3,11 @@ import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import type { LlmRuntime } from "@deepseek-ai/dsh-llm";
 import { describe, expect, it } from "vite-plus/test";
 import { lockConfigurationFile } from "../pstack/config-lock.ts";
 import { EMPTY_SETTINGS, readSettings } from "../pstack/settings.ts";
+import { saveRoleConfigurations } from "../roles/role-editor.ts";
 
 const editorUrl = new URL("../roles/role-editor.ts", import.meta.url).href;
 const settingsUrl = new URL("../pstack/settings.ts", import.meta.url).href;
@@ -20,7 +22,7 @@ describe("configuration writers across processes", () => {
       const settingsFile = operation === "settings" || operation === "settings-migration";
       const path = join(home, "pstack", settingsFile ? "settings.json" : "models.json");
       const lock = lockConfigurationFile(path);
-      const initialRole = { kind: "inherit", alias: "auto" };
+      const initialRole = { kind: "inherit", alias: "auto" } as const;
       const version = operation === "migration" ? 1 : 2;
       const storedRole = version === 1 ? "auto" : initialRole;
       writeFileSync(
@@ -85,10 +87,22 @@ describe("configuration writers across processes", () => {
         );
         lock.close();
         locked = false;
-        const [message] = await saved;
+        const competingRoles = ["feature, refactoring", "judgment and prose"];
+        const competingBatch =
+          operation === "batch"
+            ? saveRoleConfigurations(
+                path,
+                competingRoles.map((key) => ({ key, routes: [initialRole] })),
+                { listProviders: () => [] } as unknown as LlmRuntime,
+                new AbortController().signal,
+              )
+            : undefined;
+        const [[message], competingResults] = await Promise.all([saved, competingBatch]);
         if (operation === "role" || operation === "budget") expect(message.result.ok).toBe(true);
-        if (operation === "batch")
+        if (operation === "batch") {
           expect(message.result.map((row: { ok: boolean }) => row.ok)).toEqual([true, true]);
+          expect(competingResults?.map((row) => row.ok)).toEqual([true, true]);
+        }
         if (settingsFile) {
           expect(readSettings(path)).toEqual({
             ...EMPTY_SETTINGS,
@@ -111,6 +125,7 @@ describe("configuration writers across processes", () => {
             expect(document.roles["hillclimb"]).toEqual([
               { kind: "inherit", alias: "inherit-parent" },
             ]);
+            for (const key of competingRoles) expect(document.roles[key]).toEqual([initialRole]);
           }
           if (operation === "budget") expect(document.budget).toBe("large (xhigh)");
         }

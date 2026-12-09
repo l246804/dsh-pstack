@@ -25,7 +25,9 @@
 
 单行保存只查询请求中的提供方和模型，并保留其他未退役角色的原始配置值。`saveMany` 在请求内共用一次查询，逐行取得文件锁、读取最新文件、写入并返回各行结果。推理预算只调整已配置路由时跳过空角色。已知角色的路由无法解析时，预算保存返回错误。
 
-`settings.json` 和 `models.json` 各自在 `$DSH_HOME/pstack/` 全局只有一份，所有 profile 共用。设置读取和会话首次取默认值直接读取当前文件，不保留 profile 内缓存；已保存的会话设置继续使用 sidecar 中的快照。缺少 Poteto 开关记录的旧会话仍使用当前默认值，并在下一步执行前重新核对工具限制。
+`settings.json` 和 `models.json` 各自在 `$DSH_HOME/pstack/` 全局只有一份，所有 profile 共用。设置读取和会话首次取默认值直接读取当前文件，不保留 profile 内缓存；已保存的会话设置继续使用 sidecar 中的快照。支持 Poteto 的主会话在创建或恢复时缺少开关记录，会尝试补存当前默认值。服务初始化时已存在的会话只补检查点配置并核对工具限制；所有尚未保存开关记录的会话继续使用当前默认值，并在下一步执行前重新核对工具限制。
+
+设置文件缺失或 JSON 损坏时使用默认值；其他 I/O 错误继续抛出，启动时也会检查。需要读取全局默认值的调用会报告读取失败，已有 mode 和 checkpoint 快照的会话在提示组装和 pre-step 中直接使用快照。
 
 设置更新、角色单行/批量保存、预算更新及启动迁移按目标文件使用同一套 SQLite 写锁（`<文件>.lock`，等待上限 2 秒）。锁覆盖同步的读取、修改和原子替换，异步模型查询在取锁前完成。锁随作用域退出或进程结束释放；JSON 仍是配置存储，锁文件不保存配置。
 
@@ -37,7 +39,7 @@ Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏
 
 用 `import type` 直接引用对应 `@deepseek-ai/*` 包的完整契约。跨包 Remote 类型来自 `@deepseek-ai/dsh-api-remotes/client`。本地类型限于角色文件、委派结果、页面草稿等自有结构，以及官方声明缺失的服务切片。避免多余的 `Pick`、别名及静态类型已保证的检查。
 
-运行时内部模块依赖定义功能的模块，不反向导入 `src/` 根部的插件入口。Client 和共享 Remote 的运行时依赖图不得引入 Node 内建模块，产品源码不得依赖仓库脚本、生成器、playground 或测试。`tests/architecture.test.ts` 通过语法解析检查静态导入、再导出及字面量动态导入，并沿 Client/Remote 的本地依赖追踪传递依赖；类型导入不会被误判为浏览器运行时依赖。
+运行时内部模块依赖定义功能的模块，不反向导入 `src/` 根部的插件入口。Client 和共享 Remote 的运行时依赖图不得引入 Node 内建模块，产品源码不得依赖仓库脚本、生成器、playground 或测试。`tests/architecture.test.ts` 从自身位置定位源码目录并确认扫描结果非空，通过语法解析检查静态导入、再导出及字面量动态导入，并沿 Client/Remote 的本地依赖追踪传递依赖；类型导入不会被误判为浏览器运行时依赖。
 
 依赖按运行时所有者声明。宿主提供的服务放 `peerDependencies`，随插件提供的运行时库放 `dependencies`，两者使用 `runtime` catalog。纯类型用 `devDependencies` 和 `types` catalog。React 由宿主加载，只列开发依赖。Host/Client 构建均外部化 `@deepseek-ai/*` 和 React。`dsh.client.inject` 只声明需要加载的 assembly。`cordis.patch.yml` 引用的随 DSH 发布的插件包从宿主安装解析，不在本包 `package.json` 声明。[依赖归属决定](./adr/0003-declare-dependencies-by-runtime-owner.md)
 

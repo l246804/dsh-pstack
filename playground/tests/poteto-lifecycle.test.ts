@@ -14,7 +14,7 @@ import { NativeToolRegistry } from "@deepseek-ai/dsh-tool-registry-native";
 import { PtcToolRegistry } from "@deepseek-ai/dsh-tool-registry-ptc";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { updateSettings } from "../../src/pstack/settings.ts";
+import * as pstackSettings from "../../src/pstack/settings.ts";
 import { PotetoModeService } from "../../src/poteto-toggle.ts";
 import type { CheckpointState } from "../../src/poteto/checkpoint.ts";
 import type { PotetoCheckpointSettings } from "../../src/poteto/checkpoint-settings.ts";
@@ -309,13 +309,13 @@ describe("Poteto service lifecycle", () => {
           "workflow",
         ]);
         if (reload === 0) {
-          // Older sessions without a saved mode still follow the current global default.
+          // Sessions without a saved mode still follow the current global default.
           modes.delete(agent.session.id);
-          updateSettings({ potetoDefault: true });
+          pstackSettings.updateSettings({ potetoDefault: true });
           await checkReminder(lastTurn + 1);
           expect(visible()).toEqual(["workflow"]);
           expect(await prompt()).toBe(enabledPrompt);
-          updateSettings({ potetoDefault: false });
+          pstackSettings.updateSettings({ potetoDefault: false });
           await checkReminder(lastTurn + 1);
           expect(visible()).toEqual([
             "subagent",
@@ -328,6 +328,30 @@ describe("Poteto service lifecycle", () => {
         await service.setEnabled(agent.session.id, true);
         expect(await prompt()).toBe(enabledPrompt);
         expect(visible()).toEqual(["workflow"]);
+        if (reload === 0) {
+          const readFailure = new Error("settings are unreadable");
+          const read = vi.spyOn(pstackSettings, "readSettings").mockImplementation(() => {
+            throw readFailure;
+          });
+          const savedCheckpoint = checkpointSettings.get(agent.session.id)!;
+          try {
+            expect(await prompt()).toBe(enabledPrompt);
+            await checkReminder(lastTurn + 1);
+            expect(read).not.toHaveBeenCalled();
+
+            modes.delete(agent.session.id);
+            await expect(prompt()).rejects.toThrow(readFailure);
+            await expect(checkReminder(lastTurn + 1)).rejects.toThrow(readFailure);
+
+            modes.set(agent.session.id, { enabled: true });
+            checkpointSettings.delete(agent.session.id);
+            await expect(checkReminder(lastTurn + 1)).rejects.toThrow(readFailure);
+          } finally {
+            read.mockRestore();
+            modes.set(agent.session.id, { enabled: true });
+            checkpointSettings.set(agent.session.id, savedCheckpoint);
+          }
+        }
         await plugin.dispose();
         expect(await prompt()).toBe("");
         expect(hostCtx.get("pstackPotetoMaintenance")).toBeUndefined();

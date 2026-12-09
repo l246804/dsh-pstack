@@ -84,6 +84,7 @@ export class PotetoModeService extends TypertRemoteService {
   }
 
   protected async [Service.init](): Promise<void> {
+    // Fail startup on settings I/O errors before registering session behavior.
     readSettings();
     this.domainReady = this.ctx.storageDomain.open(potetoDomainSpec);
     this.modelRestriction = new SubagentModelRestriction(this.ctx, this.domainReady);
@@ -184,7 +185,7 @@ export class PotetoModeService extends TypertRemoteService {
       "pstack.poteto-toggle.tools-change",
     );
 
-    // Agents created before this service finished initializing missed agent/created; catch them up.
+    // Initialize missing checkpoints for agents already live, then reconcile their tools.
     for (const agent of this.ctx.agents.list()) {
       if (
         agent.session.header.origin !== "subagent" &&
@@ -220,8 +221,8 @@ export class PotetoModeService extends TypertRemoteService {
   }
 
   /**
-   * Read the saved switch for one Session id. A non-live Session has no header
-   * to apply the preset gate to, so this reports the stored selection; the
+   * Read the effective switch for one Session id. A non-live Session has no header
+   * to apply the preset gate to, so this uses the stored selection or global default; the
    * switch and badge only render for live Sessions, which take the gated path.
    */
   status(sessionId: string): { enabled: boolean } {
@@ -241,9 +242,8 @@ export class PotetoModeService extends TypertRemoteService {
   /** Save the global default used by new sessions. */
   setDefault(enabled: boolean, signal?: AbortSignal): { enabled: boolean } {
     signal?.throwIfAborted();
-    this.persistSettings({ potetoDefault: enabled });
-    // Only sessions created before this build can still lack an explicit
-    // selection and depend on the live default, so re-apply tool denial for them.
+    updateSettings({ potetoDefault: enabled });
+    // Sessions without a saved selection follow the live default; reconcile their tools.
     this.reconcileNativeTools();
     return { enabled };
   }
@@ -254,7 +254,7 @@ export class PotetoModeService extends TypertRemoteService {
 
   setSubagentModelRestrictionDefault(enabled: boolean, signal?: AbortSignal): { enabled: boolean } {
     signal?.throwIfAborted();
-    this.persistSettings({ restrictSubagentModels: enabled });
+    updateSettings({ restrictSubagentModels: enabled });
     return { enabled };
   }
 
@@ -272,7 +272,7 @@ export class PotetoModeService extends TypertRemoteService {
   ): PotetoCheckpointSettings {
     signal?.throwIfAborted();
     const normalized = parsePotetoCheckpointSettings(settings);
-    this.persistSettings({ potetoCheckpoint: normalized });
+    updateSettings({ potetoCheckpoint: normalized });
     return normalized;
   }
 
@@ -308,9 +308,8 @@ export class PotetoModeService extends TypertRemoteService {
   }
 
   /**
-   * Record the resolved default as an explicit selection for a new Session. The
-   * sidecar then holds the creation-time value, so a later change to the global
-   * default cannot flip this Session, and the projection paints it on first pass.
+   * Save the current default when a capable Session has no selection, including
+   * on resume. Later global default changes leave the saved selection unchanged.
    */
   private async seedDefaultMode(agent: Agent): Promise<void> {
     if (this.seededDefaults.has(agent)) return;
@@ -349,11 +348,8 @@ export class PotetoModeService extends TypertRemoteService {
   }
 
   private get settings(): PstackSettings {
+    // Preserve I/O errors: substituting defaults would silently change workflow behavior.
     return readSettings();
-  }
-
-  private persistSettings(patch: Partial<PstackSettings>): void {
-    updateSettings(patch);
   }
 }
 

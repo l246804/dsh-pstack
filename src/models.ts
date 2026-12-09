@@ -11,11 +11,7 @@ import type { LlmRuntime } from "@deepseek-ai/dsh-llm";
 import type { ToolDefinition, ToolRunContext } from "@deepseek-ai/dsh-tools";
 
 import { CATALOGUE_OUTPUT_SCHEMA, type CatalogueResult } from "./models/catalogue.ts";
-
-export type { CatalogueResult, ModelEntry, ProviderEntry } from "./models/catalogue.ts";
-
 import { collectCatalogue } from "./models/discovery.ts";
-export { collectCatalogue, collectRouteCatalogue } from "./models/discovery.ts";
 import { textOutput } from "./lib/tool-output.ts";
 
 export const name = "pstack-models";
