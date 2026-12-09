@@ -3,6 +3,8 @@
 import { constants, copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+import { lockConfigurationFile } from "../pstack/config-lock.ts";
+
 import { migrateMdcToJson } from "./mdc-to-json.ts";
 import { upgradeRoleFile } from "./upgrade-role-file.ts";
 import { resolveDshHome } from "../lib/dsh-home.ts";
@@ -39,13 +41,26 @@ export function migratePstackHome(dshHome: string = resolveDshHome()): void {
   const paths = pstackHomePaths(dshHome);
 
   try {
-    migrateModels(dshHome, paths);
+    if (
+      [
+        paths.models,
+        join(dshHome, LEGACY_MODELS_FILENAME),
+        join(dshHome, LEGACY_MODELS_MDC_FILENAME),
+      ].some((path) => existsSync(path))
+    ) {
+      using _lock = lockConfigurationFile(paths.models);
+      migrateModels(dshHome, paths);
+    }
   } catch (error) {
     warnMigration("role file", error);
   }
 
   try {
-    moveLegacyIfDestinationMissing(join(dshHome, LEGACY_SETTINGS_FILENAME), paths.settings);
+    const legacySettings = join(dshHome, LEGACY_SETTINGS_FILENAME);
+    if (existsSync(legacySettings)) {
+      using _lock = lockConfigurationFile(paths.settings);
+      moveLegacyIfDestinationMissing(legacySettings, paths.settings);
+    }
   } catch (error) {
     warnMigration("settings file", error);
   }

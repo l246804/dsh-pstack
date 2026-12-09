@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { CatalogueResult } from "../models.ts";
+import type { CatalogueResult } from "../models/catalogue.ts";
 import { parseRoleConfiguration } from "../roles/role-store.ts";
 import { snapshotFromConfiguration } from "../roles/role-editor.ts";
 import {

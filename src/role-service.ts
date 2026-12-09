@@ -5,7 +5,8 @@ import type { LlmRuntime } from "@deepseek-ai/dsh-llm";
 import { TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 import type {} from "@deepseek-ai/dsh-typert-registry";
 
-import { collectCatalogue, type CatalogueResult } from "./models.ts";
+import { collectCatalogue } from "./models/discovery.ts";
+import type { CatalogueResult } from "./models/catalogue.ts";
 import { pstackHomePaths } from "./pstack/home.ts";
 import type { BudgetApplyRequest } from "./roles/budget.ts";
 import { readRoleConfiguration } from "./roles/role-store.ts";

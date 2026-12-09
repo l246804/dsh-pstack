@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState, type ReactElement } from "react";
 import { Modal, Tag, type TagTone } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
-import type { CatalogueResult } from "../../models.ts";
+import type { CatalogueResult } from "../../models/catalogue.ts";
 import {
   BUDGET_TIERS,
   BudgetPlanError,

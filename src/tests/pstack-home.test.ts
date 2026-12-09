@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { EMPTY_SETTINGS, readSettings } from "../poteto/settings.ts";
+import { EMPTY_SETTINGS, readSettings } from "../pstack/settings.ts";
 import { DEFAULT_POTETO_CHECKPOINT_SETTINGS } from "../poteto/checkpoint-settings.ts";
 import { migratePstackHome } from "../compat/migrate-pstack-home.ts";
 import { pstackHomePaths } from "../pstack/home.ts";
@@ -66,7 +66,9 @@ describe("migratePstackHome", () => {
     expect(readdirSync(home).sort()).toEqual(["pstack", "pstack-repair.json"]);
     expect(readdirSync(pstackHomePaths(home).root).sort()).toEqual([
       "models.json",
+      "models.json.lock",
       "settings.json",
+      "settings.json.lock",
     ]);
   });
 

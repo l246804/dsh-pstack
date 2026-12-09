@@ -1,14 +1,13 @@
-import { mkdirSync, readFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { lockConfigurationFile } from "./config-lock.ts";
 
 import { writeFileAtomically } from "../lib/atomic-write.ts";
-import { pstackHomePaths } from "../pstack/home.ts";
+import { pstackHomePaths } from "./home.ts";
 import {
   DEFAULT_POTETO_CHECKPOINT_SETTINGS,
   normalizePotetoCheckpointSettings,
   type PotetoCheckpointSettings,
-} from "./checkpoint-settings.ts";
+} from "../poteto/checkpoint-settings.ts";
 
 /** The whole settings document. */
 export interface PstackSettings {
@@ -59,10 +58,7 @@ export function updateSettings(
   patch: Partial<PstackSettings>,
   path: string = settingsFilePath(),
 ): PstackSettings {
-  mkdirSync(dirname(path), { recursive: true });
-  // SQLite releases the lock on close or process exit. The JSON remains the settings store.
-  using lock = new DatabaseSync(`${path}.lock`, { timeout: 2000 });
-  lock.exec("BEGIN IMMEDIATE");
+  using _lock = lockConfigurationFile(path);
   const next = { ...readSettings(path), ...patch };
   writeFileAtomically(path, `${JSON.stringify(next, null, 2)}\n`);
   return next;

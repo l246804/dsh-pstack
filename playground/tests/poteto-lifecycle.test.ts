@@ -14,6 +14,7 @@ import { NativeToolRegistry } from "@deepseek-ai/dsh-tool-registry-native";
 import { PtcToolRegistry } from "@deepseek-ai/dsh-tool-registry-ptc";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { updateSettings } from "../../src/pstack/settings.ts";
 import { PotetoModeService } from "../../src/poteto-toggle.ts";
 import type { CheckpointState } from "../../src/poteto/checkpoint.ts";
 import type { PotetoCheckpointSettings } from "../../src/poteto/checkpoint-settings.ts";
@@ -307,6 +308,23 @@ describe("Poteto service lifecycle", () => {
           "list_subagent_models",
           "workflow",
         ]);
+        if (reload === 0) {
+          // Older sessions without a saved mode still follow the current global default.
+          modes.delete(agent.session.id);
+          updateSettings({ potetoDefault: true });
+          await checkReminder(lastTurn + 1);
+          expect(visible()).toEqual(["workflow"]);
+          expect(await prompt()).toBe(enabledPrompt);
+          updateSettings({ potetoDefault: false });
+          await checkReminder(lastTurn + 1);
+          expect(visible()).toEqual([
+            "subagent",
+            "subagent_fork",
+            "list_subagent_models",
+            "workflow",
+          ]);
+          expect(await prompt()).toBe("");
+        }
         await service.setEnabled(agent.session.id, true);
         expect(await prompt()).toBe(enabledPrompt);
         expect(visible()).toEqual(["workflow"]);

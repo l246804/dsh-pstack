@@ -2,7 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { LlmRuntime } from "@deepseek-ai/dsh-llm";
 
-import { collectCatalogue, renderCatalogue } from "../models.ts";
+import { collectCatalogue } from "../models/discovery.ts";
+import { renderCatalogue } from "../models.ts";
 
 const signal = new AbortController().signal;
 

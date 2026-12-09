@@ -11,10 +11,10 @@
 | 模块 | 入口与边界 |
 | --- | --- |
 | Host | `src/index.ts` 先迁移用户目录，再注册唯一 Host face。角色、开关与旧日志维护各自定义 Remote 描述符，`src/shared/remote.ts` 聚合契约，协议模块独立于 Host 实现。 |
-| 发现 | `src/models.ts`、`src/role-catalog.ts` 分别从实时 DSH 服务和角色配置提供只读目录。共享模型结构在 `src/models/catalogue.ts`。 |
+| 发现 | `src/models.ts`、`src/role-catalog.ts` 分别从实时 DSH 服务和角色配置提供只读目录。目录查询在 `src/models/discovery.ts`，由工具入口和角色服务共同调用；共享模型结构在 `src/models/catalogue.ts`。 |
 | 角色 | `src/roles/role-manifest.ts` 驱动角色目录、文件解析、设置页和 `pstack_roles`。修改角色时核对上游来源和测试。角色、路由、预算规划与文件编辑分离。 |
-| 存储 | `src/pstack/home.ts` 定义路径。`src/compat/` 在服务初始化时迁移旧位置和格式，`role-values.ts` 归一化仍支持的旧值。日常只读当前文件。 |
-| 会话设置与工作流 | `src/poteto-toggle.ts` 和 `src/poteto/` 管理会话设置、Poteto 提示、检查点提醒和工具限制。Poteto 开关、子代理模型限制和检查点配置的默认值存于 `$DSH_HOME/pstack/settings.json`。这些会话设置和提醒进度按会话写入 DSH `storageDomain` 的 sidecar。支持 Poteto 的主会话缺少检查点配置时，加载时尝试补存当前默认值。写入失败时使用默认值，下次读取检查点配置时重试。 |
+| 存储 | `src/pstack/home.ts` 定义路径。`src/compat/` 在服务初始化时迁移旧位置和格式，`role-values.ts` 归一化仍支持的旧值。日常只读当前文件。`src/pstack/settings.ts` 管理全局默认设置，`config-lock.ts` 为设置、角色编辑和启动迁移提供同一套文件锁。 |
+| 会话设置与工作流 | `src/poteto-toggle.ts` 负责 Remote、生命周期装配、Poteto 提示和工具限制；`src/poteto/checkpoint-lifecycle.ts` 管理检查点配置、提醒上下文、事件及待完成的 sidecar 写入。`src/pstack/subagent-model-restriction.ts` 独立管理会话模型限制，`agent-team-settings.ts` 通过宿主配置编辑器访问 Agent Teams 默认值。Poteto 开关、子代理模型限制和检查点配置的默认值存于 `$DSH_HOME/pstack/settings.json`。这些会话设置和提醒进度按会话写入 DSH `storageDomain` 的 sidecar。支持 Poteto 的主会话缺少检查点配置时，加载时尝试补存当前默认值。写入失败时使用默认值，下次读取检查点配置时重试。 |
 | 旧日志 | 开关服务打开 sidecar 后挂载 `src/poteto/maintenance-service.ts`，等待修复再注册投影。该子服务及 `maintenance.ts` 负责维护 Remote、修复队列和日志转换，随开关服务卸载。 |
 | Preset | `src/preset.ts` 注册装配组合，`src/readonly.ts` 使用宿主只读策略。文案在 `src/client/locales/` 或 `src/presets/preset-copy.ts`。 |
 | Client | `src/client/index.ts` 通过 `plugins.detail.actions` 打开配置对话框，通过 `conversation.input.left` 提供手动技能选择器。`pages/`、`roles/` 管理配置交互和草稿，`skills/` 维护已复核的手动技能目录与插入逻辑，`components/` 组合宿主 primitives。技能命令经宿主 `InputActions` 写入草稿，角色及工作流数据走 Remote，关联插件管理使用可选宿主接口。 |
@@ -23,7 +23,11 @@
 
 配置页 → Client 页面 API → `src/roles/role-remote.ts` → `src/role-service.ts` → `role-editor.ts` → `role-store.ts` → `$DSH_HOME/pstack/models.json`。`role-wire.ts` 定义传输类型。Client 挂载共享描述符，通过协议访问文件和 Host LLM 能力。
 
-单行保存只查询请求中的提供方和模型，并保留其他未退役角色的原始配置值。`saveMany` 在请求内共用一次查询，逐行读取最新文件、写入并返回各行结果。推理预算只调整已配置路由时跳过空角色。已知角色的路由无法解析时，预算保存返回错误。
+单行保存只查询请求中的提供方和模型，并保留其他未退役角色的原始配置值。`saveMany` 在请求内共用一次查询，逐行取得文件锁、读取最新文件、写入并返回各行结果。推理预算只调整已配置路由时跳过空角色。已知角色的路由无法解析时，预算保存返回错误。
+
+`settings.json` 和 `models.json` 各自在 `$DSH_HOME/pstack/` 全局只有一份，所有 profile 共用。设置读取和会话首次取默认值直接读取当前文件，不保留 profile 内缓存；已保存的会话设置继续使用 sidecar 中的快照。缺少 Poteto 开关记录的旧会话仍使用当前默认值，并在下一步执行前重新核对工具限制。
+
+设置更新、角色单行/批量保存、预算更新及启动迁移按目标文件使用同一套 SQLite 写锁（`<文件>.lock`，等待上限 2 秒）。锁覆盖同步的读取、修改和原子替换，异步模型查询在取锁前完成。锁随作用域退出或进程结束释放；JSON 仍是配置存储，锁文件不保存配置。
 
 调用方按需读取角色配置并选路。`src/subagent.ts` 校验参数，显式指定 `provider`、`model` 时经 DSH LLM 预检，将路由及可选 `reasoning_effort` 转为 `agentOptions` 后调用 `ctx.subagents.startActivation`。省略路由时继承父级，缺少文件或角色也能委派。每次调用启动一个子代理，同一消息可并行调用多次。中断使用官方服务。
 
@@ -32,6 +36,8 @@ Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏
 ### 官方类型与依赖
 
 用 `import type` 直接引用对应 `@deepseek-ai/*` 包的完整契约。跨包 Remote 类型来自 `@deepseek-ai/dsh-api-remotes/client`。本地类型限于角色文件、委派结果、页面草稿等自有结构，以及官方声明缺失的服务切片。避免多余的 `Pick`、别名及静态类型已保证的检查。
+
+运行时内部模块依赖定义功能的模块，不反向导入 `src/` 根部的插件入口。Client 和共享 Remote 的运行时依赖图不得引入 Node 内建模块，产品源码不得依赖仓库脚本、生成器、playground 或测试。`tests/architecture.test.ts` 通过语法解析检查静态导入、再导出及字面量动态导入，并沿 Client/Remote 的本地依赖追踪传递依赖；类型导入不会被误判为浏览器运行时依赖。
 
 依赖按运行时所有者声明。宿主提供的服务放 `peerDependencies`，随插件提供的运行时库放 `dependencies`，两者使用 `runtime` catalog。纯类型用 `devDependencies` 和 `types` catalog。React 由宿主加载，只列开发依赖。Host/Client 构建均外部化 `@deepseek-ai/*` 和 React。`dsh.client.inject` 只声明需要加载的 assembly。`cordis.patch.yml` 引用的随 DSH 发布的插件包从宿主安装解析，不在本包 `package.json` 声明。[依赖归属决定](./adr/0003-declare-dependencies-by-runtime-owner.md)
 

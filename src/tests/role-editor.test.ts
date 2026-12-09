@@ -17,7 +17,7 @@ import {
 import { parseSaveRoleRequest } from "../roles/role-wire.ts";
 import { parseLegacyRoute } from "../compat/legacy-route.ts";
 import type { Route } from "../roles/route.ts";
-import type { CatalogueResult } from "../models.ts";
+import type { CatalogueResult } from "../models/catalogue.ts";
 
 const directories: string[] = [];
 
