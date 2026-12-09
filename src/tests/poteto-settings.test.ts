@@ -17,7 +17,7 @@ import {
   readSettings,
   settingsFilePath,
   updateSettings,
-} from "../poteto/settings.ts";
+} from "../pstack/settings.ts";
 
 /** A fresh settings path inside a throwaway directory, cleaned after `run`. */
 function inTempFile(run: (path: string, dir: string) => void): void {
@@ -47,6 +47,10 @@ describe("pstack settings file", () => {
     });
   });
 
+  it("surfaces I/O errors other than a missing settings file", () => {
+    expect(() => readSettings(import.meta.dirname)).toThrow();
+  });
+
   it("round-trips a written value and leaves no temp file behind", () => {
     inTempFile((path, dir) => {
       updateSettings({ potetoDefault: true, restrictSubagentModels: true }, path);
@@ -68,7 +72,7 @@ describe("pstack settings file", () => {
     try {
       using lock = new DatabaseSync(`${path}.lock`);
       lock.exec("BEGIN IMMEDIATE");
-      const module = new URL("../poteto/settings.ts", import.meta.url).href;
+      const module = new URL("../pstack/settings.ts", import.meta.url).href;
       const script = `
         import { parentPort, workerData } from "node:worker_threads";
         import { updateSettings } from ${JSON.stringify(module)};

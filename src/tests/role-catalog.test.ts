@@ -5,7 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { LlmRuntime } from "@deepseek-ai/dsh-llm";
 
-import type { CatalogueResult } from "../models.ts";
+import type { CatalogueResult } from "../models/catalogue.ts";
 import { ROLE_MANIFEST } from "../roles/role-manifest.ts";
 import {
   TOOL_NAME,

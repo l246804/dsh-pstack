@@ -11,7 +11,9 @@ import { readFileSync } from "node:fs";
 
 import type { LlmRuntime } from "@deepseek-ai/dsh-llm";
 
-import { collectCatalogue, collectRouteCatalogue, type CatalogueResult } from "../models.ts";
+import { collectCatalogue, collectRouteCatalogue } from "../models/discovery.ts";
+import type { CatalogueResult } from "../models/catalogue.ts";
+import { lockConfigurationFile } from "../pstack/config-lock.ts";
 import { describeError } from "../lib/errors.ts";
 import { isBudgetRowBlocked, planBudget, type BudgetApplyRequest } from "./budget.ts";
 import { ROLE_MANIFEST, findRole } from "./role-manifest.ts";
@@ -182,23 +184,27 @@ function saveRoleFromCatalogue(
   const key = validation.key;
   const nextRoutes = validation.routes;
 
-  // Re-read after the catalogue await so a concurrent writer is not clobbered.
-  const editable = readEditableRoleFile(path, key);
-  if (!editable.ok) return editable;
-  const current = editable.current;
-  if (current.status === "missing" && nextRoutes.length === 0) {
-    return { ok: true, snapshot: snapshotFromConfiguration(current) };
-  }
-  const { document } = editable;
+  try {
+    using _lock = lockConfigurationFile(path);
+    const editable = readEditableRoleFile(path, key);
+    if (!editable.ok) return editable;
+    const current = editable.current;
+    if (current.status === "missing" && nextRoutes.length === 0) {
+      return { ok: true, snapshot: snapshotFromConfiguration(current) };
+    }
+    const { document } = editable;
 
-  const roles = { ...document.roles };
-  if (nextRoutes.length > 0) roles[key] = [...nextRoutes];
-  return writeRoleUpdate(
-    path,
-    editable,
-    { ...document, roles },
-    "the role file could not be written: ",
-  );
+    const roles = { ...document.roles };
+    if (nextRoutes.length > 0) roles[key] = [...nextRoutes];
+    return writeRoleUpdate(
+      path,
+      editable,
+      { ...document, roles },
+      "the role file could not be written: ",
+    );
+  } catch (error) {
+    return refused(`the role file could not be written: ${describeError(error)}`);
+  }
 }
 
 function writeRoleUpdate(
@@ -242,20 +248,21 @@ export async function saveBudgetConfiguration(
   }
   signal.throwIfAborted();
 
-  const editable = readEditableRoleFile(path);
-  if (!editable.ok) return editable;
-  const { current, document } = editable;
-  const invalidRoutes =
-    current.status === "loaded"
-      ? current.issues.filter((issue) => issue.kind === "invalid-route")
-      : [];
-  if (invalidRoutes.length > 0) {
-    return refused(
-      `the role file has invalid entries: ${invalidRoutes.map((issue) => issue.message).join("; ")}`,
-    );
-  }
-
   try {
+    using _lock = lockConfigurationFile(path);
+    const editable = readEditableRoleFile(path);
+    if (!editable.ok) return editable;
+    const { current, document } = editable;
+    const invalidRoutes =
+      current.status === "loaded"
+        ? current.issues.filter((issue) => issue.kind === "invalid-route")
+        : [];
+    if (invalidRoutes.length > 0) {
+      return refused(
+        `the role file has invalid entries: ${invalidRoutes.map((issue) => issue.message).join("; ")}`,
+      );
+    }
+
     const inputs = ROLE_MANIFEST.map((spec) => {
       const entry = current.status === "loaded" ? current.roles.get(spec.key) : undefined;
       return {

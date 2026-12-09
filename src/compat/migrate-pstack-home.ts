@@ -3,6 +3,8 @@
 import { constants, copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+import { lockConfigurationFile } from "../pstack/config-lock.ts";
+
 import { migrateMdcToJson } from "./mdc-to-json.ts";
 import { upgradeRoleFile } from "./upgrade-role-file.ts";
 import { resolveDshHome } from "../lib/dsh-home.ts";
@@ -29,9 +31,9 @@ function moveLegacyIfDestinationMissing(legacyPath: string, currentPath: string)
   }
 }
 
-/** Log a skipped legacy file without blocking startup. */
+/** Report the target and failure for a skipped startup migration, including lock failures. */
 function warnMigration(source: string, error: unknown): void {
-  console.warn(`[pstack] legacy ${source} was not migrated: ${describeError(error)}`);
+  console.warn(`[pstack] startup migration for ${source} was skipped: ${describeError(error)}`);
 }
 
 /** Converge `$DSH_HOME` on the current pstack layout in one best-effort startup pass. */
@@ -39,15 +41,28 @@ export function migratePstackHome(dshHome: string = resolveDshHome()): void {
   const paths = pstackHomePaths(dshHome);
 
   try {
-    migrateModels(dshHome, paths);
+    if (
+      [
+        paths.models,
+        join(dshHome, LEGACY_MODELS_FILENAME),
+        join(dshHome, LEGACY_MODELS_MDC_FILENAME),
+      ].some((path) => existsSync(path))
+    ) {
+      using _lock = lockConfigurationFile(paths.models);
+      migrateModels(dshHome, paths);
+    }
   } catch (error) {
-    warnMigration("role file", error);
+    warnMigration(paths.models, error);
   }
 
   try {
-    moveLegacyIfDestinationMissing(join(dshHome, LEGACY_SETTINGS_FILENAME), paths.settings);
+    const legacySettings = join(dshHome, LEGACY_SETTINGS_FILENAME);
+    if (existsSync(legacySettings)) {
+      using _lock = lockConfigurationFile(paths.settings);
+      moveLegacyIfDestinationMissing(legacySettings, paths.settings);
+    }
   } catch (error) {
-    warnMigration("settings file", error);
+    warnMigration(paths.settings, error);
   }
 }
 

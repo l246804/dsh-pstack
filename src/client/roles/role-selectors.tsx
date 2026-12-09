@@ -2,7 +2,7 @@
 
 import type { MenuItem } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { PstackTranslations } from "../locales/index.ts";
-import type { CatalogueResult, ModelEntry, ProviderEntry } from "../../models.ts";
+import type { CatalogueResult, ModelEntry, ProviderEntry } from "../../models/catalogue.ts";
 import type { RouteView } from "../../roles/role-wire.ts";
 
 /** Why a provider cannot supply a selectable route, or undefined when it can. */

@@ -10,7 +10,7 @@ import {
 } from "react";
 import { Tag, type TagTone } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
-import type { CatalogueResult } from "../../models.ts";
+import type { CatalogueResult } from "../../models/catalogue.ts";
 import type { BudgetApplyRequest } from "../../roles/budget.ts";
 import type {
   BudgetApplyResult,

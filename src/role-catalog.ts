@@ -12,7 +12,8 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { LlmRuntime } from "@deepseek-ai/dsh-llm";
 import type { JsonSchemaNode, ToolDefinition, ToolRunContext } from "@deepseek-ai/dsh-tools";
 
-import { collectCatalogue, type CatalogueResult } from "./models.ts";
+import { collectCatalogue } from "./models/discovery.ts";
+import type { CatalogueResult } from "./models/catalogue.ts";
 import { resolveDshHome } from "./lib/dsh-home.ts";
 import { pstackHomePaths } from "./pstack/home.ts";
 import { ROLE_MANIFEST, type RoleSpec } from "./roles/role-manifest.ts";
