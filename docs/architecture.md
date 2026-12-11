@@ -65,10 +65,10 @@ Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏
 | --- | --- |
 | `cli/`、`execution/` | CLI 解析参数、输出和设置退出码。执行层接收参数、返回结果，负责批次调度、单场景运行、等待及取消。 |
 | `worker/`、`container/` | worker 准备 profile、插件、fixture、路径与进度。容器层检查镜像、定义挂载、管理生命周期。 |
-| `browser/`、`storage/` | 浏览器层集中 agent-browser、页面选择器、就绪判断及截图。存储层适配 DSH 会话文件、事件和工作区格式。执行流程经此读取，状态查询独立于执行器。 |
-| `evidence/` | 从事件提取事实，执行机械断言，读写本地记录、导出图片。 |
+| `browser/`、`storage/` | 浏览器层集中 agent-browser、页面选择器、就绪判断及截图。存储层是唯一的 DSH 会话日志适配点：按文件名发现日志、与压缩格式无关地读取，并通过 Host 的 Markdown 导出路由提供 transcript；写入 DSH 工作区存储前校验其 unit 版本。执行流程经此读取，状态查询独立于执行器。 |
+| `evidence/` | 只提取执行事实（会话入口、预设、模型路由、回合结束），执行文件与回合类机械断言，读写本地记录、导出图片。技能加载、工具报错和回复内容由分析者读 transcript 判断。 |
 | `config/` | 状态、截图收集、停止只读 runtime 配置，浏览器验证另读 browser 配置。凭据和模型预检按需加载，`config.example.ts` 用 getter 延迟发现 provider。 |
-| `scenario/`、`shared/` | 场景注册与适用范围、共享路径与 CLI 参数校验。 |
+| `scenario/`、`shared/` | 场景注册、步骤模型与适用范围、共享路径与 CLI 参数校验。 |
 
 仓库自有 TypeScript 命令统一通过 `scripts/lib/cli.ts` 声明并解析选项，兼容 Vite+ 转发的 `--`，拒绝未知选项与位置参数。
 

@@ -11,6 +11,16 @@
 
 机械失败先查原因，语义判断不覆盖失败事实。图像、视频必须观察实际呈现，路径、源码和模型自述不能证明渲染或播放。模型偶发按根 [AGENTS.md](../../AGENTS.md) 的证据规则处理。
 
+## 读取会话
+
+判定以 DSH 自己导出的会话 transcript 为准，不按事件结构另写解析。worker URL 带认证参数，直接用它拼路径：
+
+```sh
+curl -sS "$(cat playground/.workers/<variant>/<environment>/w<N>/web-url.txt | sed 's|/$||')/api/session.markdown?sessionId=<id>" -o .tmp/<session-id>.md
+```
+
+会话 id 见运行记录 `sessions[]`。transcript 由 Host 渲染，省略系统提示、注入上下文和 request 头；需要判断这些内容时（例如全局开关是否生效、检查点提醒是否注入），让场景用一轮自然语言提问把结论写进工作区文件或回复，再读 transcript 和产物，不去解析日志结构。
+
 ## 结果
 
 维护 `results/<scenario-id>/result.md`，开头链接场景定义。用短表给出每个已评估 variant/environment 的结论和一句依据，日期记录各自最近一次实际验证。结论取「通过」「未通过」「缺口成立」「待判定」「未运行」「不适用」。

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 
 import { parseOptions } from "../../../scripts/lib/cli.ts";
 import { requiredArg, variantArg, workerArg, workerScope } from "../shared/args.ts";
@@ -6,35 +6,13 @@ import { environmentMatrix } from "../scenario/environments.ts";
 import { workerPaths } from "../worker/worker.ts";
 import { DEFAULT_CONFIG_FILE as CONFIG_FILE } from "../shared/paths.ts";
 import { readRuntimeConfig } from "../config/config.ts";
-import { latestSessionFile, readSessionEvents, type SessionEvent } from "../storage/sessions.ts";
+import { readWebUrl } from "../container/index.ts";
+import { fetchSessionTranscript, latestSessionFile } from "../storage/sessions.ts";
 
-function detailOf(event: SessionEvent): string {
-  const data = event.data ?? {};
-  if (event.type === "tool/call" || event.type === "tool/result") {
-    return typeof data.name === "string" ? data.name : "";
-  }
-  if (event.type === "assistant/message") {
-    const message = data.message as { content?: unknown } | undefined;
-    if (!Array.isArray(message?.content)) return "";
-    return message.content
-      .flatMap((part) => {
-        if (part === null || typeof part !== "object") return [];
-        const value = part as { type?: string; name?: string; text?: string };
-        if (value.type === "tool-call" && typeof value.name === "string")
-          return `tool:${value.name}`;
-        if (value.type === "text" && typeof value.text === "string") {
-          return value.text.replace(/\s+/g, " ").slice(0, 120);
-        }
-        return [];
-      })
-      .join(" | ");
-  }
-  if (event.type === "subagent/catalog") {
-    return typeof data.name === "string" ? data.name : "";
-  }
-  return "";
-}
-
+/**
+ * Print the tail of one Session as the Host renders it. The transcript comes from the
+ * Host's Markdown export route, so this command never learns the session log format.
+ */
 const args = parseOptions({
   ...workerScope,
   worker: { type: "string" },
@@ -58,17 +36,13 @@ const session = latestSessionFile(paths, {
 if (session === null || !existsSync(session.file)) {
   throw new Error(`no session file for ${variant}/${environment}/w${worker}`);
 }
-const events = readSessionEvents(session.file).slice(-limit);
-const latest = events.at(-1);
-const latestAge =
-  latest?.time === undefined
-    ? "unknown"
-    : `${Math.max(0, Math.round((Date.now() - latest.time) / 1000))}s`;
+if (!existsSync(paths.urlFile)) {
+  throw new Error(`worker ${variant}/${environment}/w${worker} is not running`);
+}
+const transcript = await fetchSessionTranscript(readWebUrl(paths), session.id);
+const latestAge = `${Math.max(0, Math.round((Date.now() - statSync(session.file).mtimeMs) / 1000))}s`;
 console.log(`[session-tail] ${variant}/${environment}/w${worker} ${session.file}`);
 console.log(`[session-tail] latestAge=${latestAge}`);
-for (const event of events) {
-  const seq = event.seq === undefined ? "-" : String(event.seq);
-  const time = event.time === undefined ? "?" : new Date(event.time).toISOString();
-  const detail = detailOf(event);
-  console.log(`[session-tail] #${seq} ${time} ${event.type}${detail === "" ? "" : ` ${detail}`}`);
+for (const line of transcript.split("\n").slice(-limit)) {
+  console.log(`[session-tail] ${line}`);
 }

@@ -1,0 +1,11 @@
+---
+description: pstack role models (legacy Cursor rule, migrated to $DSH_HOME/pstack/models.json)
+globs:
+alwaysApply: true
+---
+
+# budget: large (max)
+
+- bug-fix: cursor/legacy-model-a [low]
+- feature, refactoring: cursor/legacy-model-b [max]
+- perf-issue: cursor/legacy-model-c [high]

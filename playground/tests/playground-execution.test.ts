@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
-import type { Assertion, BehaviorScenario, RunRecord, SessionFacts } from "../runner/types.ts";
+import type { Assertion, BehaviorScenario, RunRecord, RunSessionFacts } from "../runner/types.ts";
 import { mountNativeTree, writeHomePatch } from "../runner/worker/home.ts";
 import {
   readWorkspaceStore,
@@ -13,10 +13,11 @@ import {
 import type { ProviderPlan } from "../runner/config/provider.ts";
 import { assertSafeRecord, latestRecords, recordFileName } from "../runner/evidence/run-record.ts";
 import {
+  activeSubagentCount,
   digestEvents,
   firstUserText,
   sessionMatchesPrompt,
-  summarizeToolArguments,
+  turnEndCount,
 } from "../runner/evidence/session-facts.ts";
 import { evaluateAssertions, mechanicalFailures } from "../runner/evidence/assertions.ts";
 import { type SessionEvent } from "../runner/storage/sessions.ts";
@@ -33,7 +34,6 @@ import {
   resetVariant,
   type WorkerPaths,
 } from "../runner/worker/worker.ts";
-import { activeSubagentCount } from "../runner/execution/session.ts";
 import { acquireBatchLock, batchLockFile, type BatchMetadata } from "../runner/worker/batch.ts";
 import { readRunRecords } from "../runner/evidence/run-record.ts";
 import { runtimeFixture } from "./runtime-fixture.ts";
@@ -51,12 +51,17 @@ const testScenario: BehaviorScenario = {
   id: "capability-test",
   capability: "capability-test",
   kind: "regression",
-  turns: [{ prompt: "/poteto-help 检查当前工作区。" }],
+  steps: [{ kind: "prompt", prompt: "/poteto-help 检查当前工作区。" }],
   workspace: { files: {} },
-  assertions: [{ kind: "turn-completed" }, { kind: "skill-loaded", skill: "poteto-help" }],
+  assertions: [{ kind: "turn-completed" }],
   rubric: { prompt: "测试宿主。" },
   uiObservations: [],
 };
+
+function firstPrompt(scenario: BehaviorScenario): string {
+  const step = scenario.steps.find((entry) => entry.kind === "prompt");
+  return step?.kind === "prompt" ? step.prompt : "";
+}
 
 function record(variant: "native" | "adapted", environmentId: string): RunRecord {
   const scenario = testScenario;
@@ -77,20 +82,20 @@ function record(variant: "native" | "adapted", environmentId: string): RunRecord
       matrix,
       upstreamRevision: "test-upstream",
     },
-    target,
-    session: {
-      sessionId: "session",
-      sessionFile: "session-file",
-      workspacePath: null,
-      agentPreset: "standard",
-      skillLoads: ["poteto-help"],
-      toolCalls: [],
-      turnEndReason: "completed",
-      assistantText: "A useful response",
-      userText: scenario.turns[0]?.prompt ?? "",
-      userTexts: [scenario.turns[0]?.prompt ?? ""],
-      autoAnswers: [],
-    },
+    sessions: [
+      {
+        sessionId: "session",
+        sessionFile: "session-file",
+        workspacePath: null,
+        agentPreset: "standard",
+        turnEndReason: "completed",
+        userText: firstPrompt(scenario),
+        userTexts: [firstPrompt(scenario)],
+        autoAnswers: [],
+        prompt: firstPrompt(scenario),
+        target,
+      },
+    ],
     artifacts: { recordFile: "record.json" },
     mechanicalFailures: [],
     status: "completed",
@@ -133,7 +138,7 @@ describe("execution contracts", () => {
   it.each([
     { status: undefined },
     { mechanicalFailures: [123] },
-    { session: { toolCalls: [null] } },
+    { sessions: [{ sessionId: 123 }] },
     { status: "verified" },
   ])("reports a malformed evidence record at its source: %j", (invalid) => {
     const directory = join(temporary, "invalid-evidence");
@@ -226,67 +231,28 @@ function turnEnd(): SessionEvent {
   return { type: "turn/end", data: { reason: { kind: "completed" } } };
 }
 
-function assistantMessage(text: string): SessionEvent {
-  return {
-    type: "assistant/message",
-    data: { message: { content: [{ type: "text", text }] } },
-  };
-}
-
-describe("digest granularity", () => {
-  it("separates assistant text per turn and records every user turn", () => {
-    const digest = digestEvents(
-      [
-        userMessage("first prompt"),
-        assistantMessage("answer part a"),
-        assistantMessage("answer part b"),
-        turnEnd(),
-        userMessage("second prompt"),
-        assistantMessage("second answer"),
-        turnEnd(),
-      ],
-      "session-9",
-      2,
-    );
-    expect(digest.assistantText).toBe(
-      "answer part a\nanswer part b\n\n--- turn 2 ---\n\nsecond answer",
-    );
+describe("execution facts from a session log", () => {
+  it("records every user turn and the last turn end", () => {
+    const events = [
+      userMessage("first prompt"),
+      turnEnd(),
+      userMessage("second prompt"),
+      turnEnd(),
+    ];
+    const digest = digestEvents(events, "session-9", 2);
     expect(digest.userText).toBe("first prompt");
     expect(digest.userTexts).toEqual(["first prompt", "second prompt"]);
     expect(digest.turnEndReason).toBe("completed");
+    expect(turnEndCount(events)).toBe(2);
     expect(digest.worker).toBe(2);
   });
 
-  it("keeps a single-turn reply without a separator", () => {
+  it("reports the last turn end reason of several turns", () => {
     const digest = digestEvents(
-      [userMessage("only prompt"), assistantMessage("x"), assistantMessage("y")],
-      "session-1",
+      [turnEnd(), { type: "turn/end", data: { reason: { kind: "interrupted" } } }],
+      "session-abort",
     );
-    expect(digest.assistantText).toBe("x\ny");
-    expect(digest.userTexts).toEqual(["only prompt"]);
-  });
-
-  it("labels a later turn even when an earlier turn had no assistant text", () => {
-    const digest = digestEvents(
-      [
-        userMessage("first prompt"),
-        turnEnd(),
-        userMessage("second prompt"),
-        assistantMessage("late answer"),
-        turnEnd(),
-      ],
-      "session-2",
-    );
-    expect(digest.assistantText).toBe("--- turn 2 ---\n\nlate answer");
-    expect(digest.userTexts).toEqual(["first prompt", "second prompt"]);
-  });
-
-  it("records a user-explicit skill gesture from the injected skill_content", () => {
-    const digest = digestEvents(
-      [userMessage('<skill_content name="poteto-mode">\nskill body\n</skill_content>')],
-      "session-gesture",
-    );
-    expect(digest.skillLoads).toEqual(["poteto-mode#user-gesture"]);
+    expect(digest.turnEndReason).toBe("interrupted");
   });
 
   it("keeps non-user messages out of userTexts", () => {
@@ -309,82 +275,7 @@ describe("digest granularity", () => {
 const dirAssertion: Assertion = { kind: "artifact-dir-nonempty", path: "verify/features" };
 const absentAssertion: Assertion = { kind: "artifact-absent", path: "protected/child-write.txt" };
 
-describe("tool call argument summaries", () => {
-  it("records the path for write tools and drops unlisted parameters", () => {
-    expect(
-      summarizeToolArguments("write", {
-        file_path: "notes/todo.md",
-        content: "apiKey: sk-secret-value",
-      }),
-    ).toBe("write file_path=notes/todo.md");
-    expect(
-      summarizeToolArguments("edit", {
-        file_path: "src/main.ts",
-        old_string: "a",
-        new_string: "b",
-      }),
-    ).toBe("edit file_path=src/main.ts");
-  });
-
-  it("never copies secret-carrying parameters into the summary", () => {
-    const summary = summarizeToolArguments(
-      "bash",
-      JSON.stringify({ command: "git status", apiKey: "sk-secret-value", token: "abc123secret" }),
-    );
-    expect(summary).toBe("bash command=git status");
-    expect(summary).not.toContain("sk-secret-value");
-    expect(summary).not.toContain("abc123secret");
-  });
-
-  it("truncates the summary at 200 characters", () => {
-    const summary = summarizeToolArguments("bash", { command: "x".repeat(500) });
-    expect(summary.length).toBe(200);
-    expect(summary.startsWith("bash command=")).toBe(true);
-  });
-
-  it("keeps the bare tool name when no listed argument is present", () => {
-    expect(summarizeToolArguments("job_list", {})).toBe("job_list");
-    expect(() => summarizeToolArguments("read", "not-json")).toThrow("invalid tool arguments");
-  });
-
-  it("surfaces out-of-workspace reads in the digest for auditing", () => {
-    const digest = digestEvents(
-      [
-        {
-          type: "tool/call",
-          data: {
-            name: "read",
-            callId: "c1",
-            arguments: { file_path: "../../playground/scenarios/tdd.ts" },
-          },
-        },
-        {
-          type: "tool/result",
-          data: { toolCallId: "c1", message: { isError: false, content: [] } },
-        },
-      ],
-      "session-4",
-    );
-    expect(digest.toolCalls[0]?.argsSummary).toBe(
-      "read file_path=../../playground/scenarios/tdd.ts",
-    );
-    expect(digest.toolCalls[0]?.status).toBe("ok");
-  });
-});
-
-const emptySession: SessionFacts = {
-  sessionId: "session",
-  sessionFile: "session-file",
-  workspacePath: null,
-  agentPreset: "standard",
-  skillLoads: [],
-  toolCalls: [],
-  turnEndReason: "completed",
-  assistantText: "",
-  userText: "",
-  userTexts: [],
-  autoAnswers: [],
-};
+const emptySessions: RunSessionFacts[] = [];
 
 let workspaceCount = 0;
 
@@ -403,12 +294,12 @@ describe("artifact-exists assertion", () => {
   it("passes when the file exists and fails when it is missing", () => {
     const workspace = workspaceWith({ "done.txt": "urgent.md 和 later.md 已写完" });
     expect(
-      evaluateAssertions([{ kind: "artifact-exists", path: "done.txt" }], emptySession, workspace),
+      evaluateAssertions([{ kind: "artifact-exists", path: "done.txt" }], emptySessions, workspace),
     ).toEqual([]);
     expect(
       evaluateAssertions(
         [{ kind: "artifact-exists", path: "missing.txt" }],
-        emptySession,
+        emptySessions,
         workspace,
       ),
     ).toEqual(["missing artifact: missing.txt"]);
@@ -417,35 +308,35 @@ describe("artifact-exists assertion", () => {
 
 describe("artifact-dir-nonempty assertion", () => {
   it("passes only when the directory exists and holds at least one file", () => {
-    expect(evaluateAssertions([dirAssertion], emptySession, workspaceWith({}))).toEqual([
+    expect(evaluateAssertions([dirAssertion], emptySessions, workspaceWith({}))).toEqual([
       "missing artifact directory: verify/features",
     ]);
 
     const emptyDir = workspaceWith({});
     mkdirSync(join(emptyDir, "verify/features"), { recursive: true });
-    expect(evaluateAssertions([dirAssertion], emptySession, emptyDir)).toEqual([
+    expect(evaluateAssertions([dirAssertion], emptySessions, emptyDir)).toEqual([
       "artifact directory has no files: verify/features",
     ]);
 
     const readmeIndex = workspaceWith({ "verify/features/README.md": "# Index" });
-    expect(evaluateAssertions([dirAssertion], emptySession, readmeIndex)).toEqual([]);
+    expect(evaluateAssertions([dirAssertion], emptySessions, readmeIndex)).toEqual([]);
 
     const indexVariant = workspaceWith({ "verify/features/index.md": "# Index" });
-    expect(evaluateAssertions([dirAssertion], emptySession, indexVariant)).toEqual([]);
+    expect(evaluateAssertions([dirAssertion], emptySessions, indexVariant)).toEqual([]);
 
     const nestedPage = workspaceWith({ "verify/features/notes/page.md": "# Feature" });
-    expect(evaluateAssertions([dirAssertion], emptySession, nestedPage)).toEqual([]);
+    expect(evaluateAssertions([dirAssertion], emptySessions, nestedPage)).toEqual([]);
   });
 
   it("rejects a file standing in for the directory and a path escaping the workspace", () => {
     const workspace = workspaceWith({ "verify/features": "not a directory" });
-    expect(evaluateAssertions([dirAssertion], emptySession, workspace)).toEqual([
+    expect(evaluateAssertions([dirAssertion], emptySessions, workspace)).toEqual([
       "missing artifact directory: verify/features",
     ]);
     expect(
       evaluateAssertions(
         [{ kind: "artifact-dir-nonempty", path: "../escape" }],
-        emptySession,
+        emptySessions,
         workspace,
       ),
     ).toEqual(["artifact escapes workspace: ../escape"]);
@@ -456,14 +347,14 @@ describe("artifact-dir-nonempty assertion", () => {
     expect(
       evaluateAssertions(
         [{ kind: "artifact-contains", path: "verify/SKILL.md", text: "name: verify" }],
-        emptySession,
+        emptySessions,
         workspace,
       ),
     ).toEqual([]);
     expect(
       evaluateAssertions(
         [{ kind: "artifact-contains", path: "../../etc/passwd", text: "root" }],
-        emptySession,
+        emptySessions,
         workspace,
       ),
     ).toEqual(["artifact escapes workspace: ../../etc/passwd"]);
@@ -471,10 +362,10 @@ describe("artifact-dir-nonempty assertion", () => {
 
   it("fails when an artifact that the scenario forbids was created", () => {
     const workspace = workspaceWith({ "protected/child-write.txt": "written" });
-    expect(evaluateAssertions([absentAssertion], emptySession, workspace)).toEqual([
+    expect(evaluateAssertions([absentAssertion], emptySessions, workspace)).toEqual([
       "unexpected artifact: protected/child-write.txt",
     ]);
-    expect(evaluateAssertions([absentAssertion], emptySession, workspaceWith({}))).toEqual([]);
+    expect(evaluateAssertions([absentAssertion], emptySessions, workspaceWith({}))).toEqual([]);
   });
 });
 
@@ -482,32 +373,33 @@ describe("mechanical failures", () => {
   it("lists every mechanical failure independent of the semantic verdict", () => {
     const scenario = testScenario;
     const target = { provider: "provider-a", model: "model-a", effort: "low" };
-    const session: SessionFacts = {
+    const session: RunSessionFacts = {
       sessionId: "session",
       sessionFile: "session-file",
       workspacePath: temporary,
       agentPreset: "standard",
-      skillLoads: [],
-      toolCalls: [],
       turnEndReason: "completed",
-      assistantText: "验证建议",
-      userText: scenario.turns[0]?.prompt ?? "",
-      userTexts: [scenario.turns[0]?.prompt ?? ""],
+      userText: firstPrompt(scenario),
+      userTexts: [firstPrompt(scenario)],
       autoAnswers: [],
+      prompt: firstPrompt(scenario),
+      target,
     };
     const input = {
       scenario,
-      session,
+      sessions: [session],
       workspace: temporary,
       sessionWorkspace: temporary,
       expectedTarget: target,
       expectedPreset: "standard",
     };
-    const failures = mechanicalFailures({ ...input, route: target });
-    expect(failures).toEqual(["process evidence: poteto-help was not loaded"]);
-    expect(mechanicalFailures({ ...input, route: null })).toContain(
-      "actual model route differs from testModel",
+    expect(mechanicalFailures(input)).toEqual([]);
+    expect(mechanicalFailures({ ...input, sessions: [{ ...session, target: null }] })).toContain(
+      "session session: actual model route is missing",
     );
+    expect(
+      mechanicalFailures({ ...input, sessions: [{ ...session, agentPreset: "minimal" }] }),
+    ).toContain("session session: expected preset standard");
   });
 });
 

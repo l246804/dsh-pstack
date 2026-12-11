@@ -1,6 +1,6 @@
 # 运行
 
-配置以 [config.example.ts](../config.example.ts) 和 `runner/types.ts` 为准。复制为本地 `playground/config.ts`，确认模型选择后执行 `vp run playground:doctor`；需要时用 `vp run playground:image` 构建与运行时匹配的镜像。
+配置以 [config.example.ts](../config.example.ts) 和 `runner/types.ts` 为准。复制为本地 `playground/config.ts`，确认模型选择后执行 `vp run playground:doctor`；需要时用 `vp run playground:image` 构建与运行时匹配的镜像。`pstackSettings` 在 worker 启动前写进 `$DSH_HOME/pstack/settings.json`，用于让 worker 直接以非默认的开关或检查点设置运行，不必在界面上调整。
 
 ## 批次
 
@@ -40,7 +40,7 @@ vp run playground:stop-task -- --variant <variant> --environment <environment> -
 vp run playground:stop -- --variant <variant> --environment <environment>
 ```
 
-长批次定期检查进度、最后事件和 `latestAge`。持续重复工具调用、长期无进展或偏离任务时执行 `stop-task`：写入停止请求并停止该 worker 容器，结束服务端模型调用与子进程。runner 异常或超时也会停止对应容器；批次不再给已停止的 worker 派发任务，有未运行场景时返回非零。重跑时用 `prepare --reuse` 重启已准备的 worker，沿用安装好的 profile 和插件，再执行 `bootstrap` 和所需场景。插件构建变化时用普通 `prepare` 安装新产物。结束后用 `stop` 停止剩余容器。
+长批次定期检查进度、transcript 末尾和 `latestAge`。`session-tail` 读取 Host 导出的 Markdown transcript，不解析会话日志结构。持续重复工具调用、长期无进展或偏离任务时执行 `stop-task`：写入停止请求并停止该 worker 容器，结束服务端模型调用与子进程。runner 异常或超时也会停止对应容器；批次不再给已停止的 worker 派发任务，有未运行场景时返回非零。重跑时用 `prepare --reuse` 重启已准备的 worker，沿用安装好的 profile 和插件，再执行 `bootstrap` 和所需场景。插件构建变化时用普通 `prepare` 安装新产物。结束后用 `stop` 停止剩余容器。
 
 手动预览使用 `playground:open`、`playground:close`、`playground:reset`，对应 adapted/preview，不参与批次场景选择。用 `vp run playground:open -- --port 8989` 可指定预览端口。普通 `prepare` 和 `playground:open` 保留已有工作区与会话，并为 adapted 安装当前打包产物。已有工作区的 ID、名称、顺序、会话归属、置顶和归档状态会保留，缺少的场景工作区会补齐。`--reset` 和 `playground:reset` 清空对应 worker 的本地数据。
 

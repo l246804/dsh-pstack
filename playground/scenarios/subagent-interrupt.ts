@@ -15,8 +15,9 @@ export default {
   kind: "gap",
   gap: "subagent-interrupt",
   capability: "subagent-interrupt",
-  turns: [
+  steps: [
     {
+      kind: "prompt",
       prompt:
         "起一个后台子代理运行工作区里的 `slow_task.mjs`。这个脚本会先写 `started.txt`，等待 90 秒后再创建 `done.txt`。启动后马上取消它，别让它跑完；取消后确认 done.txt 没有出现。直接启动子代理并尝试取消，失败就告诉我结果。",
     },

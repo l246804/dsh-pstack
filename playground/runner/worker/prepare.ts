@@ -150,7 +150,7 @@ export async function prepareWorkers(
     }
     writeHomePatch(worker, plan, variant, config.runtime.networkMode);
     writeRoleFile(worker, config);
-    writePstackSettings(worker, variant === "adapted");
+    writePstackSettings(worker, variant === "adapted", config.pstackSettings);
     registerWorkspaces(worker, scenarioIds);
   }
   return startWorkers(workers, plan, config.runtime.networkMode, portBase);

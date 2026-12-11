@@ -23,8 +23,21 @@ async function main(): Promise<void> {
     `[run-scenario] ${record.scenarioId} ${record.variant} ${record.environment.matrix.id} ${record.status}`,
   );
   console.log(`[run-scenario] record=${record.artifacts.recordFile}`);
-  for (const answer of record.session?.autoAnswers ?? []) {
-    console.log(`[run-scenario] auto-answered "${answer.question}" -> ${answer.answer}`);
+  for (const session of record.sessions) {
+    console.log(
+      `[run-scenario] session ${session.sessionId} file=${session.sessionFile} turns=${session.userTexts.length}`,
+    );
+  }
+  for (const session of record.sessions) {
+    for (const answer of session.autoAnswers) {
+      console.log(`[run-scenario] auto-answered "${answer.question}" -> ${answer.answer}`);
+    }
+  }
+  for (const failure of record.mechanicalFailures) {
+    console.log(`[run-scenario] mechanical failure: ${failure}`);
+  }
+  if (record.blockedReason !== undefined) {
+    console.log(`[run-scenario] blocked: ${record.blockedReason}`);
   }
   console.log(
     "[run-scenario] assess the rubric and record the conclusion in results/<scenario>/result.md",
