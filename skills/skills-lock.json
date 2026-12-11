@@ -28,18 +28,18 @@
       "via": "."
     },
     "domain-modeling": {
-      "commit": "64dedfb8f9e7fa11ecdac4d0a3d11f26feabb390",
+      "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
       "computedHash": "0309daaa3e5520b6a1d9c8496bb20284c478748148910730294311ee5690e364",
-      "ref": "64dedfb8f9e7fa11ecdac4d0a3d11f26feabb390",
+      "ref": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
       "via": "."
     },
     "writing-for-agents": {
-      "commit": "64dedfb8f9e7fa11ecdac4d0a3d11f26feabb390",
+      "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
       "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca",
-      "ref": "64dedfb8f9e7fa11ecdac4d0a3d11f26feabb390",
+      "ref": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
       "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
