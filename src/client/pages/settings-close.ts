@@ -15,10 +15,11 @@ export type DialogCloseDecision =
 /**
  * Combine both pages' close outcomes. A page that must stay open wins over the other
  * page's discard request, because its unsaved or failed work needs the user's attention.
+ * An unmounted page reports `undefined` and counts as close.
  */
 export function resolveDialogClose(
-  general: SettingsCloseOutcome,
-  roles: SettingsCloseOutcome,
+  general: SettingsCloseOutcome | undefined,
+  roles: SettingsCloseOutcome | undefined,
 ): DialogCloseDecision {
   if (general === "keep-open") return { action: "keep-open", tab: "general" };
   if (roles === "keep-open") return { action: "keep-open", tab: "roles" };

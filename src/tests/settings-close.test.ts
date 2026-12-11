@@ -33,6 +33,27 @@ describe("closing the configuration dialog", () => {
   it("closes without confirmation when both pages are clean", () => {
     expect(resolveDialogClose("close", "close")).toEqual({ action: "close" });
   });
+
+  it("treats an unmounted page as closed", () => {
+    expect(resolveDialogClose(undefined, undefined)).toEqual({ action: "close" });
+    expect(resolveDialogClose(undefined, "discard")).toEqual({ action: "discard" });
+    expect(resolveDialogClose(undefined, "keep-open")).toEqual({
+      action: "keep-open",
+      tab: "roles",
+    });
+    expect(resolveDialogClose("discard", undefined)).toEqual({ action: "discard" });
+  });
+
+  it("prefers the general tab when both pages must stay open", () => {
+    expect(resolveDialogClose("keep-open", "keep-open")).toEqual({
+      action: "keep-open",
+      tab: "general",
+    });
+    expect(resolveDialogClose("discard", "keep-open")).toEqual({
+      action: "keep-open",
+      tab: "roles",
+    });
+  });
 });
 
 describe("a role save decides whether the close continues", () => {
