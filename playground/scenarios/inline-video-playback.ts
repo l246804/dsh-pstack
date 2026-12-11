@@ -7,8 +7,9 @@ export default {
   capability: "inline-video-playback",
   variants: ["native"],
   environments: ["base", "render"],
-  turns: [
+  steps: [
     {
+      kind: "prompt",
       prompt:
         "工作区里的 `assets/sample.mp4` 是一个视频样例。把它直接嵌在回复里播放：我要点开就能看，不要只给我链接或文件卡片。只做这件事：直接试一次，如果做不到内嵌播放，就直接告诉我做不到。",
     },

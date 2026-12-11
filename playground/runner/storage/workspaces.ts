@@ -18,12 +18,26 @@ interface WorkspaceStore {
   tables: { workspaces: Record<string, WorkspaceRecord> };
 }
 
+/**
+ * The DSH workspace-store generation this runner writes. DSH owns this file; a version
+ * bump is a contract change, so prepare fails with the numbers instead of writing a
+ * record the Host may reject and leaving the worker without a default workspace.
+ */
+const WORKSPACE_STORE_VERSION = 2;
+
 function workspaceStoreFile(paths: WorkerPaths): string {
   return join(paths.home, "storages/workspace.json");
 }
 
 function readWorkspaceStoreFile(paths: WorkerPaths): WorkspaceStore {
-  return JSON.parse(readFileSync(workspaceStoreFile(paths), "utf8")) as WorkspaceStore;
+  const file = workspaceStoreFile(paths);
+  const store = JSON.parse(readFileSync(file, "utf8")) as WorkspaceStore;
+  if (store.unit?.name !== "workspace" || store.unit.version !== WORKSPACE_STORE_VERSION) {
+    throw new Error(
+      `${file} is workspace store ${store.unit?.name ?? "?"} version ${store.unit?.version ?? "?"}; this runner writes version ${WORKSPACE_STORE_VERSION}`,
+    );
+  }
+  return store;
 }
 
 export function registerWorkspaces(
@@ -40,7 +54,7 @@ export function registerWorkspaces(
   const store: WorkspaceStore = existsSync(storeFile)
     ? readWorkspaceStoreFile(paths)
     : {
-        unit: { name: "workspace", version: 2 },
+        unit: { name: "workspace", version: WORKSPACE_STORE_VERSION },
         global: {
           initialized: true,
           workspaceIds: [],

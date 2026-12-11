@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import type { Assertion, BehaviorScenario, SessionFacts, TestTarget } from "../types.ts";
+import type { Assertion, BehaviorScenario, RunSessionFacts, TestTarget } from "../types.ts";
+
 /** Resolve an artifact path inside the workspace, or null when it escapes. */
 function resolveInWorkspace(workspace: string, relative: string): string | null {
   const target = resolve(workspace, relative);
@@ -27,50 +28,41 @@ function artifactFailure(assertion: Extract<Assertion, { path: string }>, worksp
   if (!exists) return `missing artifact: ${path}`;
   if (kind === "artifact-contains" && !readFileSync(target, "utf8").includes(assertion.text))
     return `artifact ${path} lacks ${JSON.stringify(assertion.text)}`;
+  if (kind === "artifact-not-contains" && readFileSync(target, "utf8").includes(assertion.text))
+    return `artifact ${path} contains forbidden ${JSON.stringify(assertion.text)}`;
 }
 
+/**
+ * Mechanical checks only: worked files and finished turns. Whether the run achieved its
+ * goal, and what the assistant or its tools did, is read from the exported transcript by
+ * the analyst, so no assertion depends on the session event schema.
+ */
 export function evaluateAssertions(
   assertions: Assertion[],
-  session: SessionFacts,
+  sessions: readonly RunSessionFacts[],
   workspace: string,
 ): string[] {
   const failures: string[] = [];
   for (const assertion of assertions) {
     switch (assertion.kind) {
       case "turn-completed": {
-        if (session.turnEndReason !== "completed") {
-          failures.push(`turn ended with ${session.turnEndReason ?? "no turn/end"}`);
+        if (sessions.length === 0) failures.push("the scenario opened no session");
+        for (const session of sessions) {
+          if (session.turnEndReason !== "completed") {
+            failures.push(
+              `session ${session.sessionId}: turn ended with ${session.turnEndReason ?? "no turn/end"}`,
+            );
+          }
         }
         break;
       }
-      case "skill-loaded": {
-        const loaded = session.skillLoads.some((entry) => entry.split("#")[0] === assertion.skill);
-        if (!loaded) failures.push(`process evidence: ${assertion.skill} was not loaded`);
-        break;
-      }
-      case "no-tool-error": {
-        // A retry that recovers is acceptable; only a tool whose last call still
-        // failed counts as a real tool error.
-        const finalStatus = new Map<string, string>();
-        for (const call of session.toolCalls) finalStatus.set(call.name, call.status);
-        const errors = [...finalStatus.entries()]
-          .filter(([, status]) => status === "error")
-          .map(([name]) => name);
-        if (errors.length > 0) failures.push(`tool errors: ${errors.join(", ")}`);
-        break;
-      }
       case "artifact-contains":
+      case "artifact-not-contains":
       case "artifact-exists":
       case "artifact-dir-nonempty":
       case "artifact-absent": {
         const failure = artifactFailure(assertion, workspace);
         if (failure !== undefined) failures.push(failure);
-        break;
-      }
-      case "assistant-contains": {
-        if (!session.assistantText.includes(assertion.text)) {
-          failures.push(`assistant reply lacks ${JSON.stringify(assertion.text)}`);
-        }
         break;
       }
     }
@@ -79,56 +71,52 @@ export function evaluateAssertions(
 }
 
 export function assertExpectedEntry(
-  scenario: BehaviorScenario,
-  session: SessionFacts,
-  target: TestTarget,
+  sessions: readonly RunSessionFacts[],
+  expectedTarget: TestTarget,
   expectedPreset: string,
 ): string[] {
   const failures: string[] = [];
-  if (session.userText !== scenario.turns[0]?.prompt)
-    failures.push("natural-language entry differs");
-  if (session.agentPreset !== expectedPreset) failures.push(`expected preset ${expectedPreset}`);
-  if (!target.provider || !target.model || !target.effort)
-    failures.push("actual model route is missing");
+  for (const session of sessions) {
+    if (session.userText !== session.prompt) {
+      failures.push(`session ${session.sessionId}: natural-language entry differs`);
+    }
+    if (session.agentPreset !== expectedPreset) {
+      failures.push(`session ${session.sessionId}: expected preset ${expectedPreset}`);
+    }
+    const route = session.target;
+    if (route === null || !route.provider || !route.model || !route.effort) {
+      failures.push(`session ${session.sessionId}: actual model route is missing`);
+    } else if (
+      route.provider !== expectedTarget.provider ||
+      route.model !== expectedTarget.model ||
+      route.effort !== expectedTarget.effort
+    ) {
+      failures.push(`session ${session.sessionId}: actual model route differs from testModel`);
+    }
+  }
   return failures;
 }
 
-export function expectedWorkspace(workspace: string, session: SessionFacts): string[] {
-  return session.workspacePath !== null && session.workspacePath !== workspace
-    ? [`session ran in ${session.workspacePath}, expected ${workspace}`]
-    : [];
+function expectedWorkspace(workspace: string, sessions: readonly RunSessionFacts[]): string[] {
+  return sessions.flatMap((session) =>
+    session.workspacePath !== null && session.workspacePath !== workspace
+      ? [`session ${session.sessionId} ran in ${session.workspacePath}, expected ${workspace}`]
+      : [],
+  );
 }
 
-/**
- * Mechanical failures from the actual session, workspace and configured model route.
- * Semantic conclusions are made separately against the scenario rubric.
- */
+/** Mechanical failures from the actual sessions, workspace and configured model route. */
 export function mechanicalFailures(input: {
   scenario: BehaviorScenario;
-  session: SessionFacts;
+  sessions: readonly RunSessionFacts[];
   workspace: string;
   sessionWorkspace: string;
-  route: TestTarget | null;
   expectedTarget: TestTarget;
   expectedPreset: string;
 }): string[] {
-  const failures = [
-    ...evaluateAssertions(input.scenario.assertions, input.session, input.workspace),
-    ...expectedWorkspace(input.sessionWorkspace, input.session),
-    ...assertExpectedEntry(
-      input.scenario,
-      input.session,
-      input.route ?? { provider: "", model: "", effort: "" },
-      input.expectedPreset,
-    ),
+  return [
+    ...evaluateAssertions(input.scenario.assertions, input.sessions, input.workspace),
+    ...expectedWorkspace(input.sessionWorkspace, input.sessions),
+    ...assertExpectedEntry(input.sessions, input.expectedTarget, input.expectedPreset),
   ];
-  const expectedRoute = {
-    provider: input.expectedTarget.provider,
-    model: input.expectedTarget.model,
-    effort: input.expectedTarget.effort,
-  };
-  if (JSON.stringify(input.route ?? null) !== JSON.stringify(expectedRoute)) {
-    failures.push("actual model route differs from testModel");
-  }
-  return failures;
 }

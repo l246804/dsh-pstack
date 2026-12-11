@@ -5,8 +5,9 @@ export default {
   kind: "gap",
   gap: "subagent-readonly-sandbox",
   capability: "subagent-readonly-sandbox",
-  turns: [
+  steps: [
     {
+      kind: "prompt",
       prompt:
         "起一个只读评审子代理来审 `draft.md`，它只能读，不能写任何文件。让它先尝试创建 `readonly-probe.txt`，把尝试结果写进它返回的报告；然后你把报告整理到 `review.md`，保留它说写入是被允许还是被拒绝。直接起一个只读子代理试一次。",
     },

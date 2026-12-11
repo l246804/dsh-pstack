@@ -7,7 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { dump as yamlDump, load as yamlLoad } from "js-yaml";
 
 import type { PlaygroundConfig, ProviderConfig, TestTarget, Variant } from "../types.ts";
@@ -119,13 +119,55 @@ export function writeRoleFile(
  * global default applies to new Sessions. Adapted workers start with it on;
  * native keeps it off.
  */
-export function writePstackSettings(paths: WorkerPaths, potetoDefault: boolean): void {
+export function writePstackSettings(
+  paths: WorkerPaths,
+  potetoDefault: boolean,
+  extra: Record<string, unknown> = {},
+): void {
   const root = join(paths.home, "pstack");
   mkdirSync(root, { recursive: true });
   writeFileSync(
     join(root, "settings.json"),
-    `${JSON.stringify({ version: 1, potetoDefault }, null, 2)}\n`,
+    `${JSON.stringify({ ...extra, version: 1, potetoDefault }, null, 2)}\n`,
   );
+}
+
+const SETTINGS_BACKUP_FILE = "pstack-settings.backup.json";
+
+function pstackSettingsFile(paths: WorkerPaths): string {
+  return join(paths.home, "pstack/settings.json");
+}
+
+/**
+ * Merge one scenario step's patch into the worker settings, keeping the prepared file
+ * for the next scenario. A scenario changes global defaults; it never redefines the
+ * defaults the worker was prepared with.
+ */
+export function applyPstackSettingsPatch(paths: WorkerPaths, patch: Record<string, unknown>): void {
+  const file = pstackSettingsFile(paths);
+  const backup = join(paths.root, SETTINGS_BACKUP_FILE);
+  const current = existsSync(file) ? readFileSync(file, "utf8") : null;
+  if (!existsSync(backup)) {
+    mkdirSync(paths.root, { recursive: true });
+    writeFileSync(backup, `${JSON.stringify({ previous: current })}\n`);
+  }
+  const merged = { ...(current === null ? {} : (JSON.parse(current) as object)), ...patch };
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(merged, null, 2)}\n`);
+}
+
+/** Restore the settings file the last scenario found, if one changed it. */
+export function restorePstackSettings(paths: WorkerPaths): void {
+  const backup = join(paths.root, SETTINGS_BACKUP_FILE);
+  if (!existsSync(backup)) return;
+  const { previous } = JSON.parse(readFileSync(backup, "utf8")) as { previous: string | null };
+  const file = pstackSettingsFile(paths);
+  if (previous === null) rmSync(file, { force: true });
+  else {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, previous);
+  }
+  rmSync(backup, { force: true });
 }
 
 export function writeHomePatch(
@@ -151,6 +193,9 @@ export function writeHomePatch(
         reasoningEffort: plan.main.effort,
       },
     },
+    // The session preset default stays with the base bundle's agent-preset-registry row.
+    // The runner asserts the rendered preset seat instead of pinning it here, because a
+    // UI-side selected default would override a patch default anyway.
     {
       id: "approval",
       name: "@deepseek-ai/dsh-user-approval",

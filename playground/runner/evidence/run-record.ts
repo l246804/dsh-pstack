@@ -11,7 +11,6 @@ import { RUN_STATUSES, VARIANTS, type Variant, type RunRecord } from "../types.t
 
 const strings = z.array(z.string());
 const target = z.object({ provider: z.string(), model: z.string(), effort: z.string() });
-const toolStatus = z.enum(["pending", "ok", "error"]);
 /** Validate disk input once before consumers rely on the complete RunRecord contract. */
 const runRecord = z.object({
   scenarioId: z.string(),
@@ -28,29 +27,20 @@ const runRecord = z.object({
       enabledPluginPackages: strings,
     }),
   }),
-  target: target.nullable(),
-  session: z
-    .object({
+  sessions: z.array(
+    z.object({
       sessionId: z.string(),
       sessionFile: z.string(),
       workspacePath: z.string().nullable(),
       agentPreset: z.string().nullable(),
-      skillLoads: strings,
-      toolCalls: z.array(
-        z.object({
-          name: z.string(),
-          status: toolStatus,
-          argsSummary: z.string(),
-          errorText: z.string().optional(),
-        }),
-      ),
       turnEndReason: z.string().nullable(),
-      assistantText: z.string(),
       userText: z.string(),
       userTexts: strings,
       autoAnswers: z.array(z.object({ question: z.string(), answer: z.string() })),
-    })
-    .nullable(),
+      prompt: z.string(),
+      target: target.nullable(),
+    }),
+  ),
   artifacts: z.object({
     recordFile: z.string(),
     screenshotFile: z.string().optional(),
@@ -135,16 +125,19 @@ export function blockedRecord(input: {
   const session = sessionFile
     ? (() => {
         try {
-          return sessionFacts(
-            digestSession(sessionFile, input.sessionId ?? "", input.paths.index),
-            sessionFile,
-            [],
-          );
+          const digest = digestSession(sessionFile, input.sessionId ?? "", input.paths.index);
+          return [
+            {
+              ...sessionFacts(digest, sessionFile, []),
+              prompt: digest.userText,
+              target: digest.route,
+            },
+          ];
         } catch {
-          return null;
+          return [];
         }
       })()
-    : null;
+    : [];
   return {
     scenarioId: input.scenarioId,
     variant: input.variant,
@@ -152,8 +145,7 @@ export function blockedRecord(input: {
       worker: input.paths.index,
       matrix,
     }),
-    target: null,
-    session,
+    sessions: session,
     artifacts: {
       recordFile: input.recordFile,
       screenshotFile: input.screenshotFile,

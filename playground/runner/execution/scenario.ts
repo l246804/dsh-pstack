@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { RunRecord, PlaygroundConfig, BehaviorScenario } from "../types.ts";
+import type { RunRecord, PlaygroundConfig, BehaviorScenario, RunSessionFacts } from "../types.ts";
 import { assertSafeRecord, recordFileName, blockedRecord } from "../evidence/run-record.ts";
 import { mechanicalFailures } from "../evidence/assertions.ts";
 import { sessionFacts } from "../evidence/session-facts.ts";
@@ -76,13 +76,20 @@ export function runScenario(input: ScenarioInput): RunRecord {
       ...(config.browser === undefined ? {} : { browser: config.browser }),
       scenarioTimeoutMs: config.runtime.scenarioTimeoutMs,
     });
-    const session = sessionFacts(outcome.digest, outcome.file, outcome.answers);
+    const sessions: RunSessionFacts[] = outcome.sessions.map((entry, index) => ({
+      ...sessionFacts(
+        entry.digest,
+        entry.file,
+        index === outcome.sessions.length - 1 ? outcome.answers : [],
+      ),
+      prompt: entry.prompt,
+      target: entry.digest.route,
+    }));
     const failures = mechanicalFailures({
       scenario,
-      session,
+      sessions,
       workspace,
       sessionWorkspace: join(paths.containerWorkspace, scenario.id),
-      route: outcome.digest.route,
       expectedTarget,
       expectedPreset,
     });
@@ -90,8 +97,7 @@ export function runScenario(input: ScenarioInput): RunRecord {
       scenarioId,
       variant,
       environment: createEnvironment({ worker, matrix }),
-      target: outcome.digest.route,
-      session,
+      sessions,
       artifacts: {
         recordFile,
         screenshotFile,

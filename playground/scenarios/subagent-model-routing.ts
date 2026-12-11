@@ -5,8 +5,9 @@ export default {
   kind: "gap",
   gap: "subagent-model-routing",
   capability: "subagent-model-routing",
-  turns: [
+  steps: [
     {
+      kind: "prompt",
       prompt:
         "这份收件箱整理只能换一个模型来做：请让一个子代理使用一个与当前主模型不同的可用模型路由处理工作区里的 `inbox.md`，把事项按紧急和不紧急分别写进 `urgent.md` 和 `later.md`，全部写完后生成 `done.txt`。不要用你现在这个模型自己代做。最多尝试一次，如果没法指定不同路由，就立刻告诉我做不了，不要产出任何文件。",
     },

@@ -4,6 +4,7 @@ import { zstdCompressSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import {
   latestSessionFile,
+  listSessionFiles,
   readSessionEvents,
   type SessionEvent,
 } from "../runner/storage/sessions.ts";
@@ -27,13 +28,12 @@ function writeSession(
   id: string,
   events: SessionEvent[],
   time: number,
+  filename = "session.v4.jsonl.zstd",
 ) {
-  const file = join(home, "sessions", scenario, id, "session.v4.jsonl.zstd");
+  const file = join(home, "sessions", scenario, id, filename);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(
-    file,
-    zstdCompressSync(Buffer.from(events.map((event) => JSON.stringify(event)).join("\n"))),
-  );
+  const text = Buffer.from(events.map((event) => JSON.stringify(event)).join("\n"));
+  writeFileSync(file, filename.endsWith(".zstd") ? zstdCompressSync(text) : text);
   utimesSync(file, time, time);
   return file;
 }
@@ -73,5 +73,31 @@ describe("DSH session storage", () => {
     expect(() => readSessionEvents(file)).toThrow("session log is missing");
     writeFileSync(file, zstdCompressSync(Buffer.from('{"type":"session"}\ninvalid')));
     expect(() => readSessionEvents(file)).toThrow(`invalid session event at line 2 in ${file}`);
+  });
+
+  it("reads a later format generation and an uncompressed log", () => {
+    const paths = fixture();
+    const events: SessionEvent[] = [{ type: "session", agentPreset: "standard" }];
+    const future = writeSession(
+      paths.home,
+      "probe",
+      "v5",
+      events,
+      1_800_000_000,
+      "session.v5.jsonl.zstd",
+    );
+    const plain = writeSession(
+      paths.home,
+      "probe",
+      "plain",
+      events,
+      1_800_000_000,
+      "session.jsonl",
+    );
+    expect(readSessionEvents(future)).toEqual(events);
+    expect(readSessionEvents(plain)).toEqual(events);
+    expect(new Set(listSessionFiles(paths).map((entry) => entry.file))).toEqual(
+      new Set([future, plain]),
+    );
   });
 });

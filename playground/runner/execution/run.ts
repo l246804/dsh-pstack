@@ -10,8 +10,9 @@ import {
   answerPendingQuestions,
 } from "../browser/page.ts";
 import { captureFullPage, captureVerified } from "../browser/capture.ts";
-import { digestSession, type SessionDigest } from "../evidence/session-facts.ts";
+import { digestSession, turnEndCount, type SessionDigest } from "../evidence/session-facts.ts";
 import { readSessionEvents, listSessionFiles, type SessionFile } from "../storage/sessions.ts";
+import { applyPstackSettingsPatch } from "../worker/home.ts";
 import { stopRequestFile, type WorkerPaths } from "../worker/worker.ts";
 import {
   findMatchingSession,
@@ -20,6 +21,7 @@ import {
   sleep,
   POLL_INTERVAL_MS,
 } from "./session.ts";
+
 interface AttemptInput {
   paths: WorkerPaths;
   scenario: BehaviorScenario;
@@ -27,6 +29,13 @@ interface AttemptInput {
   screenshotFile: string;
   browser?: BrowserConfig;
   scenarioTimeoutMs: number;
+}
+
+/** One session a scenario opened, with the prompt that opened it. */
+export interface ScenarioSession {
+  digest: SessionDigest;
+  file: string;
+  prompt: string;
 }
 
 function throwIfStopped(paths: WorkerPaths, session: BrowserSession, screenshotFile: string): void {
@@ -39,9 +48,19 @@ function throwIfStopped(paths: WorkerPaths, session: BrowserSession, screenshotF
   throw new Error("external stop requested");
 }
 
+function validateSteps(scenario: BehaviorScenario): void {
+  if (scenario.steps.length === 0) throw new Error(`scenario ${scenario.id} has no steps`);
+  if (scenario.steps.every((step) => step.kind !== "prompt")) {
+    throw new Error(`scenario ${scenario.id} has no prompt`);
+  }
+  // The captured page must show the final turn, so the run cannot end on an empty session.
+  if (scenario.steps.at(-1)?.kind !== "prompt") {
+    throw new Error(`scenario ${scenario.id} must end with a prompt`);
+  }
+}
+
 export function attemptScenario(input: AttemptInput): {
-  digest: SessionDigest;
-  file: string;
+  sessions: ScenarioSession[];
   answers: SessionFacts["autoAnswers"];
 } {
   const {
@@ -52,15 +71,24 @@ export function attemptScenario(input: AttemptInput): {
     browser,
     scenarioTimeoutMs: timeoutOverride,
   } = input;
+  validateSteps(scenario);
   const session = createBrowserSession({
     session: `${paths.environmentId}-w${paths.index}`,
     browserDir: paths.browserDir,
     ...(browser === undefined ? {} : { browser }),
   });
-  const autoAnswers: Array<{ question: string; answer: string }> = [];
-  const scenarioTimeout = timeoutOverride;
-  const scenarioDeadline = Date.now() + scenarioTimeout;
+  const answers: SessionFacts["autoAnswers"] = [];
+  const scenarioDeadline = Date.now() + timeoutOverride;
+  // Sessions claimed by this run: a later prompt must not resolve to an earlier session.
+  const claimed = new Set(listSessionFiles(paths).map((entry) => entry.id));
+  const opened: Array<{ file: SessionFile; prompt: string }> = [];
   try {
+    // Settings steps before the first prompt configure the worker before a session opens,
+    // so the session seeds the values written here instead of the prepared defaults.
+    const firstAction = scenario.steps.findIndex((step) => step.kind !== "pstack-settings");
+    for (const step of scenario.steps.slice(0, firstAction)) {
+      if (step.kind === "pstack-settings") applyPstackSettingsPatch(paths, step.patch);
+    }
     try {
       session.raw(["close", "--all"]);
     } catch {
@@ -70,39 +98,55 @@ export function attemptScenario(input: AttemptInput): {
     startSession(session, scenario.id);
     waitForComposer(session);
     assertStandardPreset(session);
-    const prompt = scenario.turns[0]?.prompt;
-    if (!prompt) throw new Error("scenario has no turn");
-    const before = new Set(listSessionFiles(paths).map((entry) => entry.id));
-    let match: SessionFile | null = null;
-    let seenTurnEnds = 0;
-    for (const [turnIndex, turn] of scenario.turns.entries()) {
-      const turnStartedAt = Date.now();
+
+    let current: { file: SessionFile } | null = null;
+    let completedTurns = 0;
+    let lastPrompt = "";
+    for (const step of scenario.steps.slice(firstAction)) {
+      if (step.kind === "pstack-settings") {
+        applyPstackSettingsPatch(paths, step.patch);
+        continue;
+      }
       throwIfStopped(paths, session, screenshotFile);
-      sendPrompt(session, turn.prompt);
+      if (step.kind === "new-session") {
+        startSession(session, scenario.id);
+        waitForComposer(session);
+        assertStandardPreset(session);
+        current = null;
+        continue;
+      }
+
+      lastPrompt = step.prompt;
+      const startedAt = Date.now();
+      // Baseline is the turn count before this prompt is sent. A fast turn may already
+      // be recorded when discovery polls, and it must still count as completed.
+      completedTurns =
+        current !== null && existsSync(current.file.file)
+          ? turnEndCount(readSessionEvents(current.file.file))
+          : 0;
+      sendPrompt(session, step.prompt);
       for (;;) {
         if (Date.now() > scenarioDeadline) {
-          throw new Error(`scenario exceeded ${scenarioTimeout} ms without completing`);
+          throw new Error(`scenario exceeded ${timeoutOverride} ms without completing`);
         }
         throwIfStopped(paths, session, screenshotFile);
-        answerPendingQuestions(session, scenario, autoAnswers);
-        // Only the first turn discovers a fresh session from its opening prompt. Every
-        // later turn runs in that same session, whose first user message never changes,
-        // so reuse the match and wait for one more turn/end instead of re-matching on a
-        // prompt that can never be the first message again.
-        if (turnIndex === 0) {
-          match = findMatchingSession(paths, before, turnStartedAt, turn.prompt);
-        } else if (!match) {
-          throw new Error("no session matched the scenario");
-        } else if (!existsSync(match.file)) {
+        answerPendingQuestions(session, scenario, answers);
+        if (current === null) {
+          // The first prompt of a session opens it, so discovery matches on it.
+          const match = findMatchingSession(paths, claimed, startedAt, step.prompt);
+          if (match) {
+            current = { file: match };
+            claimed.add(match.id);
+            opened.push({ file: match, prompt: step.prompt });
+          }
+        } else if (!existsSync(current.file.file)) {
           throw new Error("matched session log vanished");
         }
-        if (match) {
-          const ends = readSessionEvents(match.file).filter(
-            (event) => event.type === "turn/end",
-          ).length;
-          if (ends > seenTurnEnds) {
-            seenTurnEnds = ends;
-            waitForSettledSession(match.file, scenarioDeadline, () =>
+        if (current) {
+          const ends = turnEndCount(readSessionEvents(current.file.file));
+          if (ends > completedTurns) {
+            completedTurns = ends;
+            waitForSettledSession(current.file.file, scenarioDeadline, () =>
               throwIfStopped(paths, session, screenshotFile),
             );
             break;
@@ -111,19 +155,21 @@ export function attemptScenario(input: AttemptInput): {
         sleep(POLL_INTERVAL_MS);
       }
     }
-    if (!match) throw new Error("no session matched the scenario");
-    const matched = match;
-    waitForSubagentsSettled(matched.file, scenarioDeadline, () =>
+
+    const last = opened.at(-1);
+    if (last === undefined) throw new Error("scenario ran no session");
+    waitForSubagentsSettled(last.file.file, scenarioDeadline, () =>
       throwIfStopped(paths, session, screenshotFile),
     );
     session.wait(1000);
-    const lastPrompt = scenario.turns.at(-1)?.prompt ?? "";
     captureVerified(session, screenshotFile, lastPrompt);
-    if (!existsSync(matched.file)) throw new Error("session log vanished before reading");
     return {
-      digest: digestSession(matched.file, matched.id, paths.index),
-      file: matched.file,
-      answers: autoAnswers,
+      sessions: opened.map((entry) => ({
+        digest: digestSession(entry.file.file, entry.file.id, paths.index),
+        file: entry.file.file,
+        prompt: entry.prompt,
+      })),
+      answers,
     };
   } finally {
     session.close();

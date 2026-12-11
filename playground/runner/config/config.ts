@@ -368,6 +368,9 @@ export function parseConfig(value: unknown, credentialsFileOption?: string): Pla
     testModel,
     providers,
     ...(Object.keys(roleModels).length === 0 ? {} : { roleModels }),
+    ...(input.pstackSettings === undefined
+      ? {}
+      : { pstackSettings: object(input.pstackSettings, "pstackSettings") }),
     ...(input.browser === undefined ? {} : { browser: browser(input.browser) }),
     runtime: runtime(input.runtime),
     ...(input.copyCredentials === undefined

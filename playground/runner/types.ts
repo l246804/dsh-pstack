@@ -106,6 +106,12 @@ export interface PlaygroundConfig {
   testModel: TestTarget;
   providers: Record<string, ProviderConfig>;
   roleModels?: RoleModels;
+  /**
+   * Extra fields for the worker's `$DSH_HOME/pstack/settings.json`, written before the
+   * worker starts. Use it to start a verification worker on non-default checkpoint or
+   * workflow settings instead of changing them in the UI.
+   */
+  pstackSettings?: Record<string, unknown>;
   browser?: BrowserConfig;
   runtime: RuntimeConfig;
   copyCredentials?: boolean;
@@ -114,18 +120,35 @@ export interface PlaygroundConfig {
 
 export type Assertion =
   | { kind: "turn-completed" }
-  | { kind: "skill-loaded"; skill: string }
-  | { kind: "no-tool-error" }
   | { kind: "artifact-contains"; path: string; text: string }
+  | { kind: "artifact-not-contains"; path: string; text: string }
   | { kind: "artifact-exists"; path: string }
   | { kind: "artifact-dir-nonempty"; path: string }
-  | { kind: "artifact-absent"; path: string }
-  | { kind: "assistant-contains"; text: string };
+  | { kind: "artifact-absent"; path: string };
+
+/** A root a scenario asset may be placed into. */
+export const FIXTURE_ROOTS = ["workspace", "home"] as const;
+export type FixtureRoot = (typeof FIXTURE_ROOTS)[number];
+
+export function isFixtureRoot(value: unknown): value is FixtureRoot {
+  return typeof value === "string" && FIXTURE_ROOTS.some((root) => root === value);
+}
+
+export interface ScenarioAsset {
+  /** Repository-relative fixture file copied into the run. */
+  source: string;
+  /** Destination root; omitted means the scenario workspace. */
+  root?: FixtureRoot;
+}
 
 export interface WorkspaceFixture {
   files: Record<string, string>;
-  /** Files copied from repository-relative fixture paths into the workspace. */
-  assets?: Record<string, string>;
+  /**
+   * Files copied from repository fixture paths. The key is the destination relative to
+   * `root`: the scenario workspace by default, or the worker home for files the session
+   * must find outside its workspace, such as `.cursor/rules/pstack-models.mdc`.
+   */
+  assets?: Record<string, string | ScenarioAsset>;
 }
 
 export interface SemanticRubric {
@@ -137,9 +160,19 @@ export interface UiObservation {
   description: string;
 }
 
+/**
+ * One ordered action in a scenario. A prompt runs in the open session; `new-session`
+ * switches to a fresh session in the same workspace; `pstack-settings` merges a patch
+ * into the worker's `$DSH_HOME/pstack/settings.json` before the next prompt.
+ */
+export type ScenarioStep =
+  | { readonly kind: "prompt"; readonly prompt: string }
+  | { readonly kind: "new-session" }
+  | { readonly kind: "pstack-settings"; readonly patch: Record<string, unknown> };
+
 export interface BehaviorScenario {
   id: string;
-  turns: Array<{ prompt: string }>;
+  steps: ScenarioStep[];
   workspace: WorkspaceFixture;
   assertions: Assertion[];
   rubric: SemanticRubric;
@@ -176,34 +209,22 @@ export interface RunEnvironment {
   upstreamRevision: string;
 }
 
-export type ToolCallStatus = "pending" | "ok" | "error";
-
-export interface ToolCallEvidence {
-  name: string;
-  status: ToolCallStatus;
-  /**
-   * Tool name plus its whitelisted audit arguments, capped at 200 characters. Only
-   * listed keys (paths, commands, patterns, targets) are copied, so credentials and
-   * payload parameters never reach the record.
-   */
-  argsSummary: string;
-  errorText?: string;
-}
-
-export const SKILL_TOOL_NAMES = ["skill"] as const;
 export interface SessionFacts {
   sessionId: string;
   sessionFile: string;
   workspacePath: string | null;
   agentPreset: string | null;
-  skillLoads: string[];
-  toolCalls: ToolCallEvidence[];
   turnEndReason: string | null;
-  assistantText: string;
   userText: string;
   /** Every user-authored turn text in order; userText stays the first one for the entry check. */
   userTexts: string[];
   autoAnswers: Array<{ question: string; answer: string }>;
+}
+
+/** One session a scenario used, with the prompt that opened it and the route it ran. */
+export interface RunSessionFacts extends SessionFacts {
+  prompt: string;
+  target: TestTarget | null;
 }
 
 export interface ArtifactEvidence {
@@ -219,8 +240,8 @@ export interface RunRecord {
   scenarioId: string;
   variant: Variant;
   environment: RunEnvironment;
-  target: TestTarget | null;
-  session: SessionFacts | null;
+  /** Every session the scenario used, in order; the last one holds the captured state. */
+  sessions: RunSessionFacts[];
   artifacts: ArtifactEvidence;
   mechanicalFailures: string[];
   status: RunStatus;
