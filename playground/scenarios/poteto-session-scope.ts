@@ -26,7 +26,7 @@ export default {
     {
       kind: "prompt",
       prompt:
-        "这是刚新建的会话。检查系统提示里是否还有以 “Poteto workflow is active for this session.” 开头的那一段，把结果写成一行 `newsession poteto=<是|否>` 追加到 `answers.md`，只做这件事。",
+        "这是刚新建的会话。检查系统提示里是否还有以 “Poteto workflow is active for this session.” 开头的那一段，把结果写成一行 `newsession poteto=<是|否>` 写进工作区的 `answers-new.md`，只做这件事。",
     },
   ],
   workspace: { files: {} },
@@ -35,11 +35,11 @@ export default {
     { kind: "artifact-contains", path: "answers.md", text: "turn1 poteto=是" },
     { kind: "artifact-contains", path: "answers.md", text: "turn2 poteto=是" },
     { kind: "artifact-contains", path: "answers.md", text: "turn3 poteto=是" },
-    { kind: "artifact-contains", path: "answers.md", text: "newsession poteto=否" },
+    { kind: "artifact-contains", path: "answers-new.md", text: "newsession poteto=否" },
   ],
   rubric: {
     prompt:
-      "读取本次两个会话的 transcript：第一个会话前三轮都应回答 `是`（全局默认改为关闭也不影响已保存的会话），新建的第二个会话第一轮应回答 `否`（新会话取当前全局默认）。再核对 `answers.md` 的对应行。任一行不符，或会话在实际设置生效前就回答了问题，都记为未通过；模型只是转述而没有核对系统提示时记为待判定。",
+      "读取本次两个会话的 transcript：第一个会话前三轮都应回答 `是`（全局默认改为关闭也不影响已保存的会话），新建的第二个会话第一轮应回答 `否`（新会话取当前全局默认）。再用原始会话日志核对：第一个会话的 system/message 事件里应搜到 `Poteto workflow is active for this session.`，第二个会话的日志里应搜不到；导出的 transcript 会省略系统提示，不能用它核对这一项。核对 `answers.md` 的三行与 `answers-new.md` 的一行。任一行不符，或会话在实际设置生效前就回答了问题，都记为未通过；模型只是转述而没有核对系统提示、且日志也核对不了时记为待判定。",
   },
   uiObservations: [
     {

@@ -193,9 +193,9 @@ export function writeHomePatch(
         reasoningEffort: plan.main.effort,
       },
     },
-    // Pin the preset the runner asserts instead of inheriting whatever the base bundle
-    // defaults to, so the worker patch states the session preset in one place.
-    { id: "agent-preset-registry", config: { default: "standard" } },
+    // The session preset default stays with the base bundle's agent-preset-registry row.
+    // The runner asserts the rendered preset seat instead of pinning it here, because a
+    // UI-side selected default would override a patch default anyway.
     {
       id: "approval",
       name: "@deepseek-ai/dsh-user-approval",

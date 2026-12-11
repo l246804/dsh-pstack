@@ -24,7 +24,7 @@ vp run playground:gap-lock -- --check
 - `steps` 按顺序执行。`prompt` 在当前会话发一轮；`new-session` 在同一工作区新开一个会话，后续 `prompt` 落在新会话；`pstack-settings` 把 patch 合并进 worker 的 `$DSH_HOME/pstack/settings.json`，位于首个 `prompt` 之前的设置步骤在会话创建前生效，会话据此取到新的默认值。场景以 `prompt` 结尾，截图才落在最后一个回合上。
 - 一个场景可以用多个会话：记录逐个保存每个会话的 id、文件、开场 prompt 和实际路由，`mechanicalFailures` 对每个会话分别核对入口、预设和模型路由。
 - `workspace.files` 只放必要 fixture，内联内容只落进场景工作区。`workspace.assets` 从仓库复制文件：值写成字符串时落在工作区，写成 `{ source, root }` 时可用 `root: "home"` 放到 worker 主目录（例如 `.cursor/rules/pstack-models.mdc`）。主目录资产在下一个场景物化工作区时删除；与 worker 预置文件同名会被拒绝，避免场景覆盖 prepare 写入的状态。
-- `assertions` 只检查文件与回合结束这类机械事实，`rubric` 定义最终合格条件。技能是否加载、工具是否报错、模型说了什么由分析者读导出的会话 transcript 判定，见 [judge.md](./judge.md)。纯视觉行为可只检查回合完成，再按 `uiObservations` 观察实际呈现；文字提到文件名不能证明播放器或图表存在。
+- `assertions` 只检查文件与回合结束这类机械事实，需要排除旧值或误报短语时用 `artifact-not-contains`，`rubric` 定义最终合格条件。技能是否加载、工具是否报错、模型说了什么由分析者读导出的会话 transcript 判定，见 [judge.md](./judge.md)。纯视觉行为可只检查回合完成，再按 `uiObservations` 观察实际呈现；文字提到文件名不能证明播放器或图表存在。
 - `variants`、`environments` 声明适用范围，默认值见 `runner/scenario/defaults.ts`。未声明的组合不记失败；对照运行保持任务和判据相同。
 - `id` 使用小写字母、数字和短横线并保持稳定。结构与可用断言见 `runner/types.ts`。
 

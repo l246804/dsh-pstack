@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
 import type { Assertion, BehaviorScenario, RunRecord, RunSessionFacts } from "../runner/types.ts";
 import { mountNativeTree, writeHomePatch } from "../runner/worker/home.ts";
@@ -37,6 +37,57 @@ import {
 import { acquireBatchLock, batchLockFile, type BatchMetadata } from "../runner/worker/batch.ts";
 import { readRunRecords } from "../runner/evidence/run-record.ts";
 import { runtimeFixture } from "./runtime-fixture.ts";
+import { attemptScenario } from "../runner/execution/run.ts";
+import type { BrowserSession } from "../runner/browser/session.ts";
+
+// attemptScenario drives a real browser; these fakes stand in for the page layer so the
+// turn-completion polling can be tested against session files on disk.
+const fakeBrowser = vi.hoisted(() => ({ home: "" }));
+
+vi.mock("../runner/browser/session.ts", () => ({
+  createBrowserSession: () =>
+    ({ raw: () => "", close: () => {}, wait: () => {} }) as unknown as BrowserSession,
+}));
+
+vi.mock("../runner/browser/page.ts", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  return {
+    openPage: () => {},
+    startSession: () => {},
+    waitForComposer: () => {},
+    assertStandardPreset: () => {},
+    answerPendingQuestions: () => {},
+    sendPrompt: (_session: unknown, prompt: string) => {
+      // The whole turn finishes inside sendPrompt's own waits, before discovery polls.
+      const dir = path.join(fakeBrowser.home, "sessions", "proj", "sess-fast");
+      fs.mkdirSync(dir, { recursive: true });
+      const events = [
+        { seq: 1, type: "session", cwd: "/workspace", agentPreset: "standard" },
+        {
+          seq: 2,
+          type: "user/message",
+          data: { source: { kind: "user" }, content: [{ type: "text", text: prompt }] },
+        },
+        { seq: 3, type: "turn/end", data: { reason: { kind: "completed" } } },
+      ];
+      fs.writeFileSync(
+        path.join(dir, "session.v4.jsonl"),
+        `${events.map((event) => JSON.stringify(event)).join("\n")}\n`,
+      );
+    },
+  };
+});
+
+vi.mock("../runner/browser/capture.ts", () => ({
+  captureFullPage: () => {},
+  captureVerified: () => {},
+}));
+
+vi.mock("../runner/execution/session.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../runner/execution/session.ts")>();
+  return { ...original, waitForSettledSession: () => {}, waitForSubagentsSettled: () => {} };
+});
 
 const temporary = mkdtempSync(join(tmpdir(), "pstack-execution-test-"));
 afterAll(() => rmSync(temporary, { recursive: true, force: true }));
@@ -369,6 +420,33 @@ describe("artifact-dir-nonempty assertion", () => {
   });
 });
 
+describe("artifact-not-contains assertion", () => {
+  it("passes when the forbidden text is absent and fails when it appears", () => {
+    const workspace = workspaceWith({ "done.txt": "urgent.md 已写完" });
+    expect(
+      evaluateAssertions(
+        [{ kind: "artifact-not-contains", path: "done.txt", text: "legacy-model" }],
+        emptySessions,
+        workspace,
+      ),
+    ).toEqual([]);
+    expect(
+      evaluateAssertions(
+        [{ kind: "artifact-not-contains", path: "done.txt", text: "urgent" }],
+        emptySessions,
+        workspace,
+      ),
+    ).toEqual(['artifact done.txt contains forbidden "urgent"']);
+    expect(
+      evaluateAssertions(
+        [{ kind: "artifact-not-contains", path: "missing.txt", text: "legacy-model" }],
+        emptySessions,
+        workspace,
+      ),
+    ).toEqual(["missing artifact: missing.txt"]);
+  });
+});
+
 describe("mechanical failures", () => {
   it("lists every mechanical failure independent of the semantic verdict", () => {
     const scenario = testScenario;
@@ -635,5 +713,23 @@ describe("active subagent count", () => {
       },
     });
     expect(activeSubagentCount(events)).toBe(0);
+  });
+});
+
+describe("attemptScenario with a fast opening turn", () => {
+  it("completes when the opening turn ended before session discovery", () => {
+    const paths = workerPaths(9, "base", "adapted");
+    fakeBrowser.home = paths.home;
+    const prompt = "只回复一个数字：1+1 等于几？";
+    const result = attemptScenario({
+      paths,
+      scenario: { ...testScenario, steps: [{ kind: "prompt", prompt }] },
+      url: "http://worker",
+      screenshotFile: join(temporary, "fast-turn.png"),
+      scenarioTimeoutMs: 15_000,
+    });
+    expect(result.sessions).toHaveLength(1);
+    expect(result.sessions[0]?.prompt).toBe(prompt);
+    expect(result.sessions[0]?.digest.userText).toBe(prompt);
   });
 });

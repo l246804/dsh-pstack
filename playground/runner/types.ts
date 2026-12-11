@@ -121,6 +121,7 @@ export interface PlaygroundConfig {
 export type Assertion =
   | { kind: "turn-completed" }
   | { kind: "artifact-contains"; path: string; text: string }
+  | { kind: "artifact-not-contains"; path: string; text: string }
   | { kind: "artifact-exists"; path: string }
   | { kind: "artifact-dir-nonempty"; path: string }
   | { kind: "artifact-absent"; path: string };

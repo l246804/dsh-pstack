@@ -69,6 +69,19 @@ describe("scenario fixture destinations", () => {
     },
   );
 
+  it("allows a destination segment that merely starts with dots", () => {
+    const paths = worker(temporaryRoot());
+    expect(fixtureTarget(roots(paths), "..foo/bar.md")).toBe(
+      join(paths.workspaceRoot, "scenario", "..foo", "bar.md"),
+    );
+  });
+
+  it("rejects an unknown asset root at parse time", () => {
+    expect(() => parseScenarioAsset({ source: "a.md", root: "moon" as never })).toThrow(
+      /unknown root/,
+    );
+  });
+
   it("normalizes a bare source and keeps an explicit root", () => {
     expect(parseScenarioAsset("playground/scenarios/fixtures/sample.mp4")).toEqual({
       source: "playground/scenarios/fixtures/sample.mp4",
@@ -140,6 +153,16 @@ describe("scenario workspace materialization", () => {
         }),
       ),
     ).toThrow(/would overwrite prepared worker state/);
+  });
+
+  it("rejects a fixture source that escapes the repository", () => {
+    const paths = worker(temporaryRoot());
+    expect(() =>
+      materializeWorkspace(paths, scenario("escape", { assets: { "a.md": "../outside.md" } })),
+    ).toThrow(/escapes the repository/);
+    expect(() =>
+      materializeWorkspace(paths, scenario("absolute", { assets: { "a.md": "/etc/hostname" } })),
+    ).toThrow(/escapes the repository/);
   });
 
   it("keeps a missing fixture source a scenario-definition error", () => {

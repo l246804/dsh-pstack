@@ -29,7 +29,7 @@ runner 只在这些位置依赖 DSH 实现。升级后先核对本表，再决�
 | --- | --- | --- |
 | 会话日志文件名、压缩、事件类型（入口、回合结束、路由、子代理活动） | `runner/storage/sessions.ts`、`runner/evidence/session-facts.ts` | 新日志仍能被发现和读取，`turn/end` 判定仍成立 |
 | Host 会话 Markdown 导出路由 | `runner/storage/sessions.ts` 的 `SESSION_MARKDOWN_PATH` | `GET /api/session.markdown?sessionId=` 仍返回 transcript |
-| 客户端 DOM 选择器与中文文案 | `runner/browser/page.ts`、`runner/browser/capture.ts` | 开始会话、发送、问答卡片、截图仍可用；先跑一个场景确认 |
-| 工作区存储 unit 名与版本 | `runner/storage/workspaces.ts` | 版本不匹配会在 prepare 阶段报错，按新版本更新常量 |
-| worker patch 行 id 与 config 字段 | `runner/worker/home.ts` | 模型、审批、权限、locale、默认预设各行仍被宿主接受 |
+| 客户端 DOM 选择器与中文文案 | `runner/browser/page.ts`、`runner/browser/capture.ts`、`runner/browser/bootstrap.ts` | 开始会话、发送、问答卡片、截图与 bootstrap 就绪探测（模型座席、effort 标签、登录墙）仍可用；先跑一个场景确认 |
+| 工作区存储 unit 名、版本与类型导入 | `runner/storage/workspaces.ts`（含 `@deepseek-ai/dsh-workspace` 类型） | 版本不匹配会在 prepare 阶段报错，按新版本更新常量；类型契约变更先在 `playground:typecheck` 报错 |
+| worker patch 行 id 与 config 字段 | `runner/worker/home.ts`、`runner/worker/profile.ts` | 模型、审批、权限、locale 各行与 profile patch 镜像（`profiles/web/cordis.patch.yml`）仍被宿主接受；会话默认预设来自基础 bundle，靠 seat 断言兜底 |
 | 启动日志里的 URL 行 | `runner/container/docker.ts` | 正则仍能取到 `dsh web:` 之后带认证参数的 URL |

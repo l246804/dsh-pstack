@@ -28,6 +28,8 @@ function artifactFailure(assertion: Extract<Assertion, { path: string }>, worksp
   if (!exists) return `missing artifact: ${path}`;
   if (kind === "artifact-contains" && !readFileSync(target, "utf8").includes(assertion.text))
     return `artifact ${path} lacks ${JSON.stringify(assertion.text)}`;
+  if (kind === "artifact-not-contains" && readFileSync(target, "utf8").includes(assertion.text))
+    return `artifact ${path} contains forbidden ${JSON.stringify(assertion.text)}`;
 }
 
 /**
@@ -55,6 +57,7 @@ export function evaluateAssertions(
         break;
       }
       case "artifact-contains":
+      case "artifact-not-contains":
       case "artifact-exists":
       case "artifact-dir-nonempty":
       case "artifact-absent": {

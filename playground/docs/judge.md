@@ -19,7 +19,7 @@
 curl -sS "$(cat playground/.workers/<variant>/<environment>/w<N>/web-url.txt | sed 's|/$||')/api/session.markdown?sessionId=<id>" -o .tmp/<session-id>.md
 ```
 
-会话 id 见运行记录 `sessions[]`。transcript 由 Host 渲染，省略系统提示、注入上下文和 request 头；需要判断这些内容时（例如全局开关是否生效、检查点提醒是否注入），让场景用一轮自然语言提问把结论写进工作区文件或回复，再读 transcript 和产物，不去解析日志结构。
+会话 id 见运行记录 `sessions[]`。transcript 由 Host 渲染，省略系统提示、注入上下文和 request 头。需要核对系统提示本身时（例如全局开关是否生效），原始会话日志的 `system/message` 事件含组装后的系统提示，由分析者对 worker 内的原始日志文件做文本搜索，不写结构解析。注入上下文的原文（例如检查点提醒）未落盘到会话日志事件里，这类注入改由场景让模型把原文引用写进工作区产物，再核对产物与 transcript。
 
 ## 结果
 

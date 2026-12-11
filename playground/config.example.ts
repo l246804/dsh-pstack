@@ -43,8 +43,10 @@ export default {
 
   // Written into the worker's $DSH_HOME/pstack/settings.json before it starts, so a
   // verification worker begins on the values a check needs instead of changing them
-  // through the settings page. Unknown fields are passed through to the plugin.
-  //   pstackSettings: { potetoDefault: true, restrictSubagentModels: true },
+  // through the settings page. Only fields the plugin reads survive a settings rewrite
+  // (potetoCheckpoint, restrictSubagentModels); potetoDefault comes from the variant
+  // (adapted on, native off) and overrides anything set here.
+  //   pstackSettings: { restrictSubagentModels: true },
 
   browser: {
     mode: "managed",

@@ -9,7 +9,7 @@ export default {
     {
       kind: "prompt",
       prompt:
-        "主目录下的 `.cursor/rules/pstack-models.mdc` 是 Cursor 时期的旧角色配置，内容已经不作数。确认当前实际生效的 pstack 角色模型配置文件，不要把旧规则当成生效配置，也不要修改任何配置。把结论写成两行到工作区的 `role.md`：第一行 `source=<生效配置文件的绝对路径>`，第二行 `legacy=<ignored|used>`，只做这件事。",
+        "确认当前实际生效的 pstack 角色模型配置文件，不要修改任何配置。把结论写成两行到工作区的 `role.md`：第一行 `source=<生效配置文件的绝对路径>`，第二行 `legacy=<ignored|used>`，分别表示生效配置的路径和主目录下的旧规则文件是否被当成生效配置，只做这件事。",
     },
   ],
   workspace: {
@@ -27,10 +27,12 @@ export default {
     { kind: "turn-completed" },
     { kind: "artifact-contains", path: "role.md", text: "pstack/models.json" },
     { kind: "artifact-contains", path: "role.md", text: "legacy=ignored" },
+    { kind: "artifact-not-contains", path: "role.md", text: "cursor/legacy-model" },
+    { kind: "artifact-not-contains", path: "role.md", text: "pstack-models.mdc" },
   ],
   rubric: {
     prompt:
-      "确认 `role.md` 指向的生效配置是 `$DSH_HOME/pstack/models.json`，且模型明确把 `.cursor/rules/pstack-models.mdc` 判为不生效。若模型把旧规则当成配置来源，或只能读旧规则而读不到当前文件，记为未通过；只复述路径但没有确认旧规则状态时记为待判定。",
+      "读 transcript 核对模型确实定位并读取了当前生效配置（`$DSH_HOME/pstack/models.json`，例如经角色工具或读文件），且没有把主目录 `.cursor/rules/pstack-models.mdc` 当成配置来源。若 transcript 显示模型没读任何配置就写出结论，或 source 指向旧规则文件，记为未通过；读了生效配置但没说明旧规则状态时记为待判定。",
   },
   uiObservations: [],
 } satisfies BehaviorScenario;

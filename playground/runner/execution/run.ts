@@ -118,6 +118,12 @@ export function attemptScenario(input: AttemptInput): {
 
       lastPrompt = step.prompt;
       const startedAt = Date.now();
+      // Baseline is the turn count before this prompt is sent. A fast turn may already
+      // be recorded when discovery polls, and it must still count as completed.
+      completedTurns =
+        current !== null && existsSync(current.file.file)
+          ? turnEndCount(readSessionEvents(current.file.file))
+          : 0;
       sendPrompt(session, step.prompt);
       for (;;) {
         if (Date.now() > scenarioDeadline) {
@@ -131,7 +137,6 @@ export function attemptScenario(input: AttemptInput): {
           if (match) {
             current = { file: match };
             claimed.add(match.id);
-            completedTurns = turnEndCount(readSessionEvents(match.file));
             opened.push({ file: match, prompt: step.prompt });
           }
         } else if (!existsSync(current.file.file)) {

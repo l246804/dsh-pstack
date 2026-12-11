@@ -1,6 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import type { BehaviorScenario, FixtureRoot, ScenarioAsset } from "../types.ts";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  isFixtureRoot,
+  type BehaviorScenario,
+  type FixtureRoot,
+  type ScenarioAsset,
+} from "../types.ts";
 import type { WorkerPaths } from "./worker.ts";
 import { REPOSITORY_ROOT } from "../shared/paths.ts";
 import { restorePstackSettings } from "./home.ts";
@@ -16,6 +21,12 @@ export interface FixtureRoots {
 /** Home destinations written by the last scenario, so the next one can remove them. */
 const PLACED_HOME_ASSETS_FILE = "placed-home-assets.json";
 
+/** Whether `target` is the root itself or outside it. A leading `..` segment escapes; `..foo` does not. */
+function escapesRoot(base: string, target: string): boolean {
+  const inside = relative(base, target);
+  return inside === "" || inside.split(sep)[0] === ".." || isAbsolute(inside);
+}
+
 /**
  * Resolve a fixture destination under one root. A destination that points at the root
  * itself or leaves it is a scenario-definition error, not a runtime condition.
@@ -27,8 +38,7 @@ export function fixtureTarget(
 ): string {
   const base = roots[root];
   const target = resolve(base, destination);
-  const inside = relative(base, target);
-  if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) {
+  if (escapesRoot(base, target)) {
     throw new Error(`fixture path escapes the ${root} root: ${destination}`);
   }
   return target;
@@ -40,7 +50,9 @@ export function parseScenarioAsset(value: string | ScenarioAsset): ScenarioAsset
 } {
   const asset = typeof value === "string" ? { source: value } : value;
   if (asset.source.trim() === "") throw new Error("scenario asset has no source");
-  return { source: asset.source, root: asset.root ?? "workspace" };
+  const root = asset.root ?? "workspace";
+  if (!isFixtureRoot(root)) throw new Error(`scenario asset has unknown root: ${String(root)}`);
+  return { source: asset.source, root };
 }
 
 function placedHomeAssetsFile(paths: WorkerPaths): string {
@@ -101,6 +113,9 @@ export function materializeWorkspace(paths: WorkerPaths, scenario: BehaviorScena
   for (const [destination, value] of Object.entries(scenario.workspace.assets ?? {})) {
     const asset = parseScenarioAsset(value);
     const source = resolve(REPOSITORY_ROOT, asset.source);
+    if (escapesRoot(REPOSITORY_ROOT, source)) {
+      throw new Error(`scenario fixture escapes the repository: ${asset.source}`);
+    }
     if (!existsSync(source)) throw new Error(`scenario fixture is missing: ${asset.source}`);
     const target = fixtureTarget(roots, destination, asset.root);
     if (asset.root === "home" && existsSync(target)) {
