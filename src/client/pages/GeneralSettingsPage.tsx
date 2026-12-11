@@ -20,7 +20,11 @@ import {
   Input,
 } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
-import type { SettingsCloseHandle, SettingsCloseOutcome } from "./settings-close.ts";
+import {
+  resolveCheckpointClose,
+  type SettingsCloseHandle,
+  type SettingsCloseOutcome,
+} from "./settings-close.ts";
 import {
   CHECKPOINT_FIELD_MAXIMUM,
   DEFAULT_POTETO_CHECKPOINT_SETTINGS,
@@ -139,15 +143,17 @@ export function GeneralSettingsView(props: {
     prepareToClose() {
       focusedCheckpointInput.current?.blur();
       const finish = (results: readonly boolean[]): SettingsCloseOutcome => {
-        if (checkpointSaveFailed.current || results.includes(false)) {
-          checkpointSaveFailed.current = false;
-          return "keep-open";
-        }
         const dirty = checkpointFields.some(({ key }) => {
           const value = parseDraftValue(draft[key], 1, CHECKPOINT_FIELD_MAXIMUM[key]);
           return value !== saved.current[key];
         });
-        return dirty ? "discard" : "close";
+        const outcome = resolveCheckpointClose({
+          saveFailed: checkpointSaveFailed.current,
+          pendingFailed: results.includes(false),
+          dirty,
+        });
+        if (outcome === "keep-open") checkpointSaveFailed.current = false;
+        return outcome;
       };
       const pending = [...writes.current.values()];
       return pending.length === 0 ? finish([]) : Promise.all(pending).then(finish);

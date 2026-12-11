@@ -33,6 +33,6 @@
 ## 验证与记录
 
 - 按仓库标准命令运行检查，具体命令以 `package.json` 和 `vite.config.ts` 为准。
-- 只在 `src/` 做纯逻辑和 DOM 测试；真实 Cordis、profile、浏览器或模型验证放 `playground/`。
+- 只在 `src/` 做纯逻辑测试；宿主 DOM、真实 Cordis、profile、浏览器或模型验证放 `playground/`，客户端交互按 [UI 验证说明](../playground/docs/ui.md) 在真实页面操作。
 - 修改布局或交互后按 [UI 验证说明](../playground/docs/ui.md) 在真实页面验证：视觉变化看截图，交互变化实际操作。
 - 反复出现的移植陷阱登记到 [docs/regressions.md](./docs/regressions.md)，普通缺陷由测试和提交记录承载。
