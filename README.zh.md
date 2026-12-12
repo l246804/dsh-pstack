@@ -11,7 +11,7 @@
 
   <p>
     <a href="https://npmx.dev/package/dsh-pstack"><img src="https://img.shields.io/npm/v/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="npm version" /></a>
-    <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/dsh-%3E%3D0.2.3--alpha.3-1f6feb?style=flat-square" alt="dsh >=0.2.3-alpha.3" /></a>
+    <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--alpha.1-1f6feb?style=flat-square" alt="dsh >=0.3.0-alpha.1" /></a>
     <a href="https://github.com/cursor/plugins/tree/main/pstack"><img src="https://img.shields.io/badge/pstack-0.15.51-d97706?style=flat-square" alt="pstack 0.15.51" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/github/license/l246804/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="license" /></a>
     <a href="https://dshopen.org/plugins/dsh-pstack/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-pstack.json%3Flang%3Dzh&style=flat-square" alt="开放插件市场" /></a>
@@ -52,7 +52,7 @@
 ## 🚀 快速开始
 
 > [!IMPORTANT]
-> 要求 DSH `>=0.2.3-alpha.3`、Node.js `>=24.22.3`。各发布版本支持的 DSH 范围见[兼容性](#compatibility)。
+> 要求 DSH `>=0.3.0-alpha.1`、Node.js `>=24.22.3`。各发布版本支持的 DSH 范围见[兼容性](#compatibility)。
 
 1. **安装插件。**
 
