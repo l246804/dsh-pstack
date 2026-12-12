@@ -251,7 +251,7 @@ export function createPstackSubagentTool(
 ): ToolDefinition {
   return {
     name: TOOL_NAME,
-    environment: "independent",
+    host: "independent",
     description: TOOL_DESCRIPTION,
     parameters: {
       type: "object",
@@ -314,7 +314,7 @@ export function createPstackSubagentTool(
 export function createPstackInterruptTool(runtime: DelegationRuntime): ToolDefinition {
   return {
     name: INTERRUPT_TOOL_NAME,
-    environment: "independent",
+    host: "independent",
     description: INTERRUPT_TOOL_DESCRIPTION,
     parameters: {
       type: "object",
