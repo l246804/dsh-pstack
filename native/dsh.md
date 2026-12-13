@@ -12,7 +12,7 @@ Use the calling interface DSH provides for each mapped tool:
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
-| `Task` | `subagent` starts a fresh child and returns its name at once; `subagent_fork` seeds the child with the conversation instead. Put the task in `prompt` and the label in `description`; a child starts in the caller's workspace directory, and Subagent fields covers the Cursor fields with no native argument. |
+| `Task` | `subagent` starts a fresh child and returns its name at once; `subagent_fork` seeds the child with the conversation instead. Put the task in `prompt` and the label in `description`; a child starts in the caller's working directory, and Subagent fields covers the Cursor fields with no native argument. |
 | `AskQuestion` | `ask_user_question` asks the user; a live child keeps questions in its result for the parent to ask. Use plain text when the tool is absent. |
 | Open a todolist | `todo_write` replaces the whole list and has no `skipped` status. Keep a skipped step visible as `skip: <reason> - <step>` and mark it `completed`. |
 | Run another pstack skill (`/name` or "the **name** skill") | `skill` loads a catalog skill by exact name. A skill with `disable-model-invocation: true` is hidden from `skill`, so `read` `<pstack>/skills/<name>/SKILL.md`; a user `/name` gesture injects the skill directly, so do not call `skill` again. |
@@ -28,7 +28,7 @@ Use the calling interface DSH provides for each mapped tool:
 | `readonly: true` | No sandbox argument. Put "do not edit files" in `prompt`, rely on the session permission mode, and check `git status` afterward. |
 | `readonly: false` | Omit; a child under the session permission mode can write. |
 | `environment: "cloud"` | No cloud agents. When a worktree tool such as `enter_worktree` is available, enter a worktree and work there; otherwise skip with the line. |
-| `environment: "local"` | Omit the argument. A local child starts in the caller's workspace directory on the DSH Host. |
+| `environment: "local"` | Omit the argument. A local child starts in the caller's working directory on the DSH Host. |
 | `cloud_base_branch: <b>` | No such field. Pass `<b>` as `enter_worktree.from`; otherwise tell the child to check out `<b>` first. |
 | `run_in_background: true` | Omit. `subagent` returns its name immediately and notifies on completion; there is no background flag. |
 | `resume` | `send_message` continues the child by `agent`, its name from `list_agents` or its Session id; a running child takes the message at its next step and an idle one resumes. `interrupt_agent` takes the same `agent`, but built-in presets disable it, so treat interruption as unavailable there. Spawn a new `subagent` only when it stopped permanently. |
