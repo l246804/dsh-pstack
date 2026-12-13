@@ -55,7 +55,7 @@ Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏
 
 - 日常运行 `vpx scripts/release-metadata.ts` 只同步各语言 README 徽标。DSH 显示当前 `engines.dsh` 完整范围，pstack 显示兼容表最新发布行打包的版本，允许上游 pin 先行。
 - `vp run metadata:check`（`--check`）只读核对徽标与兼容表。当前范围尚无发布组时标为待发布，仍检查两个徽标。
-- 各语言 README 的兼容表和 `docs/compatibility-history*.md` 由发布钩子维护。日常维护、文档审查和基线升级均不得手动修改已发布记录，也不得调用 `syncReleaseMetadata` 补写待发布行。bumpp 创建发布提交时，`bump.config.ts` 在升版后调用该函数更新兼容表、历史归档和徽标，并将改写纳入该提交。`scripts/release.sh` 使用已确认的根 `RELEASE.md`。[发布说明指南](./release-notes.md)
+- 各语言 README 的兼容表和 `docs/compatibility-history*.md` 由发布钩子维护。兼容表按 DSH 范围分组，组内每个发布版本各占一行，新版本追加而不覆盖同系列旧行；根 README 只保留最新三个范围，更早的分组归档。日常维护、文档审查和基线升级均不得手动修改已发布记录，也不得调用 `syncReleaseMetadata` 补写待发布行。bumpp 创建发布提交时，`bump.config.ts` 在升版后调用该函数更新兼容表、历史归档和徽标，并将改写纳入该提交。`scripts/release.sh` 使用已确认的根 `RELEASE.md`。[发布说明指南](./release-notes.md)
 
 ## Playground runner
 
