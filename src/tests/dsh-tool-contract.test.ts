@@ -162,7 +162,7 @@ describe("mirrored DSH tool facts", () => {
     expect(packageFile(CONTROL, "src/index.ts")).toContain("interrupt_agent");
   });
 
-  it("keeps host service calls available when a session selects another execution host", () => {
+  it("declares every mirrored tool independent of the selected execution host", () => {
     for (const name of [DELEGATION, CONTROL]) {
       expect(packageFile(name, "src/index.ts")).toContain("host: 'independent'");
     }

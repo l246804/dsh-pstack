@@ -4,9 +4,9 @@
 
 ## 支持要求
 
-- Client 使用 `dsh-client-ui-primitives/client` 与 `dsh-client-ui-slots/client` 的正式入口，按宿主 React 19 类型编译；这两个 `/client` 导出要求 alpha.3。
-- Poteto 限制直接向 `ToolsService.restrict` 提交 `subagent`、`subagent_fork` 及其模型发现工具 `list_subagent_models`。alpha.3 支持在工具注册前声明限制，并将其应用于 PTC 的程序绑定；PTC 顶层工具目录只有 `run_code`，不能据此判断程序绑定是否存在。
-- 四个 pstack 工具在 `0.3.0-alpha.1` 的类型下声明 `host: "independent"`，按宿主服务管理模型、角色和子代理。`host` 在 `v0.2.3-alpha.4` 的 `exec-host-rename` 中取代 `environment`，旧字段在新管线中被忽略且不再调度到远程主机。会话切换执行主机或 PTC 调用继承非本地主机时仍可调度这些工具。
+- Client 使用 `dsh-client-ui-primitives/client` 与 `dsh-client-ui-slots/client` 的正式入口，按宿主 React 19 类型编译；这两个 `/client` 导出自 alpha.3 起提供。
+- Poteto 限制直接向 `ToolsService.restrict` 提交 `subagent`、`subagent_fork` 及其模型发现工具 `list_subagent_models`。自 alpha.3 起支持在工具注册前声明限制，并将其应用于 PTC 的程序绑定；PTC 顶层工具目录只有 `run_code`，不能据此判断程序绑定是否存在。
+- 四个 pstack 工具在 `0.3.0-alpha.1` 的类型下声明 `host: "independent"`，按宿主服务管理模型、角色和子代理。`host` 在 `v0.2.3-alpha.4` 的 `exec-host-rename` 中取代 `environment`。未声明 `host` 的工具按仅本地处理，调用目标为其他主机时以 `HOST_UNSUPPORTED` 失败。会话切换执行主机或 PTC 调用继承非本地主机时，四个工具仍可调度。
 - `engines.dsh` 的下限是 `0.3.0-alpha.1`，由 `host` 字段契约决定。包版本与已发布兼容表由发布流程维护。
 
 ## 根补丁逐行结论
@@ -40,16 +40,16 @@
 
 ## 官方变更落点
 
-评估来源是目标运行时 `docs/upgrade-guide/README.md` 中 `v0.2.3-alpha.4` 一站的 21 项说明，以及已打包的工具和服务源码。`0.3.0` 无独立站点目录，`v0.2.3-alpha.4` 即从 `0.2.3-alpha.3` 下限到 `0.3.0-alpha.1` 的唯一新增站。
+评估来源是目标运行时 `docs/upgrade-guide/README.md` 中 `v0.2.3-alpha.4` 一站的 22 项说明，以及已打包的工具和服务源码。`0.3.0` 无独立站点目录，`v0.2.3-alpha.4` 即从 `0.2.3-alpha.3` 下限到 `0.3.0-alpha.1` 的唯一新增站。
 
 | 说明主题 | 本仓结论 |
 | --- | --- |
-| exec-host-rename、exec-host-ssh-bootstrap-settings、exec-host-ssh-node-runtime | 唯一命中源码的项。`ToolDefinition.environment` 改名为 `host`，四个工具已迁移。根补丁不引用 `dsh-environment*`、`dsh-tool-environment` 或 `dsh-fs-env` 包名，`minimumReleaseAgeExclude` 中的 `dsh-fs-env` 已改名为 `dsh-fs-exec-host`。SSH 主机默认 Node 准备由宿主提供，本仓无 SSH 配置行。 |
+| exec-host-rename、exec-host-ssh-bootstrap-settings、exec-host-ssh-node-runtime | 唯一命中源码的项。`ToolDefinition.environment` 改名为 `host`，四个工具已迁移。根补丁不引用 `dsh-exec-host*`、`dsh-tool-exec-host` 或 `dsh-fs-exec-host` 包名。`minimumReleaseAgeExclude` 中的 `dsh-fs-env` 条目随该包退出依赖图被移除，本仓解析图中没有对应的 `dsh-fs-exec-host`。SSH 主机默认 Node 准备由宿主提供，本仓无 SSH 配置行。 |
 | agent-creation-registry、declarative-agent-config | 本仓不调用 `ctx.agentLoop.createAgent`，也不提供 `config.agents` 或 `agent-loop/config-start-failed` 监听。`ctx.agents` 的 `list`、`get` 与 `turnBoundaryOf` 仍由宿主提供，Poteto 的 Agent 与维护服务继续使用。 |
 | subagent-continuable-provider、ptc-bootstrap-protocol | 本仓不实现 `SubagentProvider`，只通过 `subagents.startActivation` 调用宿主 `spawn` 提供方。目标管理器已用 `continuable: true` 与 `inheritsParentContext` 声明，`prepareContinuable` 已删除且本仓无引用。无自定义 PTC `bootstrapPath`。 |
-| projection-cache-cached-snapshot-options、session-state-map、session-projection-stopped-units、session-projection-publication、session-data-service-binding | Poteto 投影只注册 `key`、`stateVersion`、`stateSchema`、`init`、`apply` 与 `wire.view`，恒等 `apply` 不受停止单元与逐帧发布影响。本仓未调用 `evaluateState`、checkpoint 方法、`cachedPredecessorTitle` 或 `ArraySessionData` 构造。注册表无 `sessionData` 提供方时不激活，官方 base 组合已挂载提供方。 |
+| projection-cache-cached-snapshot-options、session-state-map、session-projection-stopped-units、session-projection-publication、session-data-service-binding | Poteto 投影只注册 `key`、`stateVersion`、`stateSchema`、`init`、`apply` 与 `wire` 的 `viewSchema`、`view`，恒等 `apply` 不受停止单元与逐帧发布影响。本仓未调用 `evaluateState`、checkpoint 方法、`cachedPredecessorTitle` 或 `ArraySessionData` 构造。注册表无 `sessionData` 提供方时不激活，官方 base 组合已挂载提供方。 |
 | session-panel-activities-api | 本仓未注册 `sessionActivities`，未从 `dsh-client-ui-session-panel/client`、`dsh-client-ui-jobs/client` 或 `dsh-client-ui-agent-team/client` 导入已删除的内部组件类型。Client 仅使用 conversation、model-selection、renderer、settings、slots 与 plugin-manager 入口。 |
-| forge-tool-missing-failure、forge-viewer-list-queries、deepseek-chat-import-bundle-retired、app-cast-frame-rate、cua-macos-window-watches、cua-windows-user-active、pi-ai-1-9-model-catalog、unrecorded-session-preset、working-directory-context-plugin | forge 与 app-cast 为可选推荐，本仓组合不挂载。模型目录移除的 ID 若被已保存角色引用，需重选路由，由宿主目录决定。无预设记录的会话在 Web 首轮记录预设，Poteto 按会话头预设与 sidecar 解析，未依赖 `agent-preset/locked`。`dsh-working-directory-context` 由官方 base 组合挂载，根补丁只引用宿主提供的工具包，无需新增行。 |
+| forge-tool-missing-failure、forge-viewer-list-queries、deepseek-chat-import-bundle-retired、app-cast-frame-rate、cua-macos-window-watches、cua-windows-user-active、pi-ai-1-9-model-catalog、unrecorded-session-preset、working-directory-context-plugin | forge 与 app-cast 为可选推荐，本仓组合不挂载；DeepSeek 会话导入与 CUA 同样不在本仓组合内，代码与客户端没有引用其字段、参数或错误码。模型目录移除的 ID 若被已保存角色引用，需重选路由，由宿主目录决定。无预设记录的会话在 Web 首轮记录预设，Poteto 按会话头预设与 sidecar 解析，未依赖 `agent-preset/locked`。`dsh-working-directory-context` 由官方 base 组合挂载，根补丁只引用宿主提供的工具包，无需新增行。 |
 
 原 alpha.3 下限来自 `v0.2.3-alpha.2` 的迁移核查。30 项说明的结论如下。
 
@@ -78,9 +78,9 @@
 
 ## 验证范围
 
-- `vp run ci` 须在本次升级后通过。[自动检查范围](./architecture.md#验证分层)
+- `vp run ci` 通过。[自动检查范围](./architecture.md#验证分层)
 - 包装工具的 schema、默认值、提示及返回契约由 `src/tests/dsh-tool-contract.test.ts` 对目标版本核查，差异清单仍成立。
-- 同一 tarball 的构建产物分别接入 alpha.3 和 alpha.4 的注册表。四个工具均能注册并通过调度准备，模型与角色发现调用成功。alpha.4 另用模拟非本地目标验证切换执行主机与 PTC 嵌套调度。
-- 对生成树的技能、agent、guide 共 147 个 Markdown 复核缺口映射。四条 confirmed 缺口继续由原有场景覆盖。
+- 上一基线（四个工具声明 `environment`）的同一 tarball 构建产物分别接入 alpha.3 和 alpha.4 的注册表。四个工具均能注册并通过调度准备，模型与角色发现调用成功。alpha.4 另用模拟非本地目标验证切换执行主机与 PTC 嵌套调度。
+- 生成树的技能、agent、guide 共 147 个 Markdown 在上一基线复核缺口映射。本次以 `0.3.0-alpha.1` 的类型、已装包与升级说明重扫四条 confirmed 缺口的证据与可达性，未发现改判，缺口状态不变。
 - 上次基线升级在 Linux Docker playground 用 alpha.3 完成真实安装和客户端验证。覆盖 12 个顶层组件的启用、配置页、角色草稿与确认、预算预览、修复入口和会话开关，以及弹窗关闭和焦点返回。测试中无 React 错误或警告。
-- 本次 `0.3.0-alpha.1` 核查使用发布包类型、工具契约测试与配置 schema。模型驱动的缺口场景、真实 SSH 和桌面控制没有重跑。
+- 本次 `0.3.0-alpha.1` 核查使用发布包类型、工具契约测试与配置 schema。模型驱动的缺口场景、非本地执行主机的调度、真实 SSH 和桌面控制没有重跑。
