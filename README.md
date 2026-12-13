@@ -273,6 +273,8 @@ Releases are grouped by supported DSH range. Each table lists the dsh-pstack rel
 | dsh-pstack release | pstack version |
 |---|---|
 | `0.5.2` | `0.15.43` |
+| `0.5.1` | `0.15.43` |
+| `0.5.0` | `0.15.43` |
 
 Older DSH baselines move to [compatibility history](./docs/compatibility-history.md).
 
