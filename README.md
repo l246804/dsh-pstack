@@ -260,6 +260,7 @@ Releases are grouped by supported DSH range. Each table lists the dsh-pstack rel
 | dsh-pstack release | pstack version |
 |---|---|
 | `0.6.0-rc.3` | `0.15.51` |
+| `0.6.0-rc.2` | `0.15.49` |
 
 **DSH `>=0.2.3-alpha.2`**
 

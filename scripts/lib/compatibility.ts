@@ -189,14 +189,15 @@ function sortRowsDesc(rows: ReleaseRow[]): ReleaseRow[] {
 
 function applyRelease(rows: ReleaseRow[], metadata: ReleaseMetadata): ReleaseRow[] {
   const released = rows.find((row) => row.release === metadata.version);
-  if (released !== undefined && released.pstack !== metadata.pstackVersion) {
-    throw new Error(
-      `${released.release} already shipped pstack ${released.pstack}; bump the package version before syncing ${metadata.pstackVersion}`,
-    );
+  if (released !== undefined) {
+    if (released.pstack !== metadata.pstackVersion) {
+      throw new Error(
+        `${released.release} already shipped pstack ${released.pstack}; bump the package version before syncing ${metadata.pstackVersion}`,
+      );
+    }
+    return rows;
   }
-  const minor = metadata.version.split(".").slice(0, 2).join(".");
-  const kept = rows.filter((row) => row.release.split(".").slice(0, 2).join(".") !== minor);
-  return sortRowsDesc([...kept, { release: metadata.version, pstack: metadata.pstackVersion }]);
+  return sortRowsDesc([...rows, { release: metadata.version, pstack: metadata.pstackVersion }]);
 }
 
 function sameRows(left: readonly ReleaseRow[], right: readonly ReleaseRow[]): boolean {

@@ -361,14 +361,59 @@ describe("release metadata", () => {
     }
   });
 
-  it("updates the matching group and keeps only the latest patch of a minor", () => {
+  it("appends a new release and keeps every earlier release in the same minor", () => {
     prepare();
     const next = meta("0.3.2", ">=0.2.2-rc.1", "0.15.36");
-    expect(syncReleaseMetadata(next, ROOT)).toEqual({ addedRow: false, releases: ["`0.3.2`"] });
-    expect(verifyMetadata(next, ROOT)).toEqual({ pending: false, releases: ["`0.3.2`"] });
+    expect(syncReleaseMetadata(next, ROOT)).toEqual({
+      addedRow: false,
+      releases: ["`0.3.2`", "`0.3.1`"],
+    });
+    expect(verifyMetadata(next, ROOT)).toEqual({
+      pending: false,
+      releases: ["`0.3.2`", "`0.3.1`"],
+    });
     const readme = read("README.md");
     expect(readme).toContain("| `0.3.2` | `0.15.36` |");
-    expect(readme).not.toContain("| `0.3.1` |");
+    expect(readme).toContain("| `0.3.1` | `0.15.36` |");
+  });
+
+  it("keeps a same-minor prerelease row when a newer prerelease ships", () => {
+    mkdirSync(join(ROOT, "native"), { recursive: true });
+    mkdirSync(join(ROOT, "docs"), { recursive: true });
+    writeJson("package.json", { version: "0.6.0-rc.3", engines: { dsh: ">=0.2.3-alpha.3" } });
+    writeJson("native/upstream.lock.json", { pstackVersion: "0.15.51" });
+    const localReadme = (heading: string, intro: string, header: string): string =>
+      `${badge("0.15.49")}\n\n${document(heading, intro, [
+        group(">=0.2.3-alpha.3", [["0.6.0-rc.2", "0.15.49"]], header),
+      ])}`;
+    writeFileSync(join(ROOT, "README.md"), localReadme("## 📦 Compatibility", "Intro.", EN_HEADER));
+    writeFileSync(join(ROOT, "README.zh.md"), localReadme("## 📦 兼容性", "说明。", ZH_HEADER));
+    writeFileSync(
+      join(ROOT, "docs", "compatibility-history.md"),
+      document("## 📦 Compatibility history", "Older.", []),
+    );
+    writeFileSync(
+      join(ROOT, "docs", "compatibility-history.zh.md"),
+      document("## 📦 兼容历史", "更早。", []),
+    );
+
+    const next = meta("0.6.0-rc.3", ">=0.2.3-alpha.3", "0.15.51");
+    expect(syncReleaseMetadata(next, ROOT)).toEqual({
+      addedRow: false,
+      releases: ["`0.6.0-rc.3`", "`0.6.0-rc.2`"],
+    });
+    expect(verifyMetadata(next, ROOT)).toEqual({
+      pending: false,
+      releases: ["`0.6.0-rc.3`", "`0.6.0-rc.2`"],
+    });
+    for (const file of ["README.md", "README.zh.md"]) {
+      const text = read(file);
+      const rc3 = text.indexOf("| `0.6.0-rc.3` | `0.15.51` |");
+      const rc2 = text.indexOf("| `0.6.0-rc.2` | `0.15.49` |");
+      expect(rc3).toBeGreaterThan(-1);
+      expect(rc2).toBeGreaterThan(-1);
+      expect(rc3).toBeLessThan(rc2);
+    }
   });
 
   it("rejects localized tables that differ", () => {
