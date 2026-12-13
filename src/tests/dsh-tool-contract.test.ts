@@ -80,7 +80,7 @@ const DIVERGENCES: readonly Divergence[] = [
     native: "explicit model selection follows the Host subagent-model-selection policy",
     ours: "provider/model/effort are preflighted and passed directly to the activation",
     reason:
-      "Role-based workflows need cross-route delegation without a separate global Host setting; see the plugin-owned-delegation-authority decision.",
+      "Role-based workflows need cross-route delegation without a separate global Host setting; see docs/adr/0015-let-the-plugin-authorize-delegation-routes.md.",
     check: () => {
       // planDelegation and startChild route forwarding are covered in subagent.test.ts.
       // Whether the Host still leaves authorization to the tool is an upgrade review.
