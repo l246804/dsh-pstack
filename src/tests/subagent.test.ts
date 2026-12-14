@@ -44,7 +44,8 @@ function fakeRuntime(overrides: Partial<DelegationRuntime> = {}): DelegationRunt
         capabilities: { agentOptions: true, agentPreset: true, depthLimit: true },
         inheritsParentContext: false,
       }),
-      resolveMaxDepth: (configured?: number) => configured ?? 1,
+      resolveMaxDepth: (configured?: number | "provider-managed") =>
+        configured === "provider-managed" ? undefined : (configured ?? 1),
       resolveName: async (_caller: unknown, name: string) => name,
       interrupt: () => {},
     },
@@ -68,9 +69,17 @@ describe("normalizeConfig", () => {
     });
   });
 
+  it("accepts a provider-managed maxDepth like the native tool", () => {
+    expect(normalizeConfig({ provider: "spawn", maxDepth: "provider-managed" })).toEqual({
+      provider: "spawn",
+      maxDepth: "provider-managed",
+    });
+  });
+
   it("rejects an empty provider or a non-positive maxDepth", () => {
     expect(() => normalizeConfig({ provider: "" })).toThrow(/provider/);
     expect(() => normalizeConfig({ provider: "spawn", maxDepth: 0 })).toThrow(/maxDepth/);
+    expect(() => normalizeConfig({ provider: "spawn", maxDepth: "auto" })).toThrow(/maxDepth/);
   });
 });
 
@@ -171,6 +180,12 @@ describe("planDelegation", () => {
     expect(() =>
       planDelegation(args({ maxDepth: 3 }), fakeRuntime(), { provider: "spawn", maxDepth: 2 }),
     ).toThrow(/exceeds the delegation limit/);
+  });
+
+  it("defers depth to the provider for a provider-managed row", () => {
+    const config = { provider: "spawn", maxDepth: "provider-managed" } as const;
+    expect(planDelegation(args(), fakeRuntime(), config).maxDepth).toBeUndefined();
+    expect(planDelegation(args({ maxDepth: 3 }), fakeRuntime(), config).maxDepth).toBe(3);
   });
 });
 

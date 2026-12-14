@@ -119,15 +119,17 @@ const DIVERGENCES: readonly Divergence[] = [
   },
   {
     topic: "maxDepth",
-    native: "accepts a number or 'provider-managed', and omission reads the Host depth setting",
-    ours: "accepts a positive integer or null, with a per-call cap bounded by the explicit row limit, falling back to the Host default; 'provider-managed' is rejected",
+    native:
+      "accepts a number or 'provider-managed' in its row config, and its model surface has no per-call depth",
+    ours: "accepts the same row values and adds a per-call maxDepth, bounded by a numeric row limit",
     reason:
-      "pstack rows configure a numeric cap. 'provider-managed' exists for out-of-process providers that own their recursion budget, which this bundle does not target.",
+      "A caller can tighten one delegation's recursion budget without editing deployment config; 'provider-managed' keeps the native meaning and leaves depth to the provider.",
     check: () => {
-      expect(() => normalizeConfig({ provider: "spawn", maxDepth: "provider-managed" })).toThrow(
-        /maxDepth/,
+      expect(normalizeConfig({ provider: "spawn", maxDepth: "provider-managed" }).maxDepth).toBe(
+        "provider-managed",
       );
       expect(normalizeConfig({ provider: "spawn", maxDepth: 2 }).maxDepth).toBe(2);
+      expect(() => normalizeConfig({ provider: "spawn", maxDepth: 1.5 })).toThrow(/maxDepth/);
     },
   },
 ];

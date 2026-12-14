@@ -44,10 +44,14 @@ export const AGENT_KINDS = ["poteto-agent", "comment-sicko", "readonly", "genera
 
 export type AgentKind = (typeof AGENT_KINDS)[number];
 
-/** Row configuration. `provider` names the subagent backend, not a model route. */
+/**
+ * Row configuration. `provider` names the subagent backend, not a model route.
+ * `maxDepth` mirrors the native tool: a positive cap, or `"provider-managed"`
+ * to let an external backend enforce depth.
+ */
 export interface PstackSubagentConfig {
   readonly provider: string;
-  readonly maxDepth?: number;
+  readonly maxDepth?: number | "provider-managed";
 }
 
 const DEFAULT_CONFIG: PstackSubagentConfig = { provider: DEFAULT_PROVIDER };
@@ -95,13 +99,19 @@ export function normalizeConfig(value: unknown): PstackSubagentConfig {
     throw new Error("pstack-subagent: provider must be a non-empty string");
   }
   const maxDepth = record["maxDepth"];
-  if (maxDepth !== undefined && !isValidDepth(maxDepth)) {
-    throw new Error("pstack-subagent: maxDepth must be a positive safe integer");
+  if (maxDepth !== undefined && !isDepthPolicy(maxDepth)) {
+    throw new Error(
+      'pstack-subagent: maxDepth must be a positive safe integer or "provider-managed"',
+    );
   }
   return {
     provider: provider.trim(),
     ...(maxDepth === undefined ? {} : { maxDepth }),
   };
+}
+
+function isDepthPolicy(value: unknown): value is number | "provider-managed" {
+  return value === "provider-managed" || isValidDepth(value);
 }
 
 function isValidDepth(value: unknown): value is number {
