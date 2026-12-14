@@ -40,14 +40,23 @@ vi.mock("@deepseek-ai/dsh-client-ui-primitives/client", () => ({
   ),
   SegmentedTabs: ({
     items,
+    value,
     onChange,
   }: {
-    items: readonly { value: string; label: string }[];
+    items: readonly { value: string; label: string; id: string; panelId: string }[];
+    value: string;
     onChange: (value: string) => void;
   }) =>
-    items.map(({ value, label }) => (
-      <button key={value} role="tab" onClick={() => onChange(value)}>
-        {label}
+    items.map((item) => (
+      <button
+        key={item.value}
+        id={item.id}
+        role="tab"
+        aria-controls={item.panelId}
+        aria-selected={item.value === value}
+        onClick={() => onChange(item.value)}
+      >
+        {item.label}
       </button>
     )),
   Switch: ({
@@ -147,7 +156,7 @@ async function mount({
         onClose={onClose}
         roleApi={{
           status: async () => initialSnapshot,
-          catalogue: async () => ({ providers: [], truncated: false }),
+          catalogue: async () => ({ providers: [] }),
           save: async () => ({ ok: true, snapshot: savedFirstRole }),
           saveMany: async () => [],
           budget: async () => ({ ok: true, snapshot: savedFirstRole }),
@@ -190,6 +199,17 @@ function roleCards(container: ParentNode) {
 }
 
 describe("closing settings during a save", () => {
+  it("keeps a panel element for every tab so each tab references a mounted panel", async () => {
+    const { container } = await mount({});
+    const tabs = [...container.querySelectorAll<HTMLElement>('[role="tab"]')];
+    expect(tabs).toHaveLength(4);
+    for (const tab of tabs) {
+      const panelId = tab.getAttribute("aria-controls");
+      expect(panelId).toBeTruthy();
+      expect(document.getElementById(panelId!)).not.toBeNull();
+    }
+  });
+
   it.each([null, "settings write failed"])("waits for a switch save (%s)", async (failure) => {
     const write = Promise.withResolvers<string | null>();
     const { container, onClose } = await mount({

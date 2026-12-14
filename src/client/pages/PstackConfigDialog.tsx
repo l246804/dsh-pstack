@@ -116,19 +116,17 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
         items={[tabItem(CONFIG_TABS[0]), ...CONFIG_TABS.slice(1).map(tabItem)]}
       />
       <main className="pstack-body pstack-scroll" inert={waitingForSave}>
-        {CONFIG_TABS.map(([value]) =>
-          visited.has(value) ? (
-            <div
-              key={value}
-              hidden={tab !== value}
-              id={`${tabsId}-${value}-panel`}
-              role="tabpanel"
-              aria-labelledby={`${tabsId}-${value}`}
-            >
-              {pages[value]}
-            </div>
-          ) : null,
-        )}
+        {CONFIG_TABS.map(([value]) => (
+          <div
+            key={value}
+            hidden={tab !== value}
+            id={`${tabsId}-${value}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${tabsId}-${value}`}
+          >
+            {visited.has(value) ? pages[value] : null}
+          </div>
+        ))}
       </main>
       {discardDialog}
     </Modal>
