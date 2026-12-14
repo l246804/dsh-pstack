@@ -23,7 +23,6 @@ export async function collectCatalogue(
         );
   return {
     providers: await collectProviders(llm, providers, signal),
-    truncated: false,
     ...(providerFilter === undefined ? {} : { providerFilter }),
   };
 }
@@ -41,11 +40,10 @@ export async function collectRouteCatalogue(
     models.add(route.model);
     selected.set(route.provider, models);
   }
-  if (selected.size === 0) return { providers: [], truncated: false };
+  if (selected.size === 0) return { providers: [] };
   const providers = llm.listProviders().filter((provider) => selected.has(provider.id));
   return {
     providers: await collectProviders(llm, providers, signal, selected),
-    truncated: false,
   };
 }
 

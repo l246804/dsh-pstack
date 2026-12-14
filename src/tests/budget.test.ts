@@ -11,7 +11,6 @@ import {
 import type { CatalogueResult } from "../models/catalogue.ts";
 
 const catalogue: CatalogueResult = {
-  truncated: false,
   providers: [
     {
       provider: "p",

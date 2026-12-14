@@ -37,7 +37,7 @@ import {
 } from "./role-wire.ts";
 
 /** A catalogue stand-in for saves that never consult the model directory. */
-const EMPTY_CATALOGUE = { providers: [], truncated: false } as const;
+const EMPTY_CATALOGUE = { providers: [] } as const;
 
 function refused(reason: string): Extract<SaveRoleResult, { ok: false }> {
   return { ok: false, reason };

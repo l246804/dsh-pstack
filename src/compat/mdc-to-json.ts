@@ -15,22 +15,22 @@ import { ROLE_FILE_VERSION, serializeRoleDocument } from "../roles/role-store.ts
 import { parseLegacyRouteValue } from "./legacy-route.ts";
 
 /** One file-level problem found while parsing the legacy line format. */
-export interface LegacyRoleFileIssue {
+interface LegacyRoleFileIssue {
   readonly message: string;
 }
 
 /** The semantic view of a legacy role file: budget value plus parsed routes. */
-export interface LegacyRoleFile {
+interface LegacyRoleFile {
   readonly budget?: string;
   readonly roles: ReadonlyMap<string, readonly Route[]>;
   readonly issues: readonly LegacyRoleFileIssue[];
 }
 
 /** The single matcher for a `# budget:` line. Captures the value after the colon. */
-export const BUDGET_LINE = /^[ \t]*#[ \t]*budget[ \t]*:[ \t]*(.*)$/i;
+const BUDGET_LINE = /^[ \t]*#[ \t]*budget[ \t]*:[ \t]*(.*)$/i;
 
 /** Return the value after `# budget:`, or `undefined` when the line is not a budget line. */
-export function budgetLineValue(line: string): string | undefined {
+function budgetLineValue(line: string): string | undefined {
   const match = BUDGET_LINE.exec(line);
   return match === null ? undefined : (match[1] ?? "").trim();
 }
@@ -44,7 +44,7 @@ function stripFrontmatter(text: string): string {
 }
 
 /** Parse the legacy line grammar. Pure: no filesystem access. */
-export function parseLegacyRoleFileText(text: string): LegacyRoleFile {
+function parseLegacyRoleFileText(text: string): LegacyRoleFile {
   const roles = new Map<string, readonly Route[]>();
   const issues: LegacyRoleFileIssue[] = [];
   let budget: string | undefined;

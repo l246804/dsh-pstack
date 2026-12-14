@@ -64,7 +64,6 @@ describe("pstack_models", () => {
     expect(result.providers).toHaveLength(65);
     expect(result.providers[64]?.models).toHaveLength(201);
     expect(result.providers[64]?.models[200]?.efforts).toEqual(["off", "low", "high"]);
-    expect(result.truncated).toBe(false);
   });
 
   it("propagates cancellation instead of reporting it as a provider error", async () => {

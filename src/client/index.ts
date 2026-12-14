@@ -42,7 +42,7 @@ export const inject = ["remote", "slots", "locale"];
  * `apply`, so it must not be captured once here. A missing manager fails only the
  * recommendation tab when it is used, and a later arrival recovers on refresh.
  */
-export function createPluginManagerApi(
+function createPluginManagerApi(
   getPluginManager: () => ClientRemote["pluginManager"] | undefined,
   managerUnavailable: () => string,
 ): PluginManagerApi {

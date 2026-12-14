@@ -82,7 +82,6 @@ afterEach(() => {
 });
 
 const catalogue: CatalogueResult = {
-  truncated: false,
   providers: [
     {
       provider: "cpa",

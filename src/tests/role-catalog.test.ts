@@ -87,7 +87,6 @@ describe("pstack_roles", () => {
           ],
         },
       ],
-      truncated: false,
     };
     const roles = annotateRoleCapabilities(roleCapabilities(entries), catalogue);
     expect(roles.find((role) => role.role === "swarm workers")?.routes).toEqual([
@@ -109,7 +108,6 @@ describe("pstack_roles", () => {
     ]);
     const catalogue: CatalogueResult = {
       providers: [{ provider: "p", name: "P", models: [], error: "boom" }],
-      truncated: false,
     };
     const roles = annotateRoleCapabilities(roleCapabilities(entries), catalogue);
     expect(renderRoleCapabilities(roles)).toContain('error="boom"');
@@ -119,7 +117,7 @@ describe("pstack_roles", () => {
     const entries = new Map([
       ["swarm workers", { routes: [{ kind: "route" as const, provider: "p", model: "gone" }] }],
     ]);
-    const catalogue: CatalogueResult = { providers: [], truncated: false };
+    const catalogue: CatalogueResult = { providers: [] };
     const routes = annotateRoleCapabilities(roleCapabilities(entries), catalogue).find(
       (role) => role.role === "swarm workers",
     )?.routes;
@@ -132,7 +130,6 @@ describe("pstack_roles", () => {
     ]);
     const catalogue: CatalogueResult = {
       providers: [{ provider: "p", name: "P", models: [], error: "adapter went away" }],
-      truncated: false,
     };
     const routes = annotateRoleCapabilities(roleCapabilities(entries), catalogue).find(
       (role) => role.role === "swarm workers",

@@ -21,7 +21,6 @@ const validCatalogue: CatalogueResult = {
       models: [{ provider: "cpa", id: "model-a", efforts: ["high"] }],
     },
   ],
-  truncated: false,
 };
 
 function catalogueWithModel(patch: Record<string, unknown>): CatalogueResult {
@@ -151,12 +150,9 @@ describe("role wire parsers", () => {
             ],
           },
         ],
-        truncated: false,
         providerFilter: "CPA",
       }),
-    ).toMatchObject({ truncated: false, providerFilter: "CPA" });
-    expect(() => parseCatalogueResult({ providers: "bad", truncated: false })).toThrow(
-      "catalogue.providers",
-    );
+    ).toMatchObject({ providerFilter: "CPA" });
+    expect(() => parseCatalogueResult({ providers: "bad" })).toThrow("catalogue.providers");
   });
 });

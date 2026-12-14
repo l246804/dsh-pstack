@@ -48,7 +48,6 @@ export function renderCatalogue(result: CatalogueResult): string {
       lines.push(`  ${model.id} — ${efforts}${fallback}${error}`);
     }
   }
-  if (result.truncated) lines.push("", "Truncated at the provider/model page limits.");
   return lines.join("\n");
 }
 

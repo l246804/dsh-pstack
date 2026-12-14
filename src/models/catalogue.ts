@@ -21,7 +21,6 @@ export interface ProviderEntry {
 
 export interface CatalogueResult {
   readonly providers: readonly ProviderEntry[];
-  readonly truncated: boolean;
   readonly providerFilter?: string;
 }
 
@@ -57,10 +56,9 @@ export const CATALOGUE_OUTPUT_SCHEMA: JsonSchemaNode = {
         required: ["provider", "name", "models"],
       },
     },
-    truncated: { type: "boolean" },
     providerFilter: { type: "string" },
   },
-  required: ["providers", "truncated"],
+  required: ["providers"],
 };
 
 /** Parse the live model catalogue returned by the Host. */
@@ -68,9 +66,6 @@ export function parseCatalogueResult(value: unknown): CatalogueResult {
   const record = parseRecord(value, "catalogue");
   if (!Array.isArray(record["providers"])) {
     throw new WireTypeError("catalogue.providers", "an array");
-  }
-  if (typeof record["truncated"] !== "boolean") {
-    throw new WireTypeError("catalogue.truncated", "a boolean");
   }
   const providerFilter = optionalString(record, "providerFilter", "catalogue");
   return {
@@ -110,7 +105,6 @@ export function parseCatalogueResult(value: unknown): CatalogueResult {
         }),
       };
     }),
-    truncated: record["truncated"],
     ...(providerFilter === undefined ? {} : { providerFilter }),
   };
 }
