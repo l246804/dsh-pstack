@@ -71,10 +71,11 @@ export interface DelegationArgs {
 
 export interface DelegationPlan extends Pick<
   SubagentActivationSpec,
-  "label" | "name" | "agentOptions" | "agentPreset" | "maxDepth"
+  "label" | "name" | "agentOptions" | "agentPreset"
 > {
   readonly backend: string;
   readonly prompt: string;
+  readonly depthPolicy: PstackSubagentConfig["maxDepth"];
 }
 
 /** The native subagent tool's activation result. */
@@ -156,7 +157,7 @@ export function parseDelegationArgs(raw: unknown): DelegationArgs {
   };
 }
 
-/** Resolve the child's preset, prompt, route, and depth before activation starts. */
+/** Plan the child's preset, prompt, route, and configured depth policy. */
 export function planDelegation(
   args: DelegationArgs,
   runtime: DelegationRuntime,
@@ -167,17 +168,16 @@ export function planDelegation(
     args.agent === "poteto-agent"
       ? injectPotetoModePath(args.prompt, runtime.potetoModeSkillPath)
       : args.prompt;
-  const maxDepth = runtime.subagents.resolveMaxDepth(config.maxDepth);
   const agentOptions = buildAgentOptions(args.provider, args.model, args.reasoningEffort);
 
   return {
     backend: config.provider,
+    depthPolicy: config.maxDepth,
     label: args.description,
     prompt,
     ...(agentOptions === undefined ? {} : { agentOptions }),
     ...(agentPreset === undefined ? {} : { agentPreset }),
     ...(args.name === null ? {} : { name: args.name }),
-    ...(maxDepth === undefined ? {} : { maxDepth }),
   };
 }
 
@@ -195,6 +195,8 @@ export async function startChild(
   assertCapabilities(provider.capabilities, plan);
   await preflightRoute(parent, runtime, plan, signal);
 
+  // The Host default can change while the route is being resolved.
+  const maxDepth = runtime.subagents.resolveMaxDepth(plan.depthPolicy);
   const activation = await runtime.subagents.startActivation({
     provider: plan.backend,
     label: plan.label,
@@ -205,7 +207,7 @@ export async function startChild(
     ...(plan.agentPreset === undefined ? {} : { agentPreset: plan.agentPreset }),
     ...(plan.name === undefined ? {} : { name: plan.name }),
     ...(plan.agentOptions === undefined ? {} : { agentOptions: plan.agentOptions }),
-    ...(plan.maxDepth === undefined ? {} : { maxDepth: plan.maxDepth }),
+    ...(maxDepth === undefined ? {} : { maxDepth }),
   });
   return { kind: "activation", name: activation.name };
 }
@@ -238,7 +240,8 @@ export function apply(ctx: Context, rawConfig?: unknown): void {
     name: `tool:${TOOL_NAME}:depth`,
     order: ctx.systemPrompt.getContextOrder("SUBAGENT_DELEGATION"),
     text: ({ agent }) => {
-      if (agent === undefined) return "";
+      if (agent === undefined || ctx.subagents.getProvider(config.provider) === undefined)
+        return "";
       const maxDepth = ctx.subagents.resolveMaxDepth(config.maxDepth);
       if (maxDepth === undefined) return "";
       return depthNotice(delegationDepthOf(agent), maxDepth);
@@ -263,7 +266,7 @@ function assertProviderDepthSupport(ctx: Context, config: PstackSubagentConfig):
 }
 
 /** Mirror the native tool's warning once the caller reaches the depth cap. */
-export function depthNotice(depth: number, maxDepth: number): string {
+function depthNotice(depth: number, maxDepth: number): string {
   if (depth < maxDepth) return "";
   return `Delegation depth for \`${TOOL_NAME}\`: current ${depth}, maximum ${maxDepth}, remaining levels 0. Do not call \`${TOOL_NAME}\` at this depth; carry out the work directly.`;
 }
@@ -449,7 +452,7 @@ function assertCapabilities(capabilities: SubagentCapabilities, plan: Delegation
   const missing = [
     ...(plan.agentOptions !== undefined && !capabilities.agentOptions ? ["agentOptions"] : []),
     ...(plan.agentPreset !== undefined && !capabilities.agentPreset ? ["agentPreset"] : []),
-    ...(plan.maxDepth !== undefined && !capabilities.depthLimit ? ["maxDepth"] : []),
+    ...(plan.depthPolicy !== "provider-managed" && !capabilities.depthLimit ? ["maxDepth"] : []),
   ];
   if (missing.length > 0) {
     throw new Error(`subagent provider does not support ${missing.join(", ")}`);
