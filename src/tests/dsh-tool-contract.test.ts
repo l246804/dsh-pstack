@@ -120,15 +120,16 @@ const DIVERGENCES: readonly Divergence[] = [
   {
     topic: "maxDepth",
     native:
-      "accepts a number or 'provider-managed' in its row config, and its model surface has no per-call depth",
-    ours: "accepts the same row values and adds a per-call maxDepth, bounded by a numeric row limit",
+      "accepts a non-negative integer (0 forbids delegation) or 'provider-managed' in its row config, and its model surface has no per-call depth",
+    ours: "accepts a positive integer or 'provider-managed' and adds a per-call maxDepth, bounded by a numeric row limit; a zero row is rejected",
     reason:
-      "A caller can tighten one delegation's recursion budget without editing deployment config; 'provider-managed' keeps the native meaning and leaves depth to the provider.",
+      "A caller can tighten one delegation's recursion budget without editing deployment config; 'provider-managed' keeps the native meaning, and rejecting a zero row fails at load instead of leaving a tool that cannot delegate.",
     check: () => {
       expect(normalizeConfig({ provider: "spawn", maxDepth: "provider-managed" }).maxDepth).toBe(
         "provider-managed",
       );
       expect(normalizeConfig({ provider: "spawn", maxDepth: 2 }).maxDepth).toBe(2);
+      expect(() => normalizeConfig({ provider: "spawn", maxDepth: 0 })).toThrow(/maxDepth/);
       expect(() => normalizeConfig({ provider: "spawn", maxDepth: 1.5 })).toThrow(/maxDepth/);
     },
   },
