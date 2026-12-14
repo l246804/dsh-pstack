@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ToolArgsError } from "@deepseek-ai/dsh-tools";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import { readConfiguredRoles } from "../roles/role-store.ts";
 import {
   createPstackInterruptTool,
   createPstackSubagentTool,
+  depthNotice,
   normalizeConfig,
   parseDelegationArgs,
   planDelegation,
@@ -30,7 +30,6 @@ function args(overrides: Partial<DelegationArgs> = {}): DelegationArgs {
     provider: null,
     model: null,
     reasoningEffort: null,
-    maxDepth: null,
     ...overrides,
   };
 }
@@ -62,10 +61,14 @@ describe("normalizeConfig", () => {
     expect(normalizeConfig(undefined)).toEqual({ provider: "spawn" });
   });
 
-  it("keeps provider and a valid maxDepth", () => {
+  it("keeps provider and a non-negative maxDepth", () => {
     expect(normalizeConfig({ provider: "spawn", maxDepth: 2 })).toEqual({
       provider: "spawn",
       maxDepth: 2,
+    });
+    expect(normalizeConfig({ provider: "spawn", maxDepth: 0 })).toEqual({
+      provider: "spawn",
+      maxDepth: 0,
     });
   });
 
@@ -76,9 +79,10 @@ describe("normalizeConfig", () => {
     });
   });
 
-  it("rejects an empty provider or a non-positive maxDepth", () => {
+  it("rejects an empty provider or an invalid maxDepth", () => {
     expect(() => normalizeConfig({ provider: "" })).toThrow(/provider/);
-    expect(() => normalizeConfig({ provider: "spawn", maxDepth: 0 })).toThrow(/maxDepth/);
+    expect(() => normalizeConfig({ provider: "spawn", maxDepth: -1 })).toThrow(/maxDepth/);
+    expect(() => normalizeConfig({ provider: "spawn", maxDepth: 1.5 })).toThrow(/maxDepth/);
     expect(() => normalizeConfig({ provider: "spawn", maxDepth: "auto" })).toThrow(/maxDepth/);
   });
 });
@@ -99,7 +103,6 @@ describe("parseDelegationArgs", () => {
         provider: "cpa",
         model: "m",
         reasoning_effort: "high",
-        maxDepth: 2,
       }),
     ).toEqual({
       description: "d",
@@ -109,7 +112,6 @@ describe("parseDelegationArgs", () => {
       provider: "cpa",
       model: "m",
       reasoningEffort: "high",
-      maxDepth: 2,
     });
   });
 
@@ -130,14 +132,6 @@ describe("parseDelegationArgs", () => {
     expect(() =>
       parseDelegationArgs({ description: "d", prompt: "p", agent_preset: "nope" }),
     ).toThrow(/unknown agent preset/);
-  });
-
-  it("rejects a maxDepth that is not a positive safe integer", () => {
-    for (const value of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(() => parseDelegationArgs({ description: "d", prompt: "p", maxDepth: value })).toThrow(
-        /positive safe integer/,
-      );
-    }
   });
 
   it("rejects a name outside the native child naming rule", () => {
@@ -169,23 +163,19 @@ describe("planDelegation", () => {
     });
   });
 
-  it("caps maxDepth by the resolved limit and the row config", () => {
+  it("uses the resolved row or Host cap", () => {
     expect(planDelegation(args(), fakeRuntime(), { provider: "spawn", maxDepth: 2 }).maxDepth).toBe(
       2,
     );
-    expect(
-      planDelegation(args({ maxDepth: 1 }), fakeRuntime(), { provider: "spawn", maxDepth: 2 })
-        .maxDepth,
-    ).toBe(1);
-    expect(() =>
-      planDelegation(args({ maxDepth: 3 }), fakeRuntime(), { provider: "spawn", maxDepth: 2 }),
-    ).toThrow(/exceeds the delegation limit/);
+    expect(planDelegation(args(), fakeRuntime(), { provider: "spawn", maxDepth: 0 }).maxDepth).toBe(
+      0,
+    );
+    expect(planDelegation(args(), fakeRuntime(), { provider: "spawn" }).maxDepth).toBe(1);
   });
 
   it("defers depth to the provider for a provider-managed row", () => {
     const config = { provider: "spawn", maxDepth: "provider-managed" } as const;
     expect(planDelegation(args(), fakeRuntime(), config).maxDepth).toBeUndefined();
-    expect(planDelegation(args({ maxDepth: 3 }), fakeRuntime(), config).maxDepth).toBe(3);
   });
 });
 
@@ -362,16 +352,16 @@ describe("pstack interrupt tool", () => {
 });
 
 describe("delegation depth policy", () => {
-  it("reports a per-call limit above the row limit as an argument error", () => {
-    expect(() =>
-      planDelegation(args({ maxDepth: 3 }), fakeRuntime(), { provider: "spawn", maxDepth: 2 }),
-    ).toThrow(ToolArgsError);
-  });
-
   it("uses the explicit row limit and falls back to the Host default", () => {
     expect(planDelegation(args(), fakeRuntime(), { provider: "spawn", maxDepth: 2 }).maxDepth).toBe(
       2,
     );
     expect(planDelegation(args(), fakeRuntime(), { provider: "spawn" }).maxDepth).toBe(1);
+  });
+
+  it("warns only when the caller reaches the cap", () => {
+    expect(depthNotice(1, 2)).toBe("");
+    expect(depthNotice(2, 2)).toContain("Do not call `pstack_subagent` at this depth");
+    expect(depthNotice(3, 2)).toContain("current 3, maximum 2");
   });
 });

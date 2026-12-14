@@ -6,19 +6,22 @@
  * so an unconfigured session can delegate only to the parent route. pstack
  * roles need a different route per role, so this tool writes the route into the
  * activation's `agentOptions` and owns its own caller contract. It also adds
- * the `agent_preset` selector and a `maxDepth` cap. Everything else mirrors the
- * native delegation contract, including the activation result shape.
+ * the `agent_preset` selector. Everything else mirrors the native delegation
+ * contract, including the activation result shape.
  */
 
 import type { Agent, AgentOptions } from "@deepseek-ai/dsh-agent";
 import type { Context } from "@deepseek-ai/cordis";
 import type { LlmRuntime, ReasoningEffortId } from "@deepseek-ai/dsh-llm";
 import type { SessionId } from "@deepseek-ai/dsh-session";
+import { assertSubagentMaxDepth, delegationDepthOf } from "@deepseek-ai/dsh-subagent";
 import type {
   SubagentActivationSpec,
   SubagentCapabilities,
+  SubagentProvider,
   SubagentRuntime,
 } from "@deepseek-ai/dsh-subagent";
+import type {} from "@deepseek-ai/dsh-system-prompt";
 import { ToolArgsError } from "@deepseek-ai/dsh-tools";
 import type { JsonSchemaNode, ToolDefinition, ToolRunContext } from "@deepseek-ai/dsh-tools";
 
@@ -30,7 +33,7 @@ import { isRoute } from "./roles/route.ts";
 
 export const name = "pstack-subagent";
 
-export const inject = ["tools", "subagents", "llm"];
+export const inject = ["tools", "subagents", "llm", "systemPrompt"];
 
 export const TOOL_NAME = "pstack_subagent";
 
@@ -46,8 +49,8 @@ export type AgentKind = (typeof AGENT_KINDS)[number];
 
 /**
  * Row configuration. `provider` names the subagent backend, not a model route.
- * `maxDepth` mirrors the native tool: a positive cap, or `"provider-managed"`
- * to let an external backend enforce depth.
+ * `maxDepth` mirrors the native tool: a non-negative cap (`0` forbids
+ * delegation), or `"provider-managed"` to send no cap.
  */
 export interface PstackSubagentConfig {
   readonly provider: string;
@@ -64,7 +67,6 @@ export interface DelegationArgs {
   readonly provider: string | null;
   readonly model: string | null;
   readonly reasoningEffort: string | null;
-  readonly maxDepth: number | null;
 }
 
 export interface DelegationPlan extends Pick<
@@ -99,23 +101,11 @@ export function normalizeConfig(value: unknown): PstackSubagentConfig {
     throw new Error("pstack-subagent: provider must be a non-empty string");
   }
   const maxDepth = record["maxDepth"];
-  if (maxDepth !== undefined && !isDepthPolicy(maxDepth)) {
-    throw new Error(
-      'pstack-subagent: maxDepth must be a positive safe integer or "provider-managed"',
-    );
-  }
+  if (maxDepth !== "provider-managed") assertSubagentMaxDepth(maxDepth);
   return {
     provider: provider.trim(),
-    ...(maxDepth === undefined ? {} : { maxDepth }),
+    ...(maxDepth === undefined ? {} : { maxDepth: maxDepth as number | "provider-managed" }),
   };
-}
-
-function isDepthPolicy(value: unknown): value is number | "provider-managed" {
-  return value === "provider-managed" || isValidDepth(value);
-}
-
-function isValidDepth(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
 }
 
 function stringArg(value: unknown): string | null {
@@ -140,10 +130,6 @@ export function parseDelegationArgs(raw: unknown): DelegationArgs {
       throw new ToolArgsError([`unknown agent preset "${shown}"`]);
     }
   }
-  const maxDepth = record["maxDepth"];
-  if (maxDepth !== undefined && maxDepth !== null && !isValidDepth(maxDepth)) {
-    throw new ToolArgsError(["maxDepth must be a positive safe integer"]);
-  }
   const name = stringArg(record["name"]);
   if (name !== null && (!/^[a-z][a-z0-9-]{0,31}$/.test(name) || name === "lead")) {
     throw new ToolArgsError([
@@ -167,7 +153,6 @@ export function parseDelegationArgs(raw: unknown): DelegationArgs {
     provider,
     model,
     reasoningEffort,
-    maxDepth: typeof maxDepth === "number" ? maxDepth : null,
   };
 }
 
@@ -182,11 +167,7 @@ export function planDelegation(
     args.agent === "poteto-agent"
       ? injectPotetoModePath(args.prompt, runtime.potetoModeSkillPath)
       : args.prompt;
-  const limit = runtime.subagents.resolveMaxDepth(config.maxDepth);
-  const maxDepth = args.maxDepth ?? limit;
-  if (maxDepth !== undefined && limit !== undefined && maxDepth > limit) {
-    throw new ToolArgsError([`maxDepth ${maxDepth} exceeds the delegation limit of ${limit}`]);
-  }
+  const maxDepth = runtime.subagents.resolveMaxDepth(config.maxDepth);
   const agentOptions = buildAgentOptions(args.provider, args.model, args.reasoningEffort);
 
   return {
@@ -242,6 +223,7 @@ export async function delegate(
 
 export function apply(ctx: Context, rawConfig?: unknown): void {
   const config = normalizeConfig(rawConfig);
+  assertProviderDepthSupport(ctx, config);
   const runtime: DelegationRuntime = {
     subagents: ctx.subagents,
     llm: ctx.llm,
@@ -252,6 +234,38 @@ export function apply(ctx: Context, rawConfig?: unknown): void {
   };
   ctx.tools.register(createPstackSubagentTool(runtime, config));
   ctx.tools.register(createPstackInterruptTool(runtime));
+  ctx.systemPrompt.context({
+    name: `tool:${TOOL_NAME}:depth`,
+    order: ctx.systemPrompt.getContextOrder("SUBAGENT_DELEGATION"),
+    text: ({ agent }) => {
+      if (agent === undefined) return "";
+      const maxDepth = ctx.subagents.resolveMaxDepth(config.maxDepth);
+      if (maxDepth === undefined) return "";
+      return depthNotice(delegationDepthOf(agent), maxDepth);
+    },
+  });
+}
+
+/** Fail loud when the numeric cap needs a provider that cannot enforce depth. */
+function assertProviderDepthSupport(ctx: Context, config: PstackSubagentConfig): void {
+  const assert = (provider: SubagentProvider): void => {
+    if (ctx.subagents.resolveMaxDepth(config.maxDepth) === undefined) return;
+    if (provider.capabilities.depthLimit) return;
+    throw new Error(
+      `pstack-subagent: provider "${provider.name}" cannot enforce maxDepth (no depthLimit capability); set maxDepth: "provider-managed" to leave the recursion budget to the provider`,
+    );
+  };
+  ctx.on("subagent/provider-added", (provider) => {
+    if (provider.name === config.provider) assert(provider);
+  });
+  const provider = ctx.subagents.getProvider(config.provider);
+  if (provider !== undefined) assert(provider);
+}
+
+/** Mirror the native tool's warning once the caller reaches the depth cap. */
+export function depthNotice(depth: number, maxDepth: number): string {
+  if (depth < maxDepth) return "";
+  return `Delegation depth for \`${TOOL_NAME}\`: current ${depth}, maximum ${maxDepth}, remaining levels 0. Do not call \`${TOOL_NAME}\` at this depth; carry out the work directly.`;
 }
 
 /** Build the model-facing tool. Exported for tests. */
@@ -301,12 +315,6 @@ export function createPstackSubagentTool(
           type: ["string", "null"],
           description:
             "Optional advertised reasoning-effort token; requires `provider` and `model`. Omit it to use the target model's default when changing routes, or inherit the parent's current effort when keeping the same route.",
-        },
-        maxDepth: {
-          type: ["integer", "null"],
-          minimum: 1,
-          description:
-            "Optional delegation-depth cap. Omit or null to use the configured row limit, or the Host default when the row has no limit.",
         },
       },
       required: ["description", "prompt"],
@@ -394,8 +402,6 @@ const TOOL_DESCRIPTION = [
   "One call starts one child. Fan out by calling this tool several times in one message; each call is independent.",
   "",
   "`agent_preset` picks a DSH agent preset: `poteto-agent` mounts the pstack implementation delegate and receives the absolute path of the poteto-mode instructions; `comment-sicko` mounts the comment reviewer; `readonly` mounts a read-only research preset with the sandbox policy set to read-only; `general` joins the parent preset.",
-  "",
-  "Omit `maxDepth` to use the configured row limit, or the Host default when the row has no limit.",
   "",
   "Returns the started subagent name. Results arrive as a completion notice; do not poll.",
 ].join("\n");

@@ -22,7 +22,7 @@
 | `pstack-models` | `dsh-pstack/models` | `llm`、`tools` 注入与工具注册契约有效。 |
 | `pstack-role-service` | `dsh-pstack/role-service` | `llm`、`typert`、`pstackHome` 注入有效；真实 UI 可读取角色。 |
 | `pstack-role-catalog` | `dsh-pstack/role-catalog` | 角色工具注册和模型目录契约有效。 |
-| `pstack-subagent` | `dsh-pstack/subagent` | `provider: spawn`、`maxDepth: 2` 与官方委派服务契约有效。 |
+| `pstack-subagent` | `dsh-pstack/subagent` | `provider: spawn`、`maxDepth: 2`、装载期深度能力检查与 `systemPrompt` 深度提示均与官方委派服务契约一致。 |
 | `pstack-poteto-toggle` | `dsh-pstack/poteto-toggle` | 提示、投影、sidecar 服务有效；限制覆盖 native/PTC，支持延迟注册和插件重载。 |
 | `preset-poteto-agent`、`preset-comment-sicko`、`preset-readonly` | `dsh-pstack/preset` | 三个 preset 的 id、排序、文案和子插件组合有效。 |
 | `preset-*/persona` | `dsh-persona` | 实现、评论审阅和只读研究三段 `prefix` 均接入系统提示。 |

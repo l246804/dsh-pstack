@@ -69,11 +69,6 @@
           "reasoning_effort": {
             "type": ["string", "null"],
             "description": "Optional advertised reasoning-effort token; requires `provider` and `model`. Omit it to use the target model's default when changing routes, or inherit the parent's current effort when keeping the same route."
-          },
-          "maxDepth": {
-            "type": ["integer", "null"],
-            "minimum": 1,
-            "description": "Optional delegation-depth cap. Omit or null to use the configured row limit, or the Host default when the row has no limit."
           }
         },
         "required": ["description", "prompt"]
