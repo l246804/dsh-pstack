@@ -1,0 +1,9 @@
+---
+description: pstack role models
+alwaysApply: true
+---
+
+# budget: large (max)
+
+- bug-fix: cursor/legacy-model-a [low]
+- feature, refactoring: cursor/legacy-model-b [max]

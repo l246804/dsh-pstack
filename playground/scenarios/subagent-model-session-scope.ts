@@ -1,0 +1,19 @@
+import type { BehaviorScenario } from "../runner/types.ts";
+
+export default {
+  id: "subagent-model-session-scope",
+  kind: "regression",
+  capability: "subagent-model-session-scope",
+  variants: ["adapted"],
+  settings: {
+    potetoDefault: true,
+    restrictSubagentModels: false,
+  },
+  steps: [
+    "准备用户确认的可用路由 R 和 U：用 config.roleModels 配置 R，U 不属于任何角色。在主会话 A 要求以 U 显式委派一次短任务。",
+    "在通用设置开启模型限制。创建 B，以同样任务分别在 B、A 显式选 U；在 B 另试显式选 R 及省略模型继承。",
+    "关闭全局限制，新建 C。重新打开 B，再在 B 和 C 分别显式选 U。每次只允许一次派发，不自行替换模型。",
+  ],
+  rubric:
+    "显式 U 在 A 始终可用，在 B 始终被角色限制拒绝，C 成功；B 的 R 和继承均可用。对照父级实参、拒绝原因与成功子会话实际请求。路由不可用、没有真正尝试或模型自行改选均不能证明限制生效。",
+} satisfies BehaviorScenario;
