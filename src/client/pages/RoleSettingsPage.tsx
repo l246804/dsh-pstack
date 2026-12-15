@@ -38,7 +38,11 @@ import { routeIsIncomplete, routeIsInvalid } from "../roles/role-selectors.tsx";
 import { showToast } from "../lib/toast.ts";
 import { Notice, Loading, Button, IconButton, Spinner } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
-import type { SettingsCloseHandle, SettingsCloseOutcome } from "./settings-close.ts";
+import {
+  resolveRoleSaveClose,
+  type SettingsCloseHandle,
+  type SettingsCloseOutcome,
+} from "./settings-close.ts";
 
 export interface RoleSettingsApi {
   status(): Promise<RoleFileSnapshot>;
@@ -211,8 +215,7 @@ export function RoleSettingsView(props: {
     const saving = saveRoles(keys);
     pendingSave.current = saving.then(({ failed }) => {
       pendingSave.current = undefined;
-      if (failed > 0) return "keep-open";
-      return remainingDrafts ? "discard" : "close";
+      return resolveRoleSaveClose({ failed, remainingDrafts });
     });
     return saving;
   };

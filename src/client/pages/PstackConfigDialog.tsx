@@ -16,7 +16,7 @@ import {
 import { Button, SegmentedTabs, Spinner } from "../components/ui.tsx";
 import { useDiscardConfirm } from "../components/DiscardConfirmation.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
-import type { SettingsCloseHandle } from "./settings-close.ts";
+import { resolveDialogClose, type SettingsCloseHandle } from "./settings-close.ts";
 
 export interface PstackConfigDialogProps {
   readonly roleApi: RoleSettingsApi;
@@ -57,11 +57,10 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
       const roles = roleSettings.current?.prepareToClose();
       if (general instanceof Promise || roles instanceof Promise) setWaitingForSave(true);
       const [generalOutcome, rolesOutcome] = await Promise.all([general, roles]);
-      if (generalOutcome === "keep-open" || rolesOutcome === "keep-open") {
-        setTab(generalOutcome === "keep-open" ? "general" : "roles");
-        return;
-      }
-      if (generalOutcome === "discard" || rolesOutcome === "discard") requestDiscard(onClose);
+      // A page that is not mounted has nothing to keep open.
+      const decision = resolveDialogClose(generalOutcome, rolesOutcome);
+      if (decision.action === "keep-open") setTab(decision.tab);
+      else if (decision.action === "discard") requestDiscard(onClose);
       else onClose();
     } finally {
       closing.current = false;
