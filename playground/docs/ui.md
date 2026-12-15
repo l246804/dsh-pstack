@@ -9,10 +9,12 @@ node_modules/.bin/agent-browser skills get core
 node_modules/.bin/agent-browser session id --scope worktree --prefix pstack-ui
 ```
 
+命令不存在时先运行 `vp install`。启动失败或连接异常时先运行 `node_modules/.bin/agent-browser doctor`；报告缺少 Chrome 时运行 `node_modules/.bin/agent-browser install`，Linux 缺系统依赖时加 `--with-deps`。
+
 ## 开始检查
 
-1. 按 [run.md](./run.md) 取得带认证参数的 worker URL。每个 worker 使用独立的浏览器 session；场景 worker 使用 `prepare` 输出的 URL，临时 UI 检查使用 ui worker 输出的 URL。
-2. 用 `<session>` 打开 URL，先看交互快照，再按 agent-browser 的 ref 操作：
+1. 按 [run.md](./run.md) 取得带认证参数的 worker URL。每个 worker 使用独立的浏览器 session；场景 worker 使用 `prepare` 输出的 URL，临时 UI 检查使用 ui worker 输出的 URL。同一 worktree 同时操作多个 worker 时，用不同的 `--prefix` 生成各自的 session，避免页面和标签页互相抢占。
+2. 用 `<session>` 打开 URL；若出现预览说明弹窗，按页面提示继续，等会话输入框出现。先看交互快照，再按 agent-browser 的 ref 操作：
 
 ```sh
 node_modules/.bin/agent-browser --session <session> open '<worker-url>'
@@ -28,6 +30,8 @@ node_modules/.bin/agent-browser --session <session> snapshot -i
 ```sh
 node_modules/.bin/agent-browser --session <session> --headed open '<worker-url>'
 ```
+
+需要指定宿主机 Chrome 时，为命令加 `--executable-path <path>`。
 
 连接已有的 Chrome 或远程 CDP 服务时，用 `--cdp` 传入端口或 WebSocket/HTTP 地址。多个 session 共用同一个 Chrome 时加 `--pin-tab`：
 
@@ -45,6 +49,8 @@ node_modules/.bin/agent-browser --session <session> open '<worker-url>'
 worker URL 在宿主上默认只监听 `127.0.0.1`。CDP 浏览器在另一台机器时，需要让该机器能访问 worker URL，或通过本地端口转发和隧道连接。
 
 ## 检查方式
+
+在会话输入框输入或粘贴任务并发送；`fill` 不生效时先聚焦输入框，用 `keyboard type` 或 `keyboard inserttext` 输入。按 Enter 后若文字仍留在输入框，点击带「发送消息」标签的按钮，避免重复发送。
 
 以未保存草稿的放弃确认框为例：修改角色路由后关闭配置页，查看确认框截图，实际操作取消和放弃，确认草稿保留或丢弃符合预期。
 
@@ -89,9 +95,15 @@ node_modules/.bin/agent-browser --session <session> eval '(() => {
       element.scrollHeight > element.clientHeight + 4;
   };
   const main = document.querySelector("main, [role=main], [data-slot=main], [class*=mainPanel]");
-  const candidates = (main ? [main, ...main.querySelectorAll("*")] : [...document.querySelectorAll("*")])
-    .filter(scrollable)
-    .sort((left, right) => right.scrollHeight - right.clientHeight - (left.scrollHeight - left.clientHeight));
+  const mainCandidates = main ? [main, ...main.querySelectorAll("*")].filter(scrollable) : [];
+  const pageCandidates = [...document.querySelectorAll("*")].filter((element) => {
+    if (!scrollable(element)) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.left >= window.innerWidth * 0.2 && rect.width >= window.innerWidth * 0.4;
+  });
+  const candidates = (mainCandidates.length > 0 ? mainCandidates : pageCandidates).sort(
+    (left, right) => right.scrollHeight - right.clientHeight - (left.scrollHeight - left.clientHeight),
+  );
   return {
     width: Math.max(window.innerWidth, document.documentElement.scrollWidth || 0),
     height: window.innerHeight,

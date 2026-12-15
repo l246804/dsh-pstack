@@ -16,9 +16,10 @@ vp run playground:prepare -- --variant adapted --environment base --scenarios po
 
 ## 执行与取证
 
-1. 按 [ui.md](./ui.md) 创建独立浏览器 session 并打开该场景的 URL；场景已有 worker 时直接使用，临时 UI 检查才使用 ui worker。确认界面工作区是容器内的工作目录，宿主未自动建立时在界面中添加该路径。核对实际预设、模型和推理等级，初值不符先查配置，不手动调到预期值掩盖问题。
-2. 按场景 `steps` 在真实页面逐项操作，只把任务本身发给被测会话；记录每次操作前后的会话身份、应出现和不应出现的行为。持续无进展或偏离时停止并记录原因。
-3. 按 [judge.md](./judge.md) 核对本次会话、截图和产物，更新单项结果与索引。结束后按 [ui.md](./ui.md) 关闭浏览器 session，再停止容器；停止保留本地文件。
+1. 按 [ui.md](./ui.md) 创建独立浏览器 session 并打开该场景的 URL；场景已有 worker 时直接使用，临时 UI 检查才使用 ui worker。确认界面工作区是容器内的工作目录，宿主未自动建立时在界面中添加该路径；侧栏折叠时先展开，需要新建会话时在目标工作区下创建，首轮从该工作区发出。核对实际预设、模型和推理等级，初值不符先查配置，不手动调到预期值掩盖问题。页面停在登录或认证错误时，先检查 provider 凭据、`copyCredentials` 和 `credentialsFile` 配置。
+2. 按场景 `steps` 在真实页面逐项操作，只把任务本身发给被测会话；记录每次操作前后的会话身份、应出现和不应出现的行为。被测会话弹出提问卡片时，按场景 `steps` 的要求作答；场景未指定时选择推荐项或第一项，没有选项时输入明确的默认回复（例如「按你的最佳判断继续」）并提交，记录每项问答。
+3. 主回合结束后若还有异步子代理，等子代理结束后再截图和判定；场景 `steps` 或 `rubric` 对等待时点有明确要求时按场景要求。需要查看实际进度或工具调用时，按 [judge.md](./judge.md) 的方法读取 prepare 输出 home 下的原始会话记录；持续无进展或偏离时停止并记录原因。
+4. 按 [judge.md](./judge.md) 核对本次会话、截图和产物，更新单项结果与索引。结束后按 [ui.md](./ui.md) 关闭浏览器 session，再停止容器；停止保留本地文件。
 
 ```sh
 vp run playground:stop -- --variant adapted --environment base --scenario poteto-session-scope
