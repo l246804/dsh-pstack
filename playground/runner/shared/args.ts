@@ -15,14 +15,6 @@ export function variantArg(value: string | undefined): Variant {
   return value;
 }
 
-export function workerArg(raw = "0"): number {
-  const worker = Number(raw);
-  if (!raw.trim() || !Number.isSafeInteger(worker) || worker < 0) {
-    throw new Error("--worker must be a non-negative integer");
-  }
-  return worker;
-}
-
 export function parseList(value: string): string[] {
   return [
     ...new Set(

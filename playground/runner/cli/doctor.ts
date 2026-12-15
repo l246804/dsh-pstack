@@ -2,7 +2,6 @@ import { loadProviderPlan } from "../config/provider.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-import { agentBrowserBin, chromeExecutable } from "../browser/session.ts";
 import { DEFAULT_CONFIG_FILE as CONFIG_FILE } from "../shared/paths.ts";
 import { DEFAULT_CREDENTIALS_FILE, readConfig } from "../config/config.ts";
 import { runtimeSettings } from "../config/runtime.ts";
@@ -62,16 +61,6 @@ check(
   sandboxProblems.length === 0,
   sandboxProblems.length === 0 ? "docker image ready" : sandboxProblems.join("; "),
 );
-
-const browser = agentBrowserBin();
-check("agent-browser", existsSync(browser), browser);
-
-try {
-  const chrome = chromeExecutable();
-  check("chrome", existsSync(chrome), chrome);
-} catch (error) {
-  check("chrome", false, error instanceof Error ? error.message : String(error));
-}
 
 check("config", true, CONFIG_FILE);
 const credentials = config.credentialsFile ?? DEFAULT_CREDENTIALS_FILE;

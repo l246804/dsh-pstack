@@ -169,36 +169,8 @@ export default defineConfig({
         cache: false,
         dependsOn: ["build", "playground:ui:close"],
       },
-      "playground:bootstrap": {
-        command: "vpx playground/runner/cli/bootstrap.ts",
-        cache: false,
-      },
       "playground:stop": {
         command: "vpx playground/runner/cli/stop.ts",
-        cache: false,
-      },
-      "playground:status": {
-        command: "vpx playground/runner/cli/status.ts",
-        cache: false,
-      },
-      "playground:session-tail": {
-        command: "vpx playground/runner/cli/session-tail.ts",
-        cache: false,
-      },
-      "playground:stop-task": {
-        command: "vpx playground/runner/cli/stop-task.ts",
-        cache: false,
-      },
-      "playground:run": {
-        command: "vpx playground/runner/cli/run-scenario.ts",
-        cache: false,
-      },
-      "playground:run-batch": {
-        command: "vpx playground/runner/cli/run-batch.ts",
-        cache: false,
-      },
-      "playground:collect": {
-        command: "vpx playground/runner/cli/collect.ts",
         cache: false,
       },
       "playground:gap-lock": {

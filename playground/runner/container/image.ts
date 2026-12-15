@@ -1,8 +1,17 @@
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 import { docker, dockerStream } from "./docker-command.ts";
 import { REPOSITORY_ROOT } from "../shared/paths.ts";
-import { dshVersion } from "../worker/run-metadata.ts";
+import { runtimeSettings } from "../config/runtime.ts";
+
+function dshVersion(): string {
+  const result = spawnSync(runtimeSettings().dshBin, ["--version"], { encoding: "utf8" });
+  if (result.status !== 0 || !result.stdout.trim()) {
+    throw new Error("cannot read the actual dsh version; prepare is blocked");
+  }
+  return result.stdout.trim();
+}
 
 export const IMAGE_REPOSITORY = "dsh-playground";
 const DOCKERFILE_DIR = join(REPOSITORY_ROOT, "playground", "docker");

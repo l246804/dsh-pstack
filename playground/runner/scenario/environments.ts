@@ -1,4 +1,4 @@
-import type { RunEnvironment, EnvironmentMatrix } from "../types.ts";
+import type { EnvironmentMatrix } from "../types.ts";
 
 /** Capability probes run in base unless a probe explicitly requires a special environment. */
 export const environments: readonly EnvironmentMatrix[] = [
@@ -37,7 +37,7 @@ export function environmentOffset(id: string): number {
   return index;
 }
 
-export function environmentMatrix(id: string): RunEnvironment["matrix"] {
+export function environmentMatrix(id: string): EnvironmentMatrix {
   if (id.trim() === "") throw new Error("playground environment id is required");
   const matrix = environments.find((entry) => entry.id === id);
   if (!matrix) throw new Error(`unknown playground environment: ${id}`);

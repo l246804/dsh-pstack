@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Variant, PlaygroundConfig } from "../types.ts";
+import type { BehaviorScenario, Variant, PlaygroundConfig } from "../types.ts";
 import { environmentMatrix, environmentOffset } from "../scenario/environments.ts";
 import { workersDirectory } from "../shared/paths.ts";
 
@@ -13,8 +13,9 @@ import {
   writeRoleFile,
   writePstackSettings,
 } from "./home.ts";
-import { registerWorkspaces } from "../storage/workspaces.ts";
-import { loadProviderPlan, type ProviderPlan } from "../config/provider.ts";
+import { materializeWorkspace } from "./workspace.ts";
+import { scenarioApplies } from "../scenario/applicability.ts";
+import { loadProviderPlan } from "../config/provider.ts";
 import {
   cloneInstalledProfile,
   ensureWebProfile,
@@ -22,14 +23,7 @@ import {
   packPlugin,
 } from "./profile.ts";
 import { startWeb, stopWeb } from "../container/index.ts";
-import { computeWorkers } from "./capacity.ts";
-import {
-  clearBootstrapReady,
-  listWorkers,
-  resetVariant,
-  workerPaths,
-  type WorkerPaths,
-} from "./worker.ts";
+import { resetWorker, workerPaths, type WorkerPaths } from "./worker.ts";
 
 async function waitReachable(url: string): Promise<boolean> {
   const deadline = Date.now() + 30_000;
@@ -44,114 +38,88 @@ async function waitReachable(url: string): Promise<boolean> {
   return false;
 }
 
-async function startWorkers(
-  paths: WorkerPaths[],
-  plan: ProviderPlan,
-  networkMode: NonNullable<Parameters<typeof startWeb>[3]>,
-  workerPortBase: number,
-): Promise<Array<{ worker: WorkerPaths; url: string; port: number }>> {
-  const started = await Promise.all(
-    paths.map(async (worker, index) => ({
-      worker,
-      ...(await startWeb(worker, plan, workerPortBase + index, networkMode)),
-    })),
-  );
-  const ports = started.map((entry) => entry.port);
-  if (new Set(ports).size !== ports.length) throw new Error("workers bound duplicate ports");
-  for (const entry of started) {
-    if (!(await waitReachable(entry.url))) {
-      throw new Error(`worker ${entry.worker.index} is not reachable at ${entry.url}`);
-    }
-  }
-  return started;
-}
-
 export interface PrepareInput {
   variant: Variant;
   environment: string;
-  scenarioIds: string[];
+  scenarios: readonly BehaviorScenario[];
   config: PlaygroundConfig;
   port?: number;
   reset?: boolean;
-  reuse?: boolean;
 }
+
 export async function prepareWorkers(
   input: PrepareInput,
-): Promise<Array<{ worker: WorkerPaths; url: string; port: number }>> {
-  const { variant, config, scenarioIds, port, reset = false, reuse = false } = input;
-  if (reset && reuse) throw new Error("--reset and --reuse are mutually exclusive");
+): Promise<Array<{ worker: WorkerPaths; url: string }>> {
+  const { variant, config, scenarios, reset } = input;
   const matrix = environmentMatrix(input.environment);
-  if (
-    variant === "native" &&
-    matrix.enabledPluginPackages.length > 0 &&
-    matrix.kind !== "capability"
-  ) {
-    throw new Error(
-      "native only accepts additional packages in an explicit capability environment",
-    );
-  }
-
-  const plan = loadProviderPlan(config);
-  const count = computeWorkers(scenarioIds.length);
-  const portStride = Math.max(WORKER_PORT_STRIDE, count);
-  const variantPortOffset = variant === "adapted" ? Math.max(WORKER_VARIANT_PORT_OFFSET, count) : 0;
-  const portBase =
-    port ??
-    config.runtime.workerPortBase + variantPortOffset + environmentOffset(matrix.id) * portStride;
-  if (!Number.isSafeInteger(portBase) || portBase < 1 || portBase + count - 1 > 65_535) {
-    throw new Error(
-      `${port === undefined ? "runtime.workerPortBase" : "--port"} must leave room for every worker`,
-    );
-  }
-
-  const workers = Array.from({ length: count }, (_, index) =>
-    workerPaths(index, matrix.id, variant),
-  );
-  if (reuse) {
-    for (const worker of workers) {
-      if (
-        !existsSync(worker.variantFile) ||
-        readFileSync(worker.variantFile, "utf8").trim() !== variant
-      ) {
-        throw new Error(
-          `cannot reuse ${variant}/${matrix.id}/w${worker.index}: worker is not prepared for ${variant}`,
-        );
-      }
+  const manual = matrix.id === "preview" || matrix.id === "ui";
+  if (manual && (variant !== "adapted" || scenarios.length))
+    throw new Error("preview and ui require adapted without scenarios");
+  if (!manual && !scenarios.length)
+    throw new Error("select at least one scenario with --scenarios");
+  if (new Set(scenarios.map((scenario) => scenario.id)).size !== scenarios.length)
+    throw new Error("duplicate scenario");
+  for (const scenario of scenarios) {
+    if (!scenarioApplies(scenario, variant, matrix.id)) {
+      throw new Error(`scenario ${scenario.id} does not run in ${variant}/${matrix.id}`);
     }
   }
-  clearBootstrapReady(matrix.id, variant);
-  for (const worker of listWorkers({ environmentId: matrix.id, variant })) {
-    if (reset || worker.index >= count) stopWeb(worker);
+  const plan = loadProviderPlan(config);
+  const base =
+    input.port ??
+    config.runtime.workerPortBase +
+      (variant === "adapted" ? WORKER_VARIANT_PORT_OFFSET : 0) +
+      environmentOffset(matrix.id) * WORKER_PORT_STRIDE;
+  const jobs = (manual ? [undefined] : scenarios).map((scenario, index) => ({
+    worker: workerPaths(scenario?.id ?? "w0", matrix.id, variant),
+    scenario,
+    port: base + index,
+  }));
+  if (!Number.isSafeInteger(base) || base < 1 || base + jobs.length - 1 > 65535)
+    throw new Error("base port must leave room for every worker");
+  for (const { worker } of jobs) {
+    if (!manual && !reset && (existsSync(worker.root) || existsSync(worker.isolatedRoot)))
+      throw new Error(
+        `${worker.id} already exists; review its evidence before rerunning with --reset`,
+      );
   }
-  if (reset) resetVariant(matrix.id, variant);
-  if (reuse) for (const worker of workers) stopWeb(worker);
-  mkdirSync(workersDirectory(), { recursive: true });
-  const pluginTarball =
-    !reuse && variant === "adapted"
-      ? packPlugin(join(workersDirectory(), variant, matrix.id, "package"))
+
+  const tarball =
+    variant === "adapted"
+      ? packPlugin(join(workersDirectory(), variant, matrix.id, ".package"))
       : null;
-  let installed: WorkerPaths | null = null;
-  for (const worker of workers) {
+  // Clone the installed profile before applying any scenario-specific configuration.
+  let installed: WorkerPaths | undefined;
+  for (const { worker } of jobs) {
+    if (existsSync(worker.urlFile)) stopWeb(worker);
+    if (reset) resetWorker(worker);
     mkdirSync(worker.home, { recursive: true });
     if (variant === "native") mountNativeTree(worker);
-    if (!reuse) {
-      if (installed === null) {
-        ensureWebProfile(worker);
-        if (pluginTarball !== null) installPluginPackage(worker, pluginTarball);
-        for (const name of matrix.enabledPluginPackages) {
-          installPluginPackage(worker, name);
-        }
-        installed = worker;
-      } else {
-        cloneInstalledProfile(installed, worker);
-      }
-      writeFileSync(worker.variantFile, `${variant}\n`);
-      if (config.copyCredentials) copyCredentials(worker, config.credentialsFile);
+    if (installed) cloneInstalledProfile(installed, worker);
+    else {
+      ensureWebProfile(worker);
+      if (tarball) installPluginPackage(worker, tarball);
+      for (const name of matrix.enabledPluginPackages) installPluginPackage(worker, name);
+      installed = worker;
     }
-    writeHomePatch(worker, plan, variant, config.runtime.networkMode);
-    writeRoleFile(worker, config);
-    writePstackSettings(worker, variant === "adapted");
-    registerWorkspaces(worker, scenarioIds);
   }
-  return startWorkers(workers, plan, config.runtime.networkMode, portBase);
+  for (const { worker, scenario } of jobs) {
+    if (config.copyCredentials) copyCredentials(worker, config.credentialsFile);
+    writeHomePatch(worker, plan, variant, config.runtime.networkMode, scenario?.agentTeamsDefault);
+    writeRoleFile(worker, config);
+    writePstackSettings(worker, variant === "adapted", scenario?.settings);
+    materializeWorkspace(worker, scenario?.workspace);
+  }
+  const started: Array<{ worker: WorkerPaths; url: string }> = [];
+  try {
+    for (const { worker, port } of jobs) {
+      const { url } = await startWeb(worker, plan, port, config.runtime.networkMode);
+      started.push({ worker, url });
+      if (!(await waitReachable(url))) throw new Error(`worker ${worker.id} is unreachable`);
+    }
+    return started;
+  } catch (error) {
+    for (const { worker } of started) stopWeb(worker);
+    throw error;
+  }
 }

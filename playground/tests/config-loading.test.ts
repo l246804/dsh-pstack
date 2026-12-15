@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { readBrowserConfig, readConfig, readRuntimeConfig } from "../runner/config/config.ts";
+import { readConfig, readRuntimeConfig } from "../runner/config/config.ts";
 import { runtimeSettings, setRuntimeSettings } from "../runner/config/runtime.ts";
 import { runtimeFixture } from "./runtime-fixture.ts";
 
@@ -21,7 +21,7 @@ function fixture() {
 }
 
 describe("configuration loading boundaries", () => {
-  it("loads paths and browser settings without resolving unavailable model credentials", async () => {
+  it("loads paths without resolving unavailable model credentials", async () => {
     const { directory, runtime } = fixture();
     vi.stubEnv("PLAYGROUND_MISSING_TEST_CREDENTIAL", undefined);
     const file = join(directory, "config.json");
@@ -29,7 +29,6 @@ describe("configuration loading boundaries", () => {
       file,
       JSON.stringify({
         runtime,
-        browser: { mode: "cdp", cdpUrl: "http://127.0.0.1:9222" },
         providers: {
           fixture: {
             kind: "pi-ai",
@@ -45,7 +44,6 @@ describe("configuration loading boundaries", () => {
     );
     await expect(readRuntimeConfig(file)).resolves.toEqual(runtime);
     expect(runtimeSettings().workersDir).toBe(runtime.workersDir);
-    await expect(readBrowserConfig(file)).resolves.toMatchObject({ browser: { mode: "cdp" } });
     await expect(readConfig(file)).rejects.toThrow("missing-credentials.yaml");
   });
 
@@ -57,7 +55,6 @@ describe("configuration loading boundaries", () => {
       `export default { runtime: ${JSON.stringify(runtime)}, get providers() { throw new Error('host provider unavailable'); } };`,
     );
     await expect(readRuntimeConfig(file)).resolves.toEqual(runtime);
-    await expect(readBrowserConfig(file)).resolves.toEqual({ runtime });
     await expect(readConfig(file)).rejects.toThrow("host provider unavailable");
   });
 

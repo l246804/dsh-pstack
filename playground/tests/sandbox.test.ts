@@ -18,19 +18,16 @@ function workerPaths(): WorkerPaths {
   const root = join(temporary, "worker");
   const isolatedRoot = join(temporary, "isolated");
   return {
-    index: 0,
+    id: "w0",
     environmentId: "base",
     variant: "adapted",
     root,
     isolatedRoot,
     home: join(root, "home"),
-    browserDir: join(root, "browser"),
     workspaceRoot: join(isolatedRoot, "workspace"),
     nativeMount: join(isolatedRoot, "native"),
-    evidenceDir: join(root, "evidence"),
     urlFile: join(root, "web-url.txt"),
     logFile: join(root, "web.log"),
-    variantFile: join(root, "variant.txt"),
     containerName: "dsh-playground-adapted-base-w0",
     containerHome: "/dsh/home",
     containerWorkspace: "/dsh/workspace",

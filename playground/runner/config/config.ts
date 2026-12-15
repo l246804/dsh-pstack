@@ -7,7 +7,6 @@ import { load as yamlLoad } from "js-yaml";
 import { setRuntimeSettings } from "./runtime.ts";
 import { DEEPSEEK_REASONING_EFFORTS } from "./provider.ts";
 import type {
-  BrowserConfig,
   DeepSeekModel,
   PlaygroundConfig,
   ProviderConfig,
@@ -258,40 +257,8 @@ function provider(value: unknown, label: string, credentialsFile: string): Provi
   throw new Error(`${label}.kind must be pi-ai, deepseek-api-key, or deepseek-account`);
 }
 
-function browser(value: unknown): BrowserConfig {
-  const parsed = object(value, "browser");
-  const mode = parsed.mode === undefined ? "managed" : string(parsed.mode, "browser.mode");
-  if (mode !== "managed" && mode !== "cdp") {
-    throw new Error("browser.mode must be managed or cdp");
-  }
-  if (mode === "cdp" && parsed.cdpUrl === undefined) {
-    throw new Error("browser.cdpUrl is required when browser.mode is cdp");
-  }
-  return {
-    mode,
-    ...optionalStringField(parsed, "cdpUrl", "browser"),
-    ...(parsed.headed === undefined ? {} : { headed: boolean(parsed.headed, "browser.headed") }),
-  };
-}
-
-function timeout(value: unknown, label: string): number {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
-    throw new Error(`${label} must be a positive integer number of milliseconds`);
-  }
-  return value;
-}
-
 function runtime(value: unknown): RuntimeConfig {
   const parsed = object(value, "runtime");
-  const scenarioTimeoutMs = timeout(parsed.scenarioTimeoutMs, "runtime.scenarioTimeoutMs");
-  const turnTimeoutMs = timeout(
-    number(parsed.turnTimeoutMs, "runtime.turnTimeoutMs"),
-    "runtime.turnTimeoutMs",
-  );
-  const subagentTimeoutMs = timeout(
-    number(parsed.subagentTimeoutMs, "runtime.subagentTimeoutMs"),
-    "runtime.subagentTimeoutMs",
-  );
   const networkMode = parsed.networkMode;
   if (networkMode !== "host" && networkMode !== "bridge") {
     throw new Error("runtime.networkMode must be host or bridge");
@@ -305,36 +272,15 @@ function runtime(value: unknown): RuntimeConfig {
   ) {
     throw new Error("runtime.workerPortBase must be a valid port number");
   }
-  const capacity = object(parsed.workerCapacity, "runtime.workerCapacity");
-  const coreHeadroom = number(capacity.coreHeadroom, "runtime.workerCapacity.coreHeadroom");
-  const memoryFraction = number(capacity.memoryFraction, "runtime.workerCapacity.memoryFraction");
-  const memoryPerWorkerGB = number(
-    capacity.memoryPerWorkerGB,
-    "runtime.workerCapacity.memoryPerWorkerGB",
-  );
-  if (coreHeadroom === undefined || !Number.isSafeInteger(coreHeadroom) || coreHeadroom < 0) {
-    throw new Error("runtime.workerCapacity.coreHeadroom must be a non-negative integer");
-  }
-  if (memoryFraction === undefined || memoryFraction <= 0 || memoryFraction > 1) {
-    throw new Error("runtime.workerCapacity.memoryFraction must be in (0, 1]");
-  }
-  if (memoryPerWorkerGB === undefined || memoryPerWorkerGB <= 0) {
-    throw new Error("runtime.workerCapacity.memoryPerWorkerGB must be positive");
-  }
   return {
-    scenarioTimeoutMs,
-    turnTimeoutMs,
-    subagentTimeoutMs,
     networkMode,
     workerPortBase,
-    workerCapacity: { coreHeadroom, memoryFraction, memoryPerWorkerGB },
     workspaceRoot: string(parsed.workspaceRoot, "runtime.workspaceRoot"),
     workersDir: string(parsed.workersDir, "runtime.workersDir"),
     dockerBin: string(parsed.dockerBin, "runtime.dockerBin"),
     dshBin: string(parsed.dshBin, "runtime.dshBin"),
     vpxBin: string(parsed.vpxBin, "runtime.vpxBin"),
     pnpmBin: string(parsed.pnpmBin, "runtime.pnpmBin"),
-    ...optionalStringField(parsed, "chromePath", "runtime"),
   };
 }
 
@@ -368,7 +314,6 @@ export function parseConfig(value: unknown, credentialsFileOption?: string): Pla
     testModel,
     providers,
     ...(Object.keys(roleModels).length === 0 ? {} : { roleModels }),
-    ...(input.browser === undefined ? {} : { browser: browser(input.browser) }),
     runtime: runtime(input.runtime),
     ...(input.copyCredentials === undefined
       ? {}
@@ -394,19 +339,6 @@ export async function readRuntimeConfig(file: string): Promise<RuntimeConfig> {
   const value = runtime((await readConfigInput(file)).runtime);
   setRuntimeSettings(value);
   return value;
-}
-
-/** Browser-only commands use the worker's already prepared model configuration. */
-export async function readBrowserConfig(
-  file: string,
-): Promise<Pick<PlaygroundConfig, "runtime" | "browser">> {
-  const input = await readConfigInput(file);
-  const settings = runtime(input.runtime);
-  setRuntimeSettings(settings);
-  return {
-    runtime: settings,
-    ...(input.browser === undefined ? {} : { browser: browser(input.browser) }),
-  };
 }
 
 export async function readConfig(file: string): Promise<PlaygroundConfig> {

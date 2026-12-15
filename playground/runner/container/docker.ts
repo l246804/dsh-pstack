@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 import type { ProviderPlan } from "../config/provider.ts";
-import { stopRequestFile, type WorkerPaths } from "../worker/worker.ts";
+import { type WorkerPaths } from "../worker/worker.ts";
 import { docker } from "./docker-command.ts";
 import { requireImage } from "./image.ts";
 import {
@@ -50,7 +50,7 @@ function sleep(ms: number): Promise<void> {
 
 /**
  * One Docker container per worker. Only the fixed /dsh paths are mounted, so every
- * absolute path recorded in a session or a RunRecord is container-local.
+ * absolute path recorded in a session is container-local.
  */
 export class DockerSandbox {
   start(
@@ -87,7 +87,6 @@ export class DockerSandbox {
         url.port = String(port);
         mkdirSync(paths.root, { recursive: true });
         writeFileSync(paths.logFile, `${tail}\n`);
-        rmSync(stopRequestFile(paths), { force: true });
         writeFileSync(paths.urlFile, `${url.toString()}\n`);
         return { url: url.toString(), port };
       }

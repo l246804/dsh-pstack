@@ -60,12 +60,6 @@ function piModels(provider: ProviderConfig): ProviderModel[] | undefined {
   return provider.kind === "pi-ai" ? provider.models : undefined;
 }
 
-export function providerSecrets(config: PlaygroundConfig): string[] {
-  return Object.values(config.providers).flatMap((provider) =>
-    provider.kind === "deepseek-account" ? [] : [provider.apiKey],
-  );
-}
-
 export function loadProviderPlan(config: PlaygroundConfig): ProviderPlan {
   const modelsByProvider = new Map<string, Map<string, string[]>>();
 

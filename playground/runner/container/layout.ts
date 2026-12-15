@@ -1,7 +1,11 @@
 /** Fixed Linux paths every worker sees inside its container. Host paths never leak in. */
+const documents = "/dsh/documents";
 export const CONTAINER_LAYOUT = {
   home: "/dsh/home",
-  workspace: "/dsh/workspace",
+  documents,
+  // DSH creates its first workspace under the configured Documents directory.
+  workspace: `${documents}/deepseek-harness/default-workspace`,
+  preview: "/dsh/workspace",
   native: "/dsh/native",
   tmp: "/dsh/tmp",
   runtime: "/dsh/runtime",

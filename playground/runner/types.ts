@@ -1,3 +1,5 @@
+import type { PstackSettings } from "../../src/pstack/settings.ts";
+
 export const VARIANTS = ["native", "adapted"] as const;
 export type Variant = (typeof VARIANTS)[number];
 
@@ -61,34 +63,16 @@ export type ProviderConfig =
       reasoning?: string;
     };
 
-export interface BrowserConfig {
-  mode?: "managed" | "cdp";
-  cdpUrl?: string;
-  headed?: boolean;
-}
-
 export type RoleModels = Record<string, TestTarget | TestTarget[]>;
 
 export interface RuntimeConfig {
-  /** One scenario's wall-clock budget in milliseconds. */
-  scenarioTimeoutMs: number;
-  /** Wait budget after one main turn ends. */
-  turnTimeoutMs: number;
-  /** Wait budget for delegated subagents after the main turn. */
-  subagentTimeoutMs: number;
   /** Network namespace strategy for worker containers. */
   networkMode: "host" | "bridge";
   /** Base host port for the first worker in host mode. */
   workerPortBase: number;
-  /** Machine-capacity policy for parallel workers. */
-  workerCapacity: {
-    coreHeadroom: number;
-    memoryFraction: number;
-    memoryPerWorkerGB: number;
-  };
   /** Root under the ignored repository workspace where each worker keeps its workspace. */
   workspaceRoot: string;
-  /** Root for worker home, browser, evidence, and logs. */
+  /** Root for worker home and logs. */
   workersDir: string;
   /** Docker-compatible CLI binary. */
   dockerBin: string;
@@ -98,57 +82,35 @@ export interface RuntimeConfig {
   vpxBin: string;
   /** pnpm binary. */
   pnpmBin: string;
-  /** Host Chrome binary; omitted means discover the installed browser. */
-  chromePath?: string;
 }
 
 export interface PlaygroundConfig {
   testModel: TestTarget;
   providers: Record<string, ProviderConfig>;
   roleModels?: RoleModels;
-  browser?: BrowserConfig;
   runtime: RuntimeConfig;
   copyCredentials?: boolean;
   credentialsFile?: string;
 }
 
-export type Assertion =
-  | { kind: "turn-completed" }
-  | { kind: "skill-loaded"; skill: string }
-  | { kind: "no-tool-error" }
-  | { kind: "artifact-contains"; path: string; text: string }
-  | { kind: "artifact-exists"; path: string }
-  | { kind: "artifact-dir-nonempty"; path: string }
-  | { kind: "artifact-absent"; path: string }
-  | { kind: "assistant-contains"; text: string };
-
 export interface WorkspaceFixture {
-  files: Record<string, string>;
-  /** Files copied from repository-relative fixture paths into the workspace. */
-  assets?: Record<string, string>;
-}
-
-export interface SemanticRubric {
-  prompt: string;
-}
-
-export interface UiObservation {
-  id: string;
-  description: string;
+  files?: Record<string, string>;
+  /** Bare sources go to the workspace. Only explicitly declared home assets leave it. */
+  assets?: Record<string, string | { source: string; root: "home" | "workspace" }>;
 }
 
 export interface BehaviorScenario {
   id: string;
-  turns: Array<{ prompt: string }>;
-  workspace: WorkspaceFixture;
-  assertions: Assertion[];
-  rubric: SemanticRubric;
-  uiObservations: UiObservation[];
+  workspace?: WorkspaceFixture;
+  settings?: Partial<PstackSettings>;
+  agentTeamsDefault?: boolean;
+  /** Instructions for the verifying agent, never sent wholesale to the tested session. */
+  steps: readonly [string, ...string[]];
+  rubric: string;
   /** Variants this probe is allowed to run in; omitted means both native and adapted. */
   variants?: readonly Variant[];
   /** Environments this probe runs in; omitted means only the base environment. */
   environments?: readonly string[];
-  answers?: Array<{ match: string; selected?: string[]; custom?: string }>;
   /** Capability id this probe covers. */
   capability: string;
   /** Scenario kind: gap (linked to the native gap list) or regression. */
@@ -165,67 +127,4 @@ export interface EnvironmentMatrix {
   description: string;
   kind: EnvironmentKind;
   enabledPluginPackages: string[];
-}
-
-export interface RunEnvironment {
-  worker: number;
-  dshVersion: string;
-  /** The released pstack version pinned in native/upstream.lock.json at capture time. */
-  pstackVersion: string;
-  matrix: EnvironmentMatrix;
-  upstreamRevision: string;
-}
-
-export type ToolCallStatus = "pending" | "ok" | "error";
-
-export interface ToolCallEvidence {
-  name: string;
-  status: ToolCallStatus;
-  /**
-   * Tool name plus its whitelisted audit arguments, capped at 200 characters. Only
-   * listed keys (paths, commands, patterns, targets) are copied, so credentials and
-   * payload parameters never reach the record.
-   */
-  argsSummary: string;
-  errorText?: string;
-}
-
-export const SKILL_TOOL_NAMES = ["skill"] as const;
-export interface SessionFacts {
-  sessionId: string;
-  sessionFile: string;
-  workspacePath: string | null;
-  agentPreset: string | null;
-  skillLoads: string[];
-  toolCalls: ToolCallEvidence[];
-  turnEndReason: string | null;
-  assistantText: string;
-  userText: string;
-  /** Every user-authored turn text in order; userText stays the first one for the entry check. */
-  userTexts: string[];
-  autoAnswers: Array<{ question: string; answer: string }>;
-}
-
-export interface ArtifactEvidence {
-  recordFile: string;
-  screenshotFile?: string;
-}
-
-/** Execution and mechanical checks only; semantic conclusions live in result.md. */
-export const RUN_STATUSES = ["completed", "failed", "blocked"] as const;
-export type RunStatus = (typeof RUN_STATUSES)[number];
-
-export interface RunRecord {
-  scenarioId: string;
-  variant: Variant;
-  environment: RunEnvironment;
-  target: TestTarget | null;
-  session: SessionFacts | null;
-  artifacts: ArtifactEvidence;
-  mechanicalFailures: string[];
-  status: RunStatus;
-  /** Why execution stopped before the mechanical checks completed. */
-  blockedReason?: string;
-  capturedAt: string;
-  batchId?: string;
 }

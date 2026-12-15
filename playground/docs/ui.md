@@ -10,7 +10,7 @@ node_modules/.bin/agent-browser skills get core
 node_modules/.bin/agent-browser session id --scope worktree --prefix pstack-ui
 ```
 
-`ui:open` 构建、安装当前源码并启动 worker，输出访问 URL（含认证参数），同一 URL 也保存在 `config.runtime.workersDir` 下的 `adapted/ui/w0/web-url.txt`。浏览器在宿主侧启动即可访问 worker。把 `<session>` 换成命令返回的名称，后续操作保持使用该 session；连接、快照、点击、截图及浏览器参数按技能执行。
+已有场景 URL 时跳过 `ui:open`，直接使用该 URL。临时检查时 `ui:open` 构建、安装当前源码并启动 worker，输出访问 URL（含认证参数），同一 URL 也保存在 `config.runtime.workersDir` 下的 `adapted/ui/w0/web-url.txt`。浏览器在宿主侧启动即可访问 worker。把 `<session>` 换成命令返回的名称，后续操作保持使用该 session；连接、快照、点击、截图及浏览器参数按技能执行。
 
 ```sh
 node_modules/.bin/agent-browser --session <session> open '<worker-url>'
@@ -27,5 +27,7 @@ vp run playground:ui:close
 ## 检查方式
 
 临时截图和调试文件写入仓库 `.tmp/`，用 `agent-browser --session <session> screenshot --full <绝对路径>` 截取整页。以未保存草稿的放弃确认框为例：修改角色路由后关闭配置页，查看确认框截图，实际操作取消和放弃，确认草稿保留或丢弃符合预期。
+
+修改设置保存与关闭流程时，按[通用设置](../scenarios/settings-close-save.ts)和[角色草稿](../scenarios/role-draft-close.ts)分别复核。检查页签切换时核对每个页签均能定位并显示对应面板。
 
 纯 UI 操作不调用模型；需要发送会话消息时，先按根目录规则确认模型。结果写进对应修复的 PR；需要长期回归时由用户加入场景集合，并按 [judge.md](./judge.md) 保留简短结果与选用图片。

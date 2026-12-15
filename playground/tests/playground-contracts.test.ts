@@ -45,16 +45,8 @@ function config(provider = "provider-a", model = "model-a", effort = "low") {
   return {
     testModel: { provider, model, effort },
     runtime: {
-      scenarioTimeoutMs: 600000,
-      turnTimeoutMs: 180000,
-      subagentTimeoutMs: 600000,
       networkMode: "host",
       workerPortBase: 8080,
-      workerCapacity: {
-        coreHeadroom: 2,
-        memoryFraction: 0.7,
-        memoryPerWorkerGB: 1,
-      },
       workspaceRoot: "playground/.workspace",
       workersDir: "playground/.workers",
       dockerBin: "docker",
@@ -115,17 +107,6 @@ describe("playground configuration", () => {
       model: "model-a",
       effort: "low",
     });
-  });
-
-  it("accepts a managed or CDP browser config and rejects CDP without a URL", () => {
-    expect(
-      parseConfig({ ...config(), browser: { mode: "managed", headed: true } }).browser,
-    ).toEqual({ mode: "managed", headed: true });
-    expect(
-      parseConfig({ ...config(), browser: { mode: "cdp", cdpUrl: "http://127.0.0.1:9222" } })
-        .browser,
-    ).toEqual({ mode: "cdp", cdpUrl: "http://127.0.0.1:9222" });
-    expect(() => parseConfig({ ...config(), browser: { mode: "cdp" } })).toThrow(/browser\.cdpUrl/);
   });
 
   it("accepts DeepSeek API-key and account provider kinds up to the max tier", () => {

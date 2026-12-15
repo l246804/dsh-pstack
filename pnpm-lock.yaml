@@ -316,9 +316,6 @@ catalogs:
     '@deepseek-ai/dsh-working-directory':
       specifier: 0.3.0-alpha.1
       version: 0.3.0-alpha.1
-    '@deepseek-ai/dsh-workspace':
-      specifier: 0.3.0-alpha.1
-      version: 0.3.0-alpha.1
     '@types/node':
       specifier: ^24.1.0
       version: 24.19.2
@@ -514,9 +511,6 @@ importers:
       '@deepseek-ai/dsh-tool-registry-ptc':
         specifier: catalog:testing
         version: 0.3.0-alpha.1(f11dfb5deddf292e651d2d2dfc03c1ad)
-      '@deepseek-ai/dsh-workspace':
-        specifier: catalog:types
-        version: 0.3.0-alpha.1(208b9b3c68182fd497b74c3b77f717c1)
       js-yaml:
         specifier: catalog:testing
         version: 5.5.0
@@ -3353,6 +3347,7 @@ snapshots:
       '@deepseek-ai/schemastery': 3.20.0-alpha.4
       p-limit: 7.3.3
       zod: 4.6.6
+    optional: true
 
   '@deepseek-ai/schemastery@3.20.0-alpha.4':
     dependencies:
@@ -4186,6 +4181,7 @@ snapshots:
   p-limit@7.3.3:
     dependencies:
       yocto-queue: 1.2.2
+    optional: true
 
   package-manager-detector@1.9.0: {}
 
@@ -4460,7 +4456,8 @@ snapshots:
 
   yaml@2.9.1: {}
 
-  yocto-queue@1.2.2: {}
+  yocto-queue@1.2.2:
+    optional: true
 
   yoctocolors@2.2.0: {}
 

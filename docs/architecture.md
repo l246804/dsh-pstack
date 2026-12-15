@@ -59,16 +59,13 @@ Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏
 
 ## Playground runner
 
-`playground/scripts/` 校验 confirmed 缺口与场景的对应关系，和 `playground/runner/` 共用场景定义。runner 内部按以下边界调用。
+`playground/scripts/` 校验 confirmed 缺口与场景的对应关系，和 `playground/runner/` 共用场景定义。每个场景独占容器和可变目录。脚本只准备与停止环境，验证 agent 按[场景步骤](../playground/docs/scenarios.md)操作真实页面，核对原始证据并记录结果。[设计决定](./adr/0021-agent-led-playground.md)
 
 | 目录 | 职责 |
 | --- | --- |
-| `cli/`、`execution/` | CLI 解析参数、输出和设置退出码。执行层接收参数、返回结果，负责批次调度、单场景运行、等待及取消。 |
-| `worker/`、`container/` | worker 准备 profile、插件、fixture、路径与进度。容器层检查镜像、定义挂载、管理生命周期。 |
-| `browser/`、`storage/` | 浏览器层集中 agent-browser、页面选择器、就绪判断及截图。存储层适配 DSH 会话文件、事件和工作区格式。执行流程经此读取，状态查询独立于执行器。 |
-| `evidence/` | 从事件提取事实，执行机械断言，读写本地记录、导出图片。 |
-| `config/` | 状态、截图收集、停止只读 runtime 配置，浏览器验证另读 browser 配置。凭据和模型预检按需加载，`playground/config.example.ts` 用 getter 延迟发现 provider。 |
-| `scenario/`、`shared/` | 场景注册与适用范围、共享路径与 CLI 参数校验。 |
+| `cli/`、`scenario/` | 选择适用场景，检查环境、构建镜像、准备和停止 worker。 |
+| `worker/`、`container/` | 安装 profile、插件、默认配置和资料，管理挂载、容器与访问地址。 |
+| `config/`、`shared/` | 本地配置、提供方和路径；停止命令只加载 runtime。 |
 
 仓库自有 TypeScript 命令统一通过 `scripts/lib/cli.ts` 声明并解析选项，兼容 Vite+ 转发的 `--`，拒绝未知选项与位置参数。
 

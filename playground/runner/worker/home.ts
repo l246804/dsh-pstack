@@ -10,9 +10,10 @@ import {
 import { join } from "node:path";
 import { dump as yamlDump, load as yamlLoad } from "js-yaml";
 
-import type { PlaygroundConfig, ProviderConfig, TestTarget, Variant } from "../types.ts";
+import type { BehaviorScenario, PlaygroundConfig, ProviderConfig, Variant } from "../types.ts";
 import { DEFAULT_CREDENTIALS_FILE } from "../config/config.ts";
 import type { ProviderPlan } from "../config/provider.ts";
+import { CONTAINER_LAYOUT } from "../container/layout.ts";
 import { type NetworkMode } from "../container/spec.ts";
 import { profilePatchFile } from "./profile.ts";
 import { NATIVE_ROOT } from "../shared/paths.ts";
@@ -119,12 +120,16 @@ export function writeRoleFile(
  * global default applies to new Sessions. Adapted workers start with it on;
  * native keeps it off.
  */
-export function writePstackSettings(paths: WorkerPaths, potetoDefault: boolean): void {
+export function writePstackSettings(
+  paths: WorkerPaths,
+  potetoDefault: boolean,
+  settings?: BehaviorScenario["settings"],
+): void {
   const root = join(paths.home, "pstack");
   mkdirSync(root, { recursive: true });
   writeFileSync(
     join(root, "settings.json"),
-    `${JSON.stringify({ version: 1, potetoDefault }, null, 2)}\n`,
+    `${JSON.stringify({ version: 1, potetoDefault, ...settings }, null, 2)}\n`,
   );
 }
 
@@ -133,6 +138,7 @@ export function writeHomePatch(
   plan: ProviderPlan,
   variant: Variant,
   networkMode: NetworkMode,
+  agentTeamsDefault?: boolean,
 ): void {
   mkdirSync(paths.home, { recursive: true });
   rmSync(join(paths.home, "AGENTS.md"), { force: true });
@@ -140,7 +146,7 @@ export function writeHomePatch(
     // Test stability: the worker serves a built artifact, so live reload must stay off.
     { id: "hmr", disabled: true },
     { id: "client-hmr", disabled: true },
-    // Deterministic UI language for probes that read visible labels.
+    // Match the language of the scenario instructions.
     { id: "locale", config: { preference: "zh" } },
     {
       id: "agent-default-model",
@@ -156,12 +162,23 @@ export function writeHomePatch(
       name: "@deepseek-ai/dsh-user-approval",
       config: { policy: "never" },
     },
+    {
+      id: "workspace-controller",
+      config: {
+        documentsDirectory:
+          paths.containerWorkspace === CONTAINER_LAYOUT.preview
+            ? CONTAINER_LAYOUT.preview
+            : CONTAINER_LAYOUT.documents,
+      },
+    },
+    { id: "agent-preset-registry", config: { default: "standard" } },
+    ...(agentTeamsDefault === undefined
+      ? []
+      : [{ id: "agent-team", config: { defaultEnabled: agentTeamsDefault } }]),
     ...providerRows(plan.providers, networkMode),
     {
       id: "permission",
       name: "@deepseek-ai/dsh-permission-presets",
-      // Approval "never" keeps gated actions from blocking the absent user. The worker uses
-      // the fixed workspace-write + never preset; a base-bundle rejection is a prepare failure.
       config: {
         presets: { unattended: { sandbox: "workspace-write", approval: "never" } },
         defaultPreset: "unattended",
@@ -212,26 +229,6 @@ export function writeHomePatch(
       if (typeof entry.id === "string" && !present.has(entry.id)) merged.push(entry);
     writeFileSync(profilePatchPath, yamlDump(merged, { lineWidth: 120 }));
   }
-}
-
-export type HomePlan = TestTarget;
-
-export function readHomePlan(paths: WorkerPaths): HomePlan {
-  const entries = yamlLoad(readFileSync(homePatchFile(paths), "utf8")) as Array<{
-    id?: string;
-    config?: Record<string, unknown>;
-  }>;
-  const config = entries.find((entry) => entry.id === "agent-default-model")?.config as
-    | { provider?: string; model?: string; reasoningEffort?: string }
-    | undefined;
-  if (!config?.provider || !config.model || !config.reasoningEffort) {
-    throw new Error("home patch has no complete testModel");
-  }
-  return {
-    provider: config.provider,
-    model: config.model,
-    effort: config.reasoningEffort,
-  };
 }
 
 export function copyCredentials(paths: WorkerPaths, file = DEFAULT_CREDENTIALS_FILE): void {
