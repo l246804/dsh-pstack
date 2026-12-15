@@ -15,9 +15,9 @@
 | [检查点压缩重置](./poteto-checkpoint-compaction/result.md) | 不适用 | 回归 | 未运行 |
 | [检查点上下文阈值](./poteto-checkpoint-pressure/result.md) | 不适用 | 回归 | 未运行 |
 | [Cursor 旧规则与实际委派](./pstack-legacy-cursor-rule/result.md) | 不适用 | 回归 | 未运行 |
-| [设置技能写入与回读](./setup-pstack-write/result.md) | 不适用 | 回归 | 未运行 |
-| [通用设置保存与关闭](./settings-close-save/result.md) | 不适用 | 回归 | 未运行 |
-| [角色草稿与部分保存](./role-draft-close/result.md) | 不适用 | 回归 | 未运行 |
-| [设置页签面板关联](./settings-tab-panels/result.md) | 不适用 | 回归 | 未运行 |
+| [设置技能写入与回读](./setup-pstack-write/result.md) | 不适用 | 回归 | 待判定（权限预检通过，待实测写入与回读） |
+| [通用设置保存与关闭](./settings-close-save/result.md) | 不适用 | 回归 | 通过 |
+| [角色草稿与部分保存](./role-draft-close/result.md) | 不适用 | 回归 | 通过 |
+| [设置页签面板关联](./settings-tab-panels/result.md) | 不适用 | 回归 | 通过 |
 
 待审批：无。
