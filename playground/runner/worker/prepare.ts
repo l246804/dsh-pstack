@@ -65,11 +65,12 @@ export async function prepareWorkers(
     }
   }
   const plan = loadProviderPlan(config);
+  const count = manual ? 1 : scenarios.length;
+  const portStride = Math.max(WORKER_PORT_STRIDE, count);
+  const variantPortOffset = variant === "adapted" ? Math.max(WORKER_VARIANT_PORT_OFFSET, count) : 0;
   const base =
     input.port ??
-    config.runtime.workerPortBase +
-      (variant === "adapted" ? WORKER_VARIANT_PORT_OFFSET : 0) +
-      environmentOffset(matrix.id) * WORKER_PORT_STRIDE;
+    config.runtime.workerPortBase + variantPortOffset + environmentOffset(matrix.id) * portStride;
   const jobs = (manual ? [undefined] : scenarios).map((scenario, index) => ({
     worker: workerPaths(scenario?.id ?? "w0", matrix.id, variant),
     scenario,
@@ -88,7 +89,6 @@ export async function prepareWorkers(
     variant === "adapted"
       ? packPlugin(join(workersDirectory(), variant, matrix.id, ".package"))
       : null;
-  // Clone the installed profile before applying any scenario-specific configuration.
   let installed: WorkerPaths | undefined;
   for (const { worker } of jobs) {
     if (existsSync(worker.urlFile)) stopWeb(worker);

@@ -21,7 +21,7 @@ export function runtimeEnv(paths: WorkerPaths): Record<string, string> {
 export interface WorkerPaths {
   id: string;
   environmentId: string;
-  /** The evidence variant this worker belongs to: native and adapted never share a directory. */
+  /** The variant this worker belongs to: native and adapted never share a directory. */
   variant: Variant;
   /** Audited worker state inside the repository: home and logs. */
   root: string;
@@ -32,7 +32,7 @@ export interface WorkerPaths {
   nativeMount: string;
   urlFile: string;
   logFile: string;
-  /** Deterministic container name; the executor owns the container lifecycle. */
+  /** Deterministic container name; DockerSandbox owns the lifecycle. */
   containerName: string;
   /** Fixed container paths; host paths never cross the container boundary. */
   containerHome: string;
@@ -61,10 +61,7 @@ export function workerPaths(id: string, environmentId: string, variant: Variant)
     logFile: join(root, "web.log"),
     containerName: `dsh-playground-${variant}-${environmentId}-${id}`,
     containerHome: CONTAINER_LAYOUT.home,
-    containerWorkspace:
-      environmentId === "preview" || environmentId === "ui"
-        ? CONTAINER_LAYOUT.preview
-        : CONTAINER_LAYOUT.workspace,
+    containerWorkspace: CONTAINER_LAYOUT.workspace,
     containerNative: CONTAINER_LAYOUT.native,
     containerTmp: CONTAINER_LAYOUT.tmp,
     containerRuntime: CONTAINER_LAYOUT.runtime,

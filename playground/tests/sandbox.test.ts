@@ -30,7 +30,7 @@ function workerPaths(): WorkerPaths {
     logFile: join(root, "web.log"),
     containerName: "dsh-playground-adapted-base-w0",
     containerHome: "/dsh/home",
-    containerWorkspace: "/dsh/workspace",
+    containerWorkspace: "/dsh/documents/deepseek-harness/default-workspace",
     containerNative: "/dsh/native",
     containerTmp: "/dsh/tmp",
     containerRuntime: "/dsh/runtime",

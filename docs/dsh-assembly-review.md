@@ -60,7 +60,7 @@
 | apply-patch-default-on、bundle-row-package-selection | 逐行核查如上，补丁无需修改。 |
 | factory-content-roots、hoc-slot-children-outlet、list-item-roots、slot-class-name-props | 用标准组件与 slot 扩展，未实现受影响的列表/包装器协议；弹窗和开关实测正常。 |
 | responsive-standard-props、theme-standard-prop、general-settings-group-slots、session-panel-indicators、conversation-focus-kinds | 未构造新增标准 props，未使用变化的 focus、设置组或状态指示入口。 |
-| sqlite-event-rows | 默认持久化仍为 JSONL；本仓日志修复和 playground 读取未启用实验性 SQLite。 |
+| sqlite-event-rows | 默认持久化仍为 JSONL；本仓日志修复未启用实验性 SQLite。 |
 | invalid-tool-arguments-code、time-context-reminder | 本仓不按旧错误码或时间提醒前缀解析模型结果。 |
 | cordis-inspect-providers-host-runner、sdk-cordis-inspect、headless-session-preset | 未引用移除的 inspect 入口，也未依赖 headless 隐含 preset。 |
 | office-tools-renamed-document | 本仓未声明 office 工具或包，不需要改名。 |

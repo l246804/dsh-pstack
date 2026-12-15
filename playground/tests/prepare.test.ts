@@ -116,6 +116,25 @@ it("seeds the model, agent preset, team selection and checkpoint settings before
   ).toEqual(behaviorScenario(b.id).settings?.potetoCheckpoint);
 });
 
+it("uses the default DSH workspace layout for preview and ui workers", async () => {
+  for (const environment of ["preview", "ui"]) {
+    const [{ worker }] = await prepareWorkers({
+      variant: "adapted",
+      environment,
+      scenarios: [],
+      config,
+      reset: true,
+    });
+    expect(worker.containerWorkspace).toBe("/dsh/documents/deepseek-harness/default-workspace");
+    const patch = load(readFileSync(join(worker.home, "cordis.patch.yml"), "utf8"));
+    expect(patch).toEqual(
+      expect.arrayContaining([
+        { id: "workspace-controller", config: { documentsDirectory: "/dsh/documents" } },
+      ]),
+    );
+  }
+});
+
 it("rejects invalid selections before preparing any worker", async () => {
   await expect(prepare([])).rejects.toThrow("--scenarios");
   await expect(prepare(["inline-video-playback"])).rejects.toThrow("does not run");

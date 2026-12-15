@@ -146,7 +146,6 @@ export function writeHomePatch(
     // Test stability: the worker serves a built artifact, so live reload must stay off.
     { id: "hmr", disabled: true },
     { id: "client-hmr", disabled: true },
-    // Match the language of the scenario instructions.
     { id: "locale", config: { preference: "zh" } },
     {
       id: "agent-default-model",
@@ -164,12 +163,7 @@ export function writeHomePatch(
     },
     {
       id: "workspace-controller",
-      config: {
-        documentsDirectory:
-          paths.containerWorkspace === CONTAINER_LAYOUT.preview
-            ? CONTAINER_LAYOUT.preview
-            : CONTAINER_LAYOUT.documents,
-      },
+      config: { documentsDirectory: CONTAINER_LAYOUT.documents },
     },
     { id: "agent-preset-registry", config: { default: "standard" } },
     ...(agentTeamsDefault === undefined

@@ -5,7 +5,6 @@ export const CONTAINER_LAYOUT = {
   documents,
   // DSH creates its first workspace under the configured Documents directory.
   workspace: `${documents}/deepseek-harness/default-workspace`,
-  preview: "/dsh/workspace",
   native: "/dsh/native",
   tmp: "/dsh/tmp",
   runtime: "/dsh/runtime",

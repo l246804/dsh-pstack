@@ -334,7 +334,7 @@ async function readConfigInput(file: string): Promise<Record<string, unknown>> {
   return object(module.default ?? module.config, "playground config");
 }
 
-/** Local inspection and worker shutdown do not resolve providers or validate models. */
+/** Worker shutdown and image build do not resolve providers or validate models. */
 export async function readRuntimeConfig(file: string): Promise<RuntimeConfig> {
   const value = runtime((await readConfigInput(file)).runtime);
   setRuntimeSettings(value);

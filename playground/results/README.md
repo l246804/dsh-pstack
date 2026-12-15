@@ -18,5 +18,6 @@
 | [设置技能写入与回读](./setup-pstack-write/result.md) | 不适用 | 回归 | 未运行 |
 | [通用设置保存与关闭](./settings-close-save/result.md) | 不适用 | 回归 | 未运行 |
 | [角色草稿与部分保存](./role-draft-close/result.md) | 不适用 | 回归 | 未运行 |
+| [设置页签面板关联](./settings-tab-panels/result.md) | 不适用 | 回归 | 未运行 |
 
 待审批：无。
