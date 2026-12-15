@@ -19,7 +19,7 @@ export default {
   // selects models by id and takes one reasoning effort for the whole route.
   //   "deepseek-official": { models: [{ id: "deepseek-flash" }], reasoning: "high" }
   //   "deepseek-account": { account: true }   // requires copyCredentials: true
-  // Defer host-profile discovery so stop only needs runtime settings.
+  // Defer host-profile discovery so worker shutdown and image build only need runtime settings.
   get providers() {
     return fromHost(
       {
