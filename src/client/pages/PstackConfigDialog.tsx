@@ -57,7 +57,6 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
       const roles = roleSettings.current?.prepareToClose();
       if (general instanceof Promise || roles instanceof Promise) setWaitingForSave(true);
       const [generalOutcome, rolesOutcome] = await Promise.all([general, roles]);
-      // A page that is not mounted has nothing to keep open.
       const decision = resolveDialogClose(generalOutcome, rolesOutcome);
       if (decision.action === "keep-open") setTab(decision.tab);
       else if (decision.action === "discard") requestDiscard(onClose);

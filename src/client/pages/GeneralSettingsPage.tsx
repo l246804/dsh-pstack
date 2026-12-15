@@ -21,7 +21,7 @@ import {
 } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
 import {
-  resolveCheckpointClose,
+  resolveGeneralClose,
   type SettingsCloseHandle,
   type SettingsCloseOutcome,
 } from "./settings-close.ts";
@@ -99,7 +99,6 @@ export function GeneralSettingsView(props: {
   const saved = useRef(DEFAULT_POTETO_CHECKPOINT_SETTINGS);
   const focusedCheckpointInput = useRef<HTMLInputElement | null>(null);
   const writes = useRef(new Map<SettingKey, Promise<boolean>>());
-  const checkpointSaveFailed = useRef(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | undefined>();
@@ -147,13 +146,10 @@ export function GeneralSettingsView(props: {
           const value = parseDraftValue(draft[key], 1, CHECKPOINT_FIELD_MAXIMUM[key]);
           return value !== saved.current[key];
         });
-        const outcome = resolveCheckpointClose({
-          saveFailed: checkpointSaveFailed.current,
+        return resolveGeneralClose({
           pendingFailed: results.includes(false),
           dirty,
         });
-        if (outcome === "keep-open") checkpointSaveFailed.current = false;
-        return outcome;
       };
       const pending = [...writes.current.values()];
       return pending.length === 0 ? finish([]) : Promise.all(pending).then(finish);
@@ -182,7 +178,6 @@ export function GeneralSettingsView(props: {
         return false;
       }
     })().then((success) => {
-      if (key === "checkpoint") checkpointSaveFailed.current = !success;
       writes.current.delete(key);
       setSaving(writes.current.size > 0);
       return success;
@@ -212,7 +207,6 @@ export function GeneralSettingsView(props: {
   ] as const;
 
   const editDraft = (key: FieldKey, value: string): void => {
-    checkpointSaveFailed.current = false;
     setDraft((current) => ({ ...current, [key]: value }));
     setError(undefined);
   };

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  resolveCheckpointClose,
   resolveDialogClose,
+  resolveGeneralClose,
   resolveRoleSaveClose,
 } from "../client/pages/settings-close.ts";
 
@@ -16,10 +16,18 @@ describe("closing the configuration dialog", () => {
       action: "keep-open",
       tab: "general",
     });
+    expect(resolveDialogClose("keep-open", undefined)).toEqual({
+      action: "keep-open",
+      tab: "general",
+    });
   });
 
   it("keeps the roles tab open when only that page must stay open", () => {
     expect(resolveDialogClose("close", "keep-open")).toEqual({
+      action: "keep-open",
+      tab: "roles",
+    });
+    expect(resolveDialogClose("discard", "keep-open")).toEqual({
       action: "keep-open",
       tab: "roles",
     });
@@ -28,10 +36,13 @@ describe("closing the configuration dialog", () => {
   it("asks for discard confirmation when either page reports unsaved work", () => {
     expect(resolveDialogClose("discard", "close")).toEqual({ action: "discard" });
     expect(resolveDialogClose("close", "discard")).toEqual({ action: "discard" });
+    expect(resolveDialogClose("discard", "discard")).toEqual({ action: "discard" });
   });
 
   it("closes without confirmation when both pages are clean", () => {
     expect(resolveDialogClose("close", "close")).toEqual({ action: "close" });
+    expect(resolveDialogClose("close", undefined)).toEqual({ action: "close" });
+    expect(resolveDialogClose(undefined, "close")).toEqual({ action: "close" });
   });
 
   it("treats an unmounted page as closed", () => {
@@ -48,10 +59,6 @@ describe("closing the configuration dialog", () => {
     expect(resolveDialogClose("keep-open", "keep-open")).toEqual({
       action: "keep-open",
       tab: "general",
-    });
-    expect(resolveDialogClose("discard", "keep-open")).toEqual({
-      action: "keep-open",
-      tab: "roles",
     });
   });
 });
@@ -71,25 +78,17 @@ describe("a role save decides whether the close continues", () => {
   });
 });
 
-describe("checkpoint writes on close", () => {
-  it("keeps the dialog open after a failed or pending write", () => {
-    expect(resolveCheckpointClose({ saveFailed: true, pendingFailed: false, dirty: false })).toBe(
-      "keep-open",
-    );
-    expect(resolveCheckpointClose({ saveFailed: false, pendingFailed: true, dirty: false })).toBe(
-      "keep-open",
-    );
+describe("general settings close after pending writes settle", () => {
+  it("keeps the dialog open when a pending write fails", () => {
+    expect(resolveGeneralClose({ pendingFailed: true, dirty: false })).toBe("keep-open");
+    expect(resolveGeneralClose({ pendingFailed: true, dirty: true })).toBe("keep-open");
   });
 
-  it("confirms the close when the saved value is unknown to the draft", () => {
-    expect(resolveCheckpointClose({ saveFailed: false, pendingFailed: false, dirty: true })).toBe(
-      "discard",
-    );
+  it("asks to discard when the checkpoint draft differs from saved settings", () => {
+    expect(resolveGeneralClose({ pendingFailed: false, dirty: true })).toBe("discard");
   });
 
-  it("closes when the draft matches the saved settings", () => {
-    expect(resolveCheckpointClose({ saveFailed: false, pendingFailed: false, dirty: false })).toBe(
-      "close",
-    );
+  it("closes when no write is pending and the draft matches saved settings", () => {
+    expect(resolveGeneralClose({ pendingFailed: false, dirty: false })).toBe("close");
   });
 });

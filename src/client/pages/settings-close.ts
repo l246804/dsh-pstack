@@ -12,11 +12,7 @@ export type DialogCloseDecision =
   | { readonly action: "discard" }
   | { readonly action: "close" };
 
-/**
- * Combine both pages' close outcomes. A page that must stay open wins over the other
- * page's discard request, because its unsaved or failed work needs the user's attention.
- * An unmounted page reports `undefined` and counts as close.
- */
+/** Combine both pages' close outcomes; a refusing page wins over discard. */
 export function resolveDialogClose(
   general: SettingsCloseOutcome | undefined,
   roles: SettingsCloseOutcome | undefined,
@@ -36,12 +32,11 @@ export function resolveRoleSaveClose(input: {
   return input.remainingDrafts ? "discard" : "close";
 }
 
-/** Outcome of the checkpoint writes a close can trigger. */
-export function resolveCheckpointClose(input: {
-  readonly saveFailed: boolean;
+/** Outcome of the general page after close-triggered writes settle. */
+export function resolveGeneralClose(input: {
   readonly pendingFailed: boolean;
   readonly dirty: boolean;
 }): SettingsCloseOutcome {
-  if (input.saveFailed || input.pendingFailed) return "keep-open";
+  if (input.pendingFailed) return "keep-open";
   return input.dirty ? "discard" : "close";
 }
