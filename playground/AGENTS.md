@@ -6,10 +6,10 @@
 
 | 任务 | 文档 |
 | --- | --- |
-| 选择场景、准备环境、执行、取证或停止 | [docs/run.md](./docs/run.md) |
-| Agent 检查客户端交互与截图 | [docs/ui.md](./docs/ui.md) |
-| 新增或调整场景 | [docs/scenarios.md](./docs/scenarios.md) |
-| 分析结果、提出建议、记录审批 | [docs/judge.md](./docs/judge.md) |
+| 选择场景、准备/执行/停止 worker、手动预览 | [docs/run.md](./docs/run.md) |
+| 连接浏览器、操作页面与截图 | [docs/ui.md](./docs/ui.md) |
+| 新增或调整场景、维护 gap-lock | [docs/scenarios.md](./docs/scenarios.md) |
+| 判断证据、写结果与审批 | [docs/judge.md](./docs/judge.md) |
 | 查看最近验证结论 | [results/README.md](./results/README.md) |
 | 修改 runner 或容器装配 | [模块职责](../docs/architecture.md#playground-runner) |
 

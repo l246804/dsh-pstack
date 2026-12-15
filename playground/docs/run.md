@@ -1,6 +1,6 @@
 # 准备和复跑
 
-先读场景的前置条件和判据。按 [config.example.ts](../config.example.ts) 准备本地 `playground/config.ts`。发送任何模型消息前，和用户确认主模型、推理等级和涉及的子代理路由。纯 UI 检查不发送消息。执行 `vp run playground:doctor`；缺镜像时执行 `vp run playground:image`。
+验证场景前先读目标场景的 `steps` 和 `rubric`。按 [config.example.ts](../config.example.ts) 准备本地 `playground/config.ts`。发送任何模型消息前，与用户确认主模型、推理等级和涉及的子代理路由；纯 UI 检查不发送消息。执行 `vp run playground:doctor`，缺镜像时执行 `vp run playground:image`。
 
 ## 按场景准备
 
@@ -16,9 +16,9 @@ vp run playground:prepare -- --variant adapted --environment base --scenarios po
 
 ## 执行与取证
 
-1. 验证 agent 按 [ui.md](./ui.md) 的浏览器步骤直接打开该场景的 URL，给每个 worker 使用独立浏览器 session。不要另开 ui worker。确认工作区是容器内的工作目录；宿主未自动建立时在界面中添加该路径。核对实际预设、模型和推理等级，若初值不符先查配置，不手动调到预期值掩盖问题。
-2. 在真实页面逐项执行场景的 `steps`，只发送任务本身。记录每次设置变化前后的会话身份、操作、应出现和不应出现的行为。按页面与实际进度决定何时继续；持续无进展或偏离时停止，记录原因。
-3. 按 [judge.md](./judge.md) 核对本次会话、截图及产物，更新单项结果和索引。关闭浏览器 session，再停止容器。停止保留本地文件。
+1. 按 [ui.md](./ui.md) 创建独立浏览器 session 并打开该场景的 URL；场景已有 worker 时直接使用，临时 UI 检查才使用 ui worker。确认界面工作区是容器内的工作目录，宿主未自动建立时在界面中添加该路径。核对实际预设、模型和推理等级，初值不符先查配置，不手动调到预期值掩盖问题。
+2. 按场景 `steps` 在真实页面逐项操作，只把任务本身发给被测会话；记录每次操作前后的会话身份、应出现和不应出现的行为。持续无进展或偏离时停止并记录原因。
+3. 按 [judge.md](./judge.md) 核对本次会话、截图和产物，更新单项结果与索引。结束后按 [ui.md](./ui.md) 关闭浏览器 session，再停止容器；停止保留本地文件。
 
 ```sh
 vp run playground:stop -- --variant adapted --environment base --scenario poteto-session-scope
@@ -27,8 +27,20 @@ vp run playground:stop -- --variant adapted --environment base
 
 省略 `--scenario` 停止该组合全部 worker。再次准备已有场景须先完成取证，再给准备命令加 `--reset`，只清空本次所选场景的 home、会话和工作区。中断准备后也按此重建。
 
+修改设置保存、关闭或页签切换时，按 [通用设置](../scenarios/settings-close-save.ts)、[角色草稿](../scenarios/role-draft-close.ts) 和 [设置页签面板关联](../scenarios/settings-tab-panels.ts) 在场景 worker 中复核；需要长期回归时由用户加入场景集合。
+
+## 临时 UI 检查
+
+修改客户端代码后需要立即看效果，或只需要纯页面核对时，使用独立的 adapted/ui worker，它和手动预览的 adapted/preview 分开。启动时构建并安装当前工作树源码，输出带认证参数的访问 URL，同一 URL 也保存在 `config.runtime.workersDir` 下的 `adapted/ui/w0/web-url.txt`；浏览器操作按 [ui.md](./ui.md)。已有场景 worker 时使用场景 worker 及其结果记录；临时 UI 检查不进入场景结果。
+
+```sh
+vp run playground:ui:open
+```
+
+代码变化后重新运行 `ui:open` 安装新构建；需要清空本地数据时运行 `vp run playground:ui:reset`；结束后先按 [ui.md](./ui.md) 关闭浏览器，再运行 `vp run playground:ui:close`。
+
 ## 手动预览
 
-`vp run playground:open` 构建并启动独立的 adapted/preview，`-- --port 8989` 可指定端口。普通打开保留工作区和会话，按当前配置重新写入初值；`playground:reset` 清空后重建，`playground:close` 停止。临时客户端交互检查使用独立的 [adapted/ui](./ui.md)。
+`vp run playground:open` 构建并启动独立的 adapted/preview，`-- --port 8989` 可指定端口。普通打开保留工作区和会话，按当前配置重新写入初值；`playground:reset` 清空后重建，`playground:close` 停止。
 
 修改验证场后执行 `vp run ci` 和 `vp run playground:gap-lock -- --check`。真实会话按需运行。

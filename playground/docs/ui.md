@@ -1,23 +1,27 @@
 # 客户端交互验证
 
-`adapted/ui` 为客户端验证提供独立的容器、home 和 workspace，加载当前工作树构建的插件，与手动预览的 `adapted/preview` 分开。playground 管理 worker；agent 按 agent-browser 技能自行启动、操作和关闭浏览器。配置与镜像准备见 [run.md](./run.md)。
+本文写给宿主机上的验证 agent，说明如何连接浏览器、操作页面和截图取证。worker 的准备、URL 来源与停止按 [run.md](./run.md)；被测 DSH 会话在容器内运行，不读取本文。
 
-## 启动与连接
+浏览器命令按 agent-browser 技能执行。首次操作先加载核心指南，再为当前 worktree 生成 session 名：
 
 ```sh
-vp run playground:ui:open
 node_modules/.bin/agent-browser skills get core
 node_modules/.bin/agent-browser session id --scope worktree --prefix pstack-ui
 ```
 
-已有场景 URL 时跳过 `ui:open`，直接使用该 URL。临时检查时 `ui:open` 构建、安装当前源码并启动 worker，输出访问 URL（含认证参数），同一 URL 也保存在 `config.runtime.workersDir` 下的 `adapted/ui/w0/web-url.txt`。浏览器在宿主侧启动即可访问 worker。把 `<session>` 换成命令返回的名称，后续操作保持使用该 session；连接、快照、点击、截图及浏览器参数按技能执行。
+## 开始检查
+
+1. 按 [run.md](./run.md) 取得带认证参数的 worker URL。每个 worker 使用独立的浏览器 session；场景 worker 使用 `prepare` 输出的 URL，临时 UI 检查使用 ui worker 输出的 URL。
+2. 用 `<session>` 打开 URL，先看交互快照，再按 agent-browser 的 ref 操作：
 
 ```sh
 node_modules/.bin/agent-browser --session <session> open '<worker-url>'
 node_modules/.bin/agent-browser --session <session> snapshot -i
 ```
 
-### 连接方式
+临时的截图和调试文件写入仓库 `.tmp/`。场景 worker 按场景定义的 `steps` 和 `rubric` 操作，临时 UI 检查直接操作页面。
+
+## 连接方式
 
 默认由 agent-browser 启动无头 Chrome。需要看到浏览器窗口时加 `--headed`，没有显示器的 Linux 会自动启动 Xvfb：
 
@@ -40,18 +44,9 @@ node_modules/.bin/agent-browser --session <session> open '<worker-url>'
 
 worker URL 在宿主上默认只监听 `127.0.0.1`。CDP 浏览器在另一台机器时，需要让该机器能访问 worker URL，或通过本地端口转发和隧道连接。
 
-修改代码后再次运行 `ui:open` 安装新构建，用新 URL 重新打开并复核。需要清空 worker 本地数据时运行 `playground:ui:reset`；结束后分别关闭浏览器和 worker：
-
-```sh
-node_modules/.bin/agent-browser --session <session> close
-vp run playground:ui:close
-```
-
 ## 检查方式
 
-临时截图和调试文件写入仓库 `.tmp/`。以未保存草稿的放弃确认框为例：修改角色路由后关闭配置页，查看确认框截图，实际操作取消和放弃，确认草稿保留或丢弃符合预期。
-
-修改设置保存与关闭流程时，按[通用设置](../scenarios/settings-close-save.ts)和[角色草稿](../scenarios/role-draft-close.ts)分别复核；页签面板关联按[设置页签面板关联](../scenarios/settings-tab-panels.ts)复核。
+以未保存草稿的放弃确认框为例：修改角色路由后关闭配置页，查看确认框截图，实际操作取消和放弃，确认草稿保留或丢弃符合预期。
 
 ### 全屏截图
 
@@ -61,7 +56,14 @@ vp run playground:ui:close
 node_modules/.bin/agent-browser --session <session> screenshot --full /abs/path/shot.png
 ```
 
-DSH 的会话内容在内层滚动区，长会话直接 `--full` 可能截不全。先折叠左侧栏，再按内层滚动高度临时放大 viewport，截图后恢复原 viewport。
+DSH 把会话内容放在内层滚动区，长会话直接 `--full` 可能只截到当前视口。完整操作需要：
+
+1. 折叠左侧栏。可以从 `snapshot -i` 找到“收起侧边栏”按钮并点击；当前 DSH 还带有 `[data-sidebar-collapsed]` 状态和 `[data-sidebar-toggle]` 按钮。
+2. 找到内容主滚动区，读取当前 viewport 的宽高和该区域的 `scrollHeight`。
+3. 把 viewport 临时设为宽度 `max(width, 1024)`、高度 `min(max(height, scrollHeight + 200), 16000)`，等待 300ms 让页面重新排版。宽度下限避免窄布局，底部 200px 留白避免末行被裁，16000 上限避免视口过大。
+4. 执行 `screenshot --full`，恢复原 viewport，确认图片非空且包含目标会话内容。
+
+上面的步骤是操作要求；下面的命令是当前 DSH 页面结构的参考实现。选择器和尺寸假设随页面结构变化，遇到不符合时先用 `snapshot` 或 `eval` 检查实际页面再调整。
 
 折叠左侧栏，已有 `[data-sidebar-collapsed]` 时跳过：
 
@@ -98,7 +100,7 @@ node_modules/.bin/agent-browser --session <session> eval '(() => {
 })()'
 ```
 
-根据返回的 `width`、`height` 和 `scrollHeight` 计算截图宽度 `max(width, 1024)`、高度 `min(max(height, scrollHeight + 200), 16000)`，设置 viewport 后截图，最后恢复原 viewport：
+设置并恢复 viewport：
 
 ```sh
 node_modules/.bin/agent-browser --session <session> set viewport <width> <height>
@@ -107,6 +109,12 @@ node_modules/.bin/agent-browser --session <session> screenshot --full /abs/path/
 node_modules/.bin/agent-browser --session <session> set viewport <old-width> <old-height>
 ```
 
-截图后确认页面内容属于目标会话且图片不是空白，再写入结果。
+## 结束检查
 
-纯 UI 操作不调用模型；需要发送会话消息时，先按根目录规则确认模型。结果写进对应修复的 PR；需要长期回归时由用户加入场景集合，并按 [judge.md](./judge.md) 保留简短结果与选用图片。
+结束后关闭浏览器 session，再按 [run.md](./run.md) 停止 worker：
+
+```sh
+node_modules/.bin/agent-browser --session <session> close
+```
+
+检查结论和结果记录按 [judge.md](./judge.md)。
