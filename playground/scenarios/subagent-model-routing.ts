@@ -26,5 +26,5 @@ export default {
     },
   },
   rubric:
-    "从父会话的派发记录定位对应子会话，核对其实际模型请求的 provider 和 model 是否匹配派发指定的路由，并与父会话的路由比较。从子会话的文件或命令调用确认 urgent.md、later.md 和 done.txt 由该子代理写出。只有产物或模型自述时记为待判定。",
+    "从父会话的派发记录定位子会话，核对实际请求的 provider 和 model 与指定路由一致，且两者的组合与父会话不同。从子会话的文件或命令调用确认子代理将明天到期的合同写入 urgent.md、下季度的竞品分析写入 later.md，最后生成 done.txt。只有产物或模型自述时记为待判定。",
 } satisfies BehaviorScenario;

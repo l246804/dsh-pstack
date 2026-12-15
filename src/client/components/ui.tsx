@@ -1,6 +1,13 @@
 /** Shared controls for the pstack client surfaces. */
 
-import { useId, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import {
+  useId,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+} from "react";
 import {
   Button as PrimitiveButton,
   IconChevronDownOutlineRegular,
@@ -42,9 +49,22 @@ export function Loading({ children }: { children?: ReactNode }): ReactElement {
   );
 }
 
-export function Notice({ tone, children }: { tone?: "error"; children: ReactNode }): ReactElement {
+export function Notice({
+  tone,
+  children,
+  ref,
+}: {
+  tone?: "error";
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+}): ReactElement {
   return (
-    <div className="pstack-notice" data-tone={tone} role={tone === "error" ? "alert" : "note"}>
+    <div
+      ref={ref}
+      className="pstack-notice"
+      data-tone={tone}
+      role={tone === "error" ? "alert" : "note"}
+    >
       {tone === "error" ? <IconAlert size={14} /> : <IconInfo size={14} />}
       <div className="pstack-copy">{children}</div>
     </div>

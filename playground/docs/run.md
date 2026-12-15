@@ -32,18 +32,19 @@ vp run playground:stop -- --variant adapted --environment base
 
 修改设置保存、关闭或页签切换时，按 [通用设置](../scenarios/settings-close-save.ts)、[角色草稿](../scenarios/role-draft-close.ts) 和 [设置页签面板关联](../scenarios/settings-tab-panels.ts) 在场景 worker 中复核；需要长期回归时由用户加入场景集合。
 
-## 临时 UI 检查
+## 临时 UI 检查与手动预览
 
-修改客户端代码后需要立即看效果，或只需要纯页面核对时，使用独立的 adapted/ui worker，它和手动预览的 adapted/preview 分开。启动时构建并安装当前工作树源码，输出带认证参数的访问 URL，同一 URL 也保存在 `config.runtime.workersDir` 下的 `adapted/ui/w0/web-url.txt`；浏览器操作按 [ui.md](./ui.md)。已有场景 worker 时使用场景 worker 及其结果记录；临时 UI 检查不进入场景结果。
+已有场景 worker 时直接使用它并记录结果。临时检查和手动预览各用独立的 adapted worker，不写入场景结果。
 
-```sh
-vp run playground:ui:open
-```
+| 用途 | 构建并打开 | 清空并重建 | 停止 |
+| --- | --- | --- | --- |
+| 临时 UI 检查 | `vp run playground:ui:open` | `vp run playground:ui:reset` | `vp run playground:ui:close` |
+| 手动预览 | `vp run playground:open` | `vp run playground:reset` | `vp run playground:close` |
 
-代码变化后重新运行 `ui:open` 安装新构建；需要清空本地数据时运行 `vp run playground:ui:reset`；结束后先按 [ui.md](./ui.md) 关闭浏览器，再运行 `vp run playground:ui:close`。
+代码变化后重新打开即可安装新构建。普通打开保留工作区和会话，按当前配置重写初值。可追加 `-- --port 8989` 指定端口。启动时输出的本地 URL 也保存在 `config.runtime.workersDir` 下的 `adapted/<ui 或 preview>/w0/web-url.txt`。按 [ui.md](./ui.md) 操作浏览器，先关闭浏览器 session 再停止 worker。
 
-## 手动预览
+旧工作区仍指向 `/dsh/workspace/playground` 时，先备份需要保留的工作区文件和会话，再对相应环境执行一次重置。重置会清空该 worker 的 home 和工作区，首次打开页面时 DSH 会创建新的默认工作区。
 
-`vp run playground:open` 构建并启动独立的 adapted/preview，`-- --port 8989` 可指定端口。普通打开保留工作区和会话，按当前配置重新写入初值；`playground:reset` 清空后重建，`playground:close` 停止。
+## 修改验证场后
 
-修改验证场后执行 `vp run ci` 和 `vp run playground:gap-lock -- --check`。真实会话按需运行。
+执行 `vp run ci` 和 `vp run playground:gap-lock -- --check`。真实会话按需运行。

@@ -4,8 +4,7 @@ import type { EnvironmentMatrix } from "../types.ts";
 export const environments: readonly EnvironmentMatrix[] = [
   {
     id: "preview",
-    description:
-      "手动预览专用环境，仅供 playground:open 启动 adapted/preview worker，不参与 probe 选择。",
+    description: "手动预览适配插件。",
     kind: "capability",
     enabledPluginPackages: [],
   },

@@ -81,6 +81,10 @@ function parseDraftValue(text: string, min: number, max: number): number | undef
   return Number.isInteger(value) && value >= min && value <= max ? value : undefined;
 }
 
+function revealCheckpointError(element: HTMLDivElement | null): void {
+  element?.scrollIntoView({ block: "nearest" });
+}
+
 export function GeneralSettingsView(props: {
   api: PotetoSettingsApi;
   translations: PstackTranslations;
@@ -311,7 +315,11 @@ export function GeneralSettingsView(props: {
             </div>
           </SettingRow>
         ))}
-        {error?.key === "checkpoint" ? <Notice tone="error">{error.message}</Notice> : null}
+        {error?.key === "checkpoint" ? (
+          <Notice ref={revealCheckpointError} tone="error">
+            {error.message}
+          </Notice>
+        ) : null}
       </SettingGroup>
     </div>
   );
