@@ -26,7 +26,7 @@ import {
   packPlugin,
 } from "./profile.ts";
 import { startWeb, stopWeb, webWorkersToStop } from "../container/index.ts";
-import { resetWorker, workerPaths, type WorkerPaths } from "./worker.ts";
+import { lockWorker, resetWorker, workerPaths, type WorkerPaths } from "./worker.ts";
 
 async function waitReachable(url: string): Promise<boolean> {
   const deadline = Date.now() + 30_000;
@@ -81,7 +81,11 @@ export async function prepareWorkers(
   }));
   if (!Number.isSafeInteger(base) || base < 1 || base + jobs.length - 1 > 65535)
     throw new Error("base port must leave room for every worker");
+
+  // Reserve the entire batch before changing any worker, including during --reset.
+  using locks = new DisposableStack();
   for (const { worker } of jobs) {
+    locks.use(lockWorker(worker));
     if (!manual && !reset && (existsSync(worker.root) || existsSync(worker.isolatedRoot)))
       throw new Error(
         `${worker.id} already exists; review its evidence before rerunning with --reset`,
@@ -128,7 +132,17 @@ export async function prepareWorkers(
     }
     return started;
   } catch (error) {
-    for (const { worker } of started) stopWeb(worker);
-    throw error;
+    const errors = [error];
+    const messages = [String(error)];
+    for (const { worker } of started) {
+      try {
+        stopWeb(worker);
+      } catch (stopError) {
+        errors.push(stopError);
+        messages.push(`could not stop ${worker.id}: ${String(stopError)}`);
+      }
+    }
+    if (errors.length === 1) throw error;
+    throw new AggregateError(errors, messages.join("\n"));
   }
 }

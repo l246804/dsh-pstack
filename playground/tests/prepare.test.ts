@@ -192,6 +192,34 @@ it("packs once per batch without sharing a destination across parallel batches",
   expect(new Set(destinations).size).toBe(2);
 });
 
+it("reserves the entire batch before installing the first profile", async () => {
+  const shared = "settings-tab-panels";
+  const other = "role-draft-close";
+  let overlap: Promise<unknown> | undefined;
+  vi.mocked(ensureWebProfile).mockImplementationOnce((source) => {
+    overlap = expect(prepare([other, shared])).rejects.toThrow(/settings-tab-panels.*busy/);
+    mkdirSync(profileDirectory(source), { recursive: true });
+    writeFileSync(profilePatchFile(source), "[]");
+  });
+  await prepare(["settings-close-save", shared]);
+  await overlap;
+  expect(startWeb).toHaveBeenCalledTimes(2);
+  expect(existsSync(workerPaths(other, "base", "adapted").root)).toBe(false);
+  await prepare([other]);
+});
+
+it("rejects resets during startup and releases the worker after a failed launch", async () => {
+  const id = "settings-tab-panels";
+  const launch = Promise.withResolvers<Awaited<ReturnType<typeof startWeb>>>();
+  vi.mocked(startWeb).mockReturnValueOnce(launch.promise);
+  const first = prepare([id]);
+  await expect(prepare([id], true)).rejects.toThrow(/settings-tab-panels.*busy/);
+  launch.reject(new Error("start failed"));
+  await expect(first).rejects.toThrow("start failed");
+  await prepare([id], true);
+  expect(startWeb).toHaveBeenCalledTimes(2);
+});
+
 it("prepares each scenario in its own container and resets only the selected evidence", async () => {
   const cursor = "pstack-legacy-cursor-rule";
   const scope = "poteto-session-scope";
@@ -276,6 +304,28 @@ it("stops earlier workers if a later start fails", async () => {
     "start failed",
   );
   expect(stopWeb).toHaveBeenCalledWith(expect.objectContaining({ id: "settings-close-save" }));
+});
+
+it("continues rollback and reports the launch failure alongside cleanup errors", async () => {
+  const launchError = new Error("start failed");
+  const stopError = new Error("stop failed");
+  vi.mocked(startWeb)
+    .mockResolvedValueOnce({ url: "http://localhost", port: 8080 })
+    .mockResolvedValueOnce({ url: "http://localhost", port: 8081 })
+    .mockRejectedValueOnce(launchError);
+  vi.mocked(stopWeb).mockImplementationOnce(() => {
+    throw stopError;
+  });
+  await expect(
+    prepare(["settings-close-save", "role-draft-close", "settings-tab-panels"]),
+  ).rejects.toMatchObject({
+    message: expect.stringMatching(/start failed.*settings-close-save.*stop failed/s),
+    errors: [launchError, stopError],
+  });
+  expect(vi.mocked(stopWeb).mock.calls.map(([worker]) => worker.id)).toEqual([
+    "settings-close-save",
+    "role-draft-close",
+  ]);
 });
 
 it("deploys every declared fixture and keeps instructions outside the mounted workspace", () => {

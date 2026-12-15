@@ -1,6 +1,7 @@
 import { hash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 import type { Variant } from "../types.ts";
 import { VARIANTS } from "../types.ts";
@@ -71,6 +72,21 @@ export function workerPaths(id: string, environmentId: string, variant: Variant)
     containerTmp: CONTAINER_LAYOUT.tmp,
     containerRuntime: CONTAINER_LAYOUT.runtime,
   };
+}
+
+/** Keep the lock outside both reset targets. SQLite releases it even after an interrupted CLI. */
+export function lockWorker(paths: WorkerPaths): DatabaseSync {
+  mkdirSync(dirname(paths.root), { recursive: true });
+  const lock = new DatabaseSync(`${paths.root}.lock`, { timeout: 0 });
+  try {
+    lock.exec("BEGIN IMMEDIATE");
+    return lock;
+  } catch (error) {
+    lock.close();
+    throw new Error(`worker ${paths.id} is busy or unavailable: ${String(error)}`, {
+      cause: error,
+    });
+  }
 }
 
 export function resetWorker(paths: WorkerPaths): void {

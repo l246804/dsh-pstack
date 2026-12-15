@@ -43,8 +43,6 @@ vp run playground:stop -- --variant adapted --environment base
 
 代码变化后重新打开即可安装新构建。普通打开保留工作区和会话，按当前配置重写初值。可追加 `-- --port 8989` 指定端口。启动时输出的本地 URL 也保存在 `config.runtime.workersDir` 下的 `adapted/<ui 或 preview>/w0/web-url.txt`。按 [ui.md](./ui.md) 操作浏览器，先关闭浏览器 session 再停止 worker。
 
-旧工作区仍指向 `/dsh/workspace/playground` 时，先备份需要保留的工作区文件和会话，再对相应环境执行一次重置。重置会清空该 worker 的 home 和工作区，首次打开页面时 DSH 会创建新的默认工作区。
-
 ## 修改验证场后
 
 执行 `vp run ci` 和 `vp run playground:gap-lock -- --check`。真实会话按需运行。
