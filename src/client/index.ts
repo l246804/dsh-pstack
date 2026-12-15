@@ -52,7 +52,7 @@ function createPluginManagerApi(
     return value;
   };
   return {
-    listBundles: async () => unwrap(await manager().listBundles()),
+    listBundles: async () => unwrap(await manager().listBundles({})),
     setBundleEnabled: async (name, enabled) =>
       unwrap(await manager().setBundleEnabled(name, enabled)),
   };
