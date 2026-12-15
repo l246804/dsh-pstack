@@ -70,5 +70,8 @@ export function installPluginPackage(paths: WorkerPaths, spec: string): void {
 }
 
 export function cloneInstalledProfile(source: WorkerPaths, destination: WorkerPaths): void {
-  cpSync(profileDirectory(source), profileDirectory(destination), { recursive: true, force: true });
+  cpSync(profileDirectory(source), profileDirectory(destination), {
+    recursive: true,
+    verbatimSymlinks: true,
+  });
 }

@@ -1,9 +1,11 @@
 import {
   existsSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -11,15 +13,26 @@ import { join, resolve } from "node:path";
 import { load } from "js-yaml";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { setRuntimeSettings } from "../runner/config/runtime.ts";
-import { startWeb, stopWeb } from "../runner/container/index.ts";
+import { docker } from "../runner/container/docker-command.ts";
+import { startWeb, stopWeb, webWorkersToStop } from "../runner/container/index.ts";
 import { behaviorScenario, behaviorScenarios } from "../runner/scenario/index.ts";
 import type { PlaygroundConfig } from "../runner/types.ts";
 import { prepareWorkers } from "../runner/worker/prepare.ts";
-import { workerPaths } from "../runner/worker/worker.ts";
+import {
+  ensureWebProfile,
+  packPlugin,
+  profileDirectory,
+  profilePatchFile,
+} from "../runner/worker/profile.ts";
+import { listWorkers, workerPaths } from "../runner/worker/worker.ts";
 import { materializeWorkspace } from "../runner/worker/workspace.ts";
 import { runtimeFixture } from "./runtime-fixture.ts";
 
-vi.mock("../runner/container/index.ts", () => ({
+vi.mock("../runner/container/docker-command.ts", () => ({
+  docker: vi.fn(() => ({ status: 0, out: "", err: "" })),
+}));
+vi.mock("../runner/container/index.ts", async (original) => ({
+  ...(await original<typeof import("../runner/container/index.ts")>()),
   startWeb: vi.fn(async () => ({ url: "http://localhost", port: 8080 })),
   stopWeb: vi.fn(),
 }));
@@ -27,7 +40,6 @@ vi.mock("../runner/worker/profile.ts", async (original) => ({
   ...(await original<typeof import("../runner/worker/profile.ts")>()),
   ensureWebProfile: vi.fn(),
   installPluginPackage: vi.fn(),
-  cloneInstalledProfile: vi.fn(),
   packPlugin: vi.fn(() => "plugin.tgz"),
 }));
 
@@ -50,6 +62,10 @@ beforeEach(() => {
     testModel: { provider: "test", model: "model", effort: "low" },
   };
   setRuntimeSettings(config.runtime);
+  vi.mocked(ensureWebProfile).mockImplementation((worker) => {
+    mkdirSync(profileDirectory(worker), { recursive: true });
+    writeFileSync(profilePatchFile(worker), "[]");
+  });
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response("ready")),
@@ -71,6 +87,110 @@ function prepare(ids: string[], reset = false) {
     reset,
   });
 }
+
+function interruptedWorker() {
+  const worker = workerPaths("settings-tab-panels", "base", "adapted");
+  mkdirSync(worker.root, { recursive: true });
+  mkdirSync(worker.home, { recursive: true });
+  writeFileSync(worker.logFile, "previous");
+  return worker;
+}
+
+it("finds and stops an interrupted worker before resetting its files without a URL", async () => {
+  const worker = interruptedWorker();
+  mkdirSync(workerPaths("package", "base", "adapted").root, { recursive: true });
+  expect(listWorkers({ variant: "adapted", environmentId: "base" })).toEqual([worker]);
+  vi.mocked(docker).mockReturnValueOnce({ status: 0, out: `${worker.containerName}\n`, err: "" });
+  vi.mocked(stopWeb).mockImplementationOnce(() => {
+    expect(readFileSync(worker.logFile, "utf8")).toBe("previous");
+  });
+  await prepare([worker.id], true);
+  expect(stopWeb).toHaveBeenCalledExactlyOnceWith(worker);
+  expect(existsSync(worker.logFile)).toBe(false);
+});
+
+it("preserves evidence when Docker cannot confirm which workers need stopping", async () => {
+  const worker = interruptedWorker();
+  vi.mocked(docker).mockReturnValueOnce({ status: 1, out: "", err: "daemon unavailable" });
+  await expect(prepare([worker.id], true)).rejects.toThrow("daemon unavailable");
+  expect(readFileSync(worker.logFile, "utf8")).toBe("previous");
+  expect(startWeb).not.toHaveBeenCalled();
+});
+
+it("does not stop the same scenario or manual worker in another worktree", () => {
+  const local = [
+    workerPaths("settings-tab-panels", "base", "adapted"),
+    workerPaths("w0", "ui", "adapted"),
+  ];
+  setRuntimeSettings(runtimeFixture(join(root, "other")));
+  const other = local.map(({ id, environmentId, variant }) =>
+    workerPaths(id, environmentId, variant),
+  );
+  vi.mocked(docker).mockReturnValueOnce({
+    status: 0,
+    out: other.map((worker) => worker.containerName).join("\n"),
+    err: "",
+  });
+  expect(webWorkersToStop(local)).toEqual([]);
+});
+
+it("isolates scenario permissions, profile files and installation paths within a batch", async () => {
+  const storeFile = join(root, "store-file");
+  writeFileSync(storeFile, "installed");
+  vi.mocked(ensureWebProfile).mockImplementationOnce((source) => {
+    mkdirSync(profileDirectory(source), { recursive: true });
+    writeFileSync(profilePatchFile(source), "[]");
+    linkSync(storeFile, join(profileDirectory(source), "plugin.js"));
+  });
+  const setup = behaviorScenario("setup-pstack-write");
+  const normal = behaviorScenario("settings-close-save");
+  const jobs = await prepare([setup.id, normal.id]);
+  expect(listWorkers()).toHaveLength(2);
+  for (const { worker } of jobs) {
+    const sandbox = worker.id === setup.id ? "danger-full-access" : "workspace-write";
+    for (const file of [join(worker.home, "cordis.patch.yml"), profilePatchFile(worker)]) {
+      const patch = readFileSync(file, "utf8");
+      expect(load(patch)).toContainEqual(
+        expect.objectContaining({
+          id: "permission",
+          config: {
+            defaultPreset: "unattended",
+            presets: { unattended: { sandbox, approval: "never" } },
+          },
+        }),
+      );
+      for (const hint of [
+        setup.id,
+        normal.id,
+        setup.rubric,
+        ...setup.steps,
+        "additionalWritableRoots",
+        "pstack/models.json",
+      ]) {
+        expect(patch).not.toContain(hint);
+      }
+    }
+    const paths = [
+      worker.containerName,
+      worker.home,
+      worker.isolatedRoot,
+      vi.mocked(packPlugin).mock.calls[0][0],
+    ];
+    for (const id of [setup.id, normal.id]) expect(paths.join("\n")).not.toContain(id);
+    expect(statSync(join(profileDirectory(worker), "plugin.js")).nlink).toBe(1);
+  }
+  expect(statSync(storeFile).nlink).toBe(1);
+});
+
+it("packs once per batch without sharing a destination across parallel batches", async () => {
+  await Promise.all([
+    prepare(["settings-close-save", "settings-tab-panels"]),
+    prepare(["role-draft-close"]),
+  ]);
+  const destinations = vi.mocked(packPlugin).mock.calls.map(([destination]) => destination);
+  expect(destinations).toHaveLength(2);
+  expect(new Set(destinations).size).toBe(2);
+});
 
 it("prepares each scenario in its own container and resets only the selected evidence", async () => {
   const cursor = "pstack-legacy-cursor-rule";
@@ -130,6 +250,13 @@ it("uses the default DSH workspace layout for preview and ui workers", async () 
     expect(patch).toEqual(
       expect.arrayContaining([
         { id: "workspace-controller", config: { documentsDirectory: "/dsh/documents" } },
+        expect.objectContaining({
+          id: "permission",
+          config: {
+            defaultPreset: "unattended",
+            presets: { unattended: { sandbox: "workspace-write", approval: "never" } },
+          },
+        }),
       ]),
     );
   }

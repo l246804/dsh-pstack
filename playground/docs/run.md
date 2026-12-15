@@ -12,7 +12,9 @@ vp run playground:prepare -- --variant adapted --environment base --scenarios po
 
 `--list` 只列适用场景，不读取本地模型配置。native 先执行 `vp run native:generate`，再用 `--variant native` 准备；对照环境见 [environments.ts](../runner/scenario/environments.ts)。每个选中的场景启动一个独立 Docker 容器，每次准备的场景数由操作者按机器容量决定。单次准备按选择顺序分配连续端口；同时准备另一组时用 `--port` 指定不同的起始端口。
 
-准备阶段写入模型、推理等级、标准 Agent 预设、权限、角色、场景初值和资料，再输出各 worker 的 URL、工作区和 home。URL 带认证信息，仅限本地使用。容器内 `HOME` 和 `DSH_HOME` 都是 `/dsh/home`，场景工作目录挂载在 DSH 根据 `workspace-controller.documentsDirectory` 建立的默认工作区，路径以命令输出为准。场景目录与判据不挂载。
+准备阶段写入模型、推理等级、标准 Agent 预设、[场景权限](./scenarios.md#编写)、角色、场景初值和资料，再输出各 worker 的 URL、工作区和 home。URL 带认证信息，仅限本地使用。容器内 `HOME` 和 `DSH_HOME` 都是 `/dsh/home`，场景工作目录挂载在 DSH 根据 `workspace-controller.documentsDirectory` 建立的默认工作区。
+
+场景定义和判据不挂载。为避免挂载和安装记录透露场景名，容器和挂载源目录使用摘要标识，取证以 `prepare` 输出的 home 和工作区为准。每个场景使用独立的 profile 副本。停止和重跑仍使用场景 id；核实文件权限时查看会话的 `sandbox/mode`，不同权限在页面上都可能显示为 `Unattended`。
 
 ## 执行与取证
 

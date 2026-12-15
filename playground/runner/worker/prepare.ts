@@ -1,9 +1,12 @@
-import { existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, mkdtempDisposableSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 import type { BehaviorScenario, Variant, PlaygroundConfig } from "../types.ts";
-import { environmentMatrix, environmentOffset } from "../scenario/environments.ts";
-import { workersDirectory } from "../shared/paths.ts";
+import {
+  environmentMatrix,
+  environmentOffset,
+  isManualEnvironment,
+} from "../scenario/environments.ts";
 
 import { WORKER_PORT_STRIDE, WORKER_VARIANT_PORT_OFFSET } from "../container/layout.ts";
 import {
@@ -22,7 +25,7 @@ import {
   installPluginPackage,
   packPlugin,
 } from "./profile.ts";
-import { startWeb, stopWeb } from "../container/index.ts";
+import { startWeb, stopWeb, webWorkersToStop } from "../container/index.ts";
 import { resetWorker, workerPaths, type WorkerPaths } from "./worker.ts";
 
 async function waitReachable(url: string): Promise<boolean> {
@@ -52,7 +55,7 @@ export async function prepareWorkers(
 ): Promise<Array<{ worker: WorkerPaths; url: string }>> {
   const { variant, config, scenarios, reset } = input;
   const matrix = environmentMatrix(input.environment);
-  const manual = matrix.id === "preview" || matrix.id === "ui";
+  const manual = isManualEnvironment(matrix.id);
   if (manual && (variant !== "adapted" || scenarios.length))
     throw new Error("preview and ui require adapted without scenarios");
   if (!manual && !scenarios.length)
@@ -85,27 +88,33 @@ export async function prepareWorkers(
       );
   }
 
-  const tarball =
-    variant === "adapted"
-      ? packPlugin(join(workersDirectory(), variant, matrix.id, ".package"))
-      : null;
+  const existing = jobs.map(({ worker }) => worker).filter((worker) => existsSync(worker.home));
+  for (const worker of webWorkersToStop(existing)) stopWeb(worker);
   let installed: WorkerPaths | undefined;
   for (const { worker } of jobs) {
-    if (existsSync(worker.urlFile)) stopWeb(worker);
     if (reset) resetWorker(worker);
+    mkdirSync(worker.root, { recursive: true });
     mkdirSync(worker.home, { recursive: true });
     if (variant === "native") mountNativeTree(worker);
     if (installed) cloneInstalledProfile(installed, worker);
     else {
-      ensureWebProfile(worker);
-      if (tarball) installPluginPackage(worker, tarball);
-      for (const name of matrix.enabledPluginPackages) installPluginPackage(worker, name);
+      // Copy even the first scenario's profile to break hard links to the host pnpm store.
+      using staging = manual
+        ? undefined
+        : mkdtempDisposableSync(join(worker.isolatedRoot, ".install-"));
+      const source = staging ? { ...worker, home: staging.path } : worker;
+      const tarball =
+        variant === "adapted" ? packPlugin(join(dirname(worker.home), ".package")) : null;
+      ensureWebProfile(source);
+      if (tarball) installPluginPackage(source, tarball);
+      for (const name of matrix.enabledPluginPackages) installPluginPackage(source, name);
+      if (staging) cloneInstalledProfile(source, worker);
       installed = worker;
     }
   }
   for (const { worker, scenario } of jobs) {
     if (config.copyCredentials) copyCredentials(worker, config.credentialsFile);
-    writeHomePatch(worker, plan, variant, config.runtime.networkMode, scenario?.agentTeamsDefault);
+    writeHomePatch(worker, plan, variant, config.runtime.networkMode, scenario);
     writeRoleFile(worker, config);
     writePstackSettings(worker, variant === "adapted", scenario?.settings);
     materializeWorkspace(worker, scenario?.workspace);

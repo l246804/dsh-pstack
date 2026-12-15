@@ -138,7 +138,10 @@ export function writeHomePatch(
   plan: ProviderPlan,
   variant: Variant,
   networkMode: NetworkMode,
-  agentTeamsDefault?: boolean,
+  {
+    agentTeamsDefault,
+    sandbox = "workspace-write",
+  }: Pick<BehaviorScenario, "agentTeamsDefault" | "sandbox"> = {},
 ): void {
   mkdirSync(paths.home, { recursive: true });
   rmSync(join(paths.home, "AGENTS.md"), { force: true });
@@ -174,7 +177,7 @@ export function writeHomePatch(
       id: "permission",
       name: "@deepseek-ai/dsh-permission-presets",
       config: {
-        presets: { unattended: { sandbox: "workspace-write", approval: "never" } },
+        presets: { unattended: { sandbox, approval: "never" } },
         defaultPreset: "unattended",
       },
     },

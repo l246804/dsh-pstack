@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 import type { ProviderPlan } from "../config/provider.ts";
 import { type WorkerPaths } from "../worker/worker.ts";
@@ -46,6 +46,23 @@ function logs(name: string): string {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+}
+
+/** A launch can be interrupted before the URL is saved. Also clean up stale URL files. */
+export function webWorkersToStop(workers: WorkerPaths[]): WorkerPaths[] {
+  if (!workers.length) return [];
+  const result = docker([
+    "ps",
+    "-a",
+    "--filter",
+    "name=^/dsh-playground-",
+    "--format",
+    "{{.Names}}",
+  ]);
+  if (result.status !== 0)
+    throw new Error(`cannot list worker containers: ${result.err || result.out}`);
+  const names = new Set(result.out.trim().split(/\r?\n/));
+  return workers.filter((worker) => names.has(worker.containerName) || existsSync(worker.urlFile));
 }
 
 /**

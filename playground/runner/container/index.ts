@@ -3,7 +3,7 @@ import type { WorkerPaths } from "../worker/worker.ts";
 import { DockerSandbox, type StartedWeb } from "./docker.ts";
 import type { NetworkMode } from "./spec.ts";
 
-export type { StartedWeb } from "./docker.ts";
+export { type StartedWeb, webWorkersToStop } from "./docker.ts";
 
 const sandbox = new DockerSandbox();
 

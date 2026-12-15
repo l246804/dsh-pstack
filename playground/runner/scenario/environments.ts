@@ -30,6 +30,10 @@ export const environments: readonly EnvironmentMatrix[] = [
   },
 ];
 
+export function isManualEnvironment(id: string): boolean {
+  return id === "preview" || id === "ui";
+}
+
 /** Stable index used to give each environment a disjoint host-port block. */
 export function environmentOffset(id: string): number {
   const index = environments.findIndex((environment) => environment.id === id);

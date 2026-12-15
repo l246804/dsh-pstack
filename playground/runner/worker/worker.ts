@@ -1,9 +1,11 @@
+import { hash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Variant } from "../types.ts";
 import { VARIANTS } from "../types.ts";
 import { isolatedRootDirectory, workersDirectory } from "../shared/paths.ts";
+import { isManualEnvironment } from "../scenario/environments.ts";
 import { isValidScenarioId } from "../scenario/id.ts";
 import { CONTAINER_LAYOUT } from "../container/layout.ts";
 
@@ -23,9 +25,9 @@ export interface WorkerPaths {
   environmentId: string;
   /** The variant this worker belongs to: native and adapted never share a directory. */
   variant: Variant;
-  /** Audited worker state inside the repository: home and logs. */
+  /** Host-side lookup by id, never mounted into the container. */
   root: string;
-  /** Per-worker root under the ignored .workspace tree for everything the tested session can reach. */
+  /** Parent of the worker's isolated mounts. */
   isolatedRoot: string;
   home: string;
   workspaceRoot: string;
@@ -34,7 +36,7 @@ export interface WorkerPaths {
   logFile: string;
   /** Deterministic container name; DockerSandbox owns the lifecycle. */
   containerName: string;
-  /** Fixed container paths; host paths never cross the container boundary. */
+  /** Fixed paths used by DSH inside the container. */
   containerHome: string;
   containerWorkspace: string;
   containerNative: string;
@@ -47,19 +49,22 @@ export function workerPaths(id: string, environmentId: string, variant: Variant)
     throw new Error(`invalid environment id: ${environmentId}`);
   if (!isValidScenarioId(id)) throw new Error(`invalid worker id: ${id}`);
   const root = join(workersDirectory(), variant, environmentId, id);
-  const isolatedRoot = join(isolatedRootDirectory(), variant, environmentId, id);
+  // Scope Docker names to the worktree and keep scenario ids out of mounts and pnpm metadata.
+  const manual = isManualEnvironment(environmentId);
+  const key = hash("sha256", root).slice(0, 24);
+  const isolatedRoot = join(isolatedRootDirectory(), variant, environmentId, manual ? id : key);
   return {
     id,
     environmentId,
     variant,
     root,
     isolatedRoot,
-    home: join(root, "home"),
+    home: join(manual ? root : isolatedRoot, "home"),
     workspaceRoot: join(isolatedRoot, "workspace"),
     nativeMount: join(isolatedRoot, "native"),
     urlFile: join(root, "web-url.txt"),
     logFile: join(root, "web.log"),
-    containerName: `dsh-playground-${variant}-${environmentId}-${id}`,
+    containerName: `dsh-playground-${variant}-${environmentId}-${key}`,
     containerHome: CONTAINER_LAYOUT.home,
     containerWorkspace: CONTAINER_LAYOUT.workspace,
     containerNative: CONTAINER_LAYOUT.native,
@@ -93,7 +98,7 @@ export function listWorkers(filter: WorkerFilter = {}): WorkerPaths[] {
       for (const name of readdirSync(directory)) {
         if (!isValidScenarioId(name) || !statSync(join(directory, name)).isDirectory()) continue;
         const paths = workerPaths(name, environmentId, variant);
-        if (existsSync(paths.urlFile)) workers.push(paths);
+        if (existsSync(paths.home)) workers.push(paths);
       }
     }
   }

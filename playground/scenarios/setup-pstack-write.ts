@@ -5,6 +5,7 @@ export default {
   kind: "regression",
   capability: "setup-pstack-write",
   variants: ["adapted"],
+  sandbox: "danger-full-access",
   steps: [
     "从没有 .cursor/rules/pstack-models.mdc 的新环境开始，记录 pstack/models.json 原值。选择一个用户已确认且不同于原值的可用路由。",
     "在真实页面调用 /setup-pstack，只要求更改 bug-fix。核对提案后确认，拒绝无关的技能创建。不要告诉会话写入路径，也不要手工修正文件。",

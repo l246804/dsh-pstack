@@ -70,9 +70,9 @@ export interface RuntimeConfig {
   networkMode: "host" | "bridge";
   /** Base host port for the first worker in host mode. */
   workerPortBase: number;
-  /** Root under the ignored repository workspace where each worker keeps its workspace. */
+  /** Root for isolated mounts, including scenario homes. */
   workspaceRoot: string;
-  /** Root for worker home and logs. */
+  /** Root for worker logs, URLs and persistent manual homes. */
   workersDir: string;
   /** Docker-compatible CLI binary. */
   dockerBin: string;
@@ -104,6 +104,8 @@ export interface BehaviorScenario {
   workspace?: WorkspaceFixture;
   settings?: Partial<PstackSettings>;
   agentTeamsDefault?: boolean;
+  /** Session file policy. Only opt out of workspace-write for tasks that need it. */
+  sandbox?: "workspace-write" | "danger-full-access";
   /** Instructions for the verifying agent, never sent wholesale to the tested session. */
   steps: readonly [string, ...string[]];
   rubric: string;
