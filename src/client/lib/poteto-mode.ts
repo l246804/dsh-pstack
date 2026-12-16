@@ -6,10 +6,10 @@ import type { PotetoModeView } from "../../poteto/projection.ts";
 /** Browser event carrying one Session's live switch change. */
 const POTETO_MODE_EVENT = "pstack-poteto-mode-change";
 
-const liveSelections = new Map<string, boolean>();
+const latestSelections = new Map<string, boolean>();
 
 export function publishPotetoMode(sessionId: string, enabled: boolean): void {
-  liveSelections.set(sessionId, enabled);
+  latestSelections.set(sessionId, enabled);
   window.dispatchEvent(new CustomEvent(POTETO_MODE_EVENT, { detail: { sessionId, enabled } }));
 }
 
@@ -19,11 +19,6 @@ export interface PotetoModeInjected {
   readonly readMode: () => Promise<boolean>;
 }
 
-/**
- * Read one Session's switch and keep it in step with the shared browser event.
- * The projection supplies first paint; this hook supplies the authoritative
- * answer once the Host responds and every later toggle.
- */
 export function usePotetoMode(
   sessionId: string,
   readMode: () => Promise<boolean>,
@@ -39,7 +34,7 @@ export function usePotetoMode(
     void readMode().then(
       (value) => {
         if (!live || changed) return;
-        if (liveSelections.has(sessionId)) liveSelections.set(sessionId, value);
+        latestSelections.set(sessionId, value);
         setSelected(value);
       },
       () => undefined,
@@ -66,6 +61,6 @@ export function usePotetoMode(
     [sessionId],
   );
 
-  const mode = selected ?? liveSelections.get(sessionId) ?? projected?.enabled;
+  const mode = selected ?? latestSelections.get(sessionId) ?? projected?.enabled;
   return { mode: supported ? mode : false, setMode };
 }

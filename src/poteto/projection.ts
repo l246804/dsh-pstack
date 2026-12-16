@@ -45,7 +45,6 @@ type PotetoProjectionDefinition = Omit<
   wire: NonNullable<ProjectionDefinition<"potetoMode", PotetoProjectionState>["wire"]>;
 };
 
-/** Build the projection from the Session's saved selection resolver. */
 export function createPotetoProjectionDefinition(
   readSelection: (header: SessionHeader) => boolean,
 ): PotetoProjectionDefinition {

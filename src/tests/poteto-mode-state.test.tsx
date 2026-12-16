@@ -53,6 +53,18 @@ describe("Poteto mode state", () => {
     expect(modes).toEqual([false]);
   });
 
+  it("reuses the latest status read on first paint when the menu remounts", async () => {
+    const first = probe("status-reopen");
+    await first.render({ supported: true, enabled: true });
+    await first.resolve(false);
+    await act(async () => root?.unmount());
+    root = undefined;
+    const second = probe("status-reopen");
+    await second.render({ supported: true, enabled: true });
+    await second.resolve(false);
+    expect(second.modes[0]).toBe(false);
+  });
+
   it("keeps a newer successful toggle when an older status request resolves", async () => {
     const { modes, render, resolve } = probe("delayed");
     await render();
