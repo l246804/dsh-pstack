@@ -4,7 +4,7 @@
 
 ## 取证与确认
 
-1. 以 `git describe --tags --abbrev=0 --match 'v[0-9]*'` 取上一 tag。HEAD 正在该 tag 时停止。读 `git log --no-merges <上一 tag>..HEAD` 的标题、正文及关键 diff，核对 `src/dsh.md`、`src/surface.json`、`native/upstream.lock.json`。根据行为、测试和接口判断影响。原因须有上游做法、平台限制或实践依据，有 ADR 时引用 `docs/adr/<文件名>`，其余向用户确认。
+1. 以 `git describe --tags --abbrev=0 --match 'v[0-9]*'` 取上一 tag。HEAD 正在该 tag 时停止。读 `git log --no-merges <上一 tag>..HEAD` 的标题、正文及关键 diff，核对 `src/dsh.md` 与 `native/upstream.lock.json`。根据行为、测试和接口判断影响。原因须有上游做法、平台限制或实践依据，有 ADR 时引用 `docs/adr/<文件名>`，其余向用户确认。
 2. 从该范围提交标题取 `#<PR>`，按编号运行 `gh pr view <PR> --json number,author,state,mergeCommit`。确认 PR 已合并，且合并提交在发布范围内，再取 `author.login`。用 `git log --no-merges --format='%an <%ae>%n%(trailers:key=Co-authored-by,valueonly)' <上一 tag>..HEAD` 补直接提交者和共同作者，按身份去重。`gh` 不可用时用提交作者，并向用户说明账号取证限制。
 3. 拆开同一提交中的独立变化，各拟一句主干归入下列小节。原因不明标「待确认」，不自行补写。逐条与用户确认变更和鸣谢，缺 PR 号或账号先问。把口语原因整理成书面句，局部修订只动用户指出的部分。确认后才写入文件。发布前若有新提交，重新生成并复核。
 
