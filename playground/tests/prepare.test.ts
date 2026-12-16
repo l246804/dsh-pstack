@@ -13,11 +13,13 @@ import { join, resolve } from "node:path";
 import { load } from "js-yaml";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { setRuntimeSettings } from "../runner/config/runtime.ts";
+import { loadProviderPlan } from "../runner/config/provider.ts";
 import { docker } from "../runner/container/docker-command.ts";
 import { startWeb, stopWeb, webWorkersToStop } from "../runner/container/index.ts";
 import { behaviorScenario, behaviorScenarios } from "../runner/scenario/index.ts";
 import type { PlaygroundConfig } from "../runner/types.ts";
 import { prepareWorkers } from "../runner/worker/prepare.ts";
+import { writeHomePatch } from "../runner/worker/home.ts";
 import {
   ensureWebProfile,
   packPlugin,
@@ -288,6 +290,32 @@ it("uses the default DSH workspace layout for preview and ui workers", async () 
       ]),
     );
   }
+});
+
+it("drops stale provider rows when rewriting a retained profile patch", () => {
+  const worker = workerPaths("w0", "preview", "adapted");
+  mkdirSync(profileDirectory(worker), { recursive: true });
+  writeFileSync(
+    profilePatchFile(worker),
+    JSON.stringify([
+      { id: "llm-deepseek", name: "@deepseek-ai/dsh-llm-deepseek-api-key", config: { old: 1 } },
+      { id: "llm-pi-ai", name: "@deepseek-ai/dsh-llm-pi-ai", config: { old: 1 } },
+      { id: "unrelated", config: { keep: true } },
+    ]),
+  );
+  writeHomePatch(worker, loadProviderPlan(config), "adapted", "host");
+  const rows = load(readFileSync(profilePatchFile(worker), "utf8")) as Array<{
+    id?: string;
+    config?: Record<string, unknown>;
+  }>;
+  expect(rows.find((entry) => entry.id === "llm-deepseek")).toBeUndefined();
+  expect(rows.find((entry) => entry.id === "llm-pi-ai")).toMatchObject({
+    config: { providers: { test: { apiKeyEnv: "TEST_KEY" } } },
+  });
+  expect(rows.find((entry) => entry.id === "unrelated")).toEqual({
+    id: "unrelated",
+    config: { keep: true },
+  });
 });
 
 it("rejects invalid selections before preparing any worker", async () => {

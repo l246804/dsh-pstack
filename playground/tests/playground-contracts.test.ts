@@ -18,6 +18,7 @@ import {
   type LockedGap,
 } from "../scripts/lib/gap-lock.ts";
 import { environments, scenariosById } from "../runner/scenario/index.ts";
+import { scenarioDefinitionProblems } from "../runner/scenario/registry.ts";
 import { isValidScenarioId } from "../runner/scenario/id.ts";
 import { environmentMatrix } from "../runner/scenario/environments.ts";
 
@@ -282,6 +283,46 @@ describe("fromHost DeepSeek routes", () => {
     }
   });
 
+  it("resolves apiKeyEnv from prefixed Vite loadEnv values", () => {
+    const { dir, file } = tempPatch([
+      {
+        id: "llm-pi-ai",
+        config: {
+          providers: {
+            "host-pi": {
+              apiKeyEnv: "HOST_PI_KEY",
+              reasoning: "low",
+              models: [{ id: "pi-model", reasoningEfforts: { low: "low" } }],
+            },
+          },
+        },
+      },
+      { id: "llm-deepseek", config: { apiKeyEnv: "HOST_DS_KEY" } },
+    ]);
+    try {
+      const providers = fromHost(
+        {
+          "host-pi": { models: [{ id: "pi-model", efforts: ["low"] }], reasoning: "low" },
+          "deepseek-official": { models: [{ id: "deepseek-flash" }], reasoning: "high" },
+        },
+        {
+          file,
+          env: {
+            PLAYGROUND_HOST_PI_KEY: "pi-secret",
+            PLAYGROUND_HOST_DS_KEY: "ds-secret",
+          },
+        },
+      );
+      expect(providers["host-pi"]).toMatchObject({ apiKey: "pi-secret", apiKeyEnv: "HOST_PI_KEY" });
+      expect(providers["deepseek-official"]).toMatchObject({
+        apiKey: "ds-secret",
+        apiKeyEnv: "HOST_DS_KEY",
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("rejects per-model efforts, which a DeepSeek route does not read", () => {
     const { dir, file } = tempPatch([]);
     try {
@@ -319,6 +360,22 @@ describe("scenario ids", () => {
     for (const id of ["", "Upper", "has/slash", "..", "two--hyphens", "-leading"]) {
       expect(isValidScenarioId(id), id).toBe(false);
     }
+  });
+
+  it("reports unknown environments or variants in a scenario", () => {
+    const scenario = scenariosById.get("poteto-session-scope")!;
+    expect(scenarioDefinitionProblems({ ...scenario, environments: ["rendr"] })).toEqual([
+      'scenario poteto-session-scope names unknown environment "rendr"',
+    ]);
+    expect(
+      scenarioDefinitionProblems({
+        ...scenario,
+        variants: ["native", "future" as never],
+      }),
+    ).toEqual(['scenario poteto-session-scope names unknown variant "future"']);
+    expect(scenarioDefinitionProblems({ ...scenario, environments: ["base", "render"] })).toEqual(
+      [],
+    );
   });
 });
 
@@ -363,6 +420,12 @@ describe("gapCoverageProblems", () => {
         [{ id: "gap-a", status: "confirmed" }],
       ),
     ).toContain("gap scenario probe-a must use its gap id as capability (gap-a), not capability-a");
+    expect(
+      gapCoverageProblems(
+        [scenario("probe-b", "gap", "gap-a", ["native", "adapted"])],
+        [{ id: "gap-a", status: "confirmed" }],
+      ),
+    ).toContain("gap scenario probe-b must use its gap id as capability (gap-a), not none");
   });
 
   it("reports gap scenarios without a gap or with an unknown gap", () => {
@@ -385,7 +448,7 @@ describe("gapCoverageProblems", () => {
   it("requires a gap scenario to run in native and a regression to have no gap", () => {
     expect(
       gapCoverageProblems(
-        [scenario("probe-a", "gap", "gap-a", ["native"])],
+        [scenario("probe-a", "gap", "gap-a", ["native"], "gap-a")],
         [{ id: "gap-a", status: "confirmed" }],
       ),
     ).toEqual([]);

@@ -14,8 +14,6 @@ permissions:
   agent-browser:
     build: true
     skills: false # skills sync manages the project's copy.
-  simple-git-hooks:
-    build: true
 
 catalogs:
   agentic:

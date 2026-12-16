@@ -23,7 +23,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | --- | --- |
 | `Task` | 在同一消息中为每个子代理调用一次 `pstack_subagent`。参数以工具 schema 为准，路由选择见「模型」。如果 pstack 对调用方会话启用了子代理模型限制，从 `pstack_roles` 选择已配置的 `provider` 和 `model` 组合，或省略两项以继承父代理的路由。 |
 | `AskQuestion` | `ask_user_question` 接收一批带选项和自由输入的问题。只有活跃的根代理有人工回答者；被委派的子代理把问题留在结果里。工具不可用时用纯文本提问。 |
-| Open a todolist | `todo_write` 替换整个列表，没有 `skipped` 状态。跳过的步骤保持可见，在 `content` 中写 `skip: <reason> - <step>`，状态设为 `completed`。 |
+| Open a todolist, or copy steps into the todolist tool | `todo_write` 打开列表或把步骤写入列表，替换整个列表，且没有 `skipped` 状态。跳过的步骤保持可见，在 `content` 中写 `skip: <reason> - <step>`，状态设为 `completed`。 |
 | Run another pstack skill (`/name` 或 "the **name** skill") | 会话技能目录里的技能用原生 `skill`；用户 `/name` 手势会直接注入技能。被 `disable-model-invocation: true` 隐藏的上游 pstack 技能，读取 `<pstack>/skills/<name>/SKILL.md`。内置帮助技能是 `poteto-help`。 |
 | `Grep`, `Glob` | `grep` 和 `glob` 是原生工具；只有两者都不存在时才用 `bash` 的 `rg`。 |
 
@@ -80,7 +80,6 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 | `create-skill` | 用 vendored `writing-for-agents` 技能创建或评审技能，再直接写并校验 `SKILL.md`。 |
 | `/deslop` | 用 vendored `deslop` 技能处理代码噪声；`unslop` 只处理 prose。 |
 | `/loop` | 自动继续用 `create_goal`，定时心跳用 `schedule_create`，可观察事件用后台 `bash` watcher。 |
-| `/automate` | 用 `writing-for-agents` 把已验证的工作模式写成个人技能；历史搜索不可用时用可用的会话证据。 |
 | `control-ui`, `control-cli`, `cursor-team-kit` | 使用 vendored 指令技能；浏览器或 PTY 依赖写在其 `SKILL.md`。 |
 
 ## Cursor 专属功能
@@ -89,7 +88,7 @@ pstack 技能使用 Cursor 名称。在 DeepSeek Harness 中，用下面的表�
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
-| Cursor Automations, routines, webhooks, `SendToUser` secrets | 按行跳过。步骤适合时改用本地调度或后台工作。 |
+| Cursor Automations、`/automate`、routines、webhooks、`SendToUser` secrets | 按行跳过。步骤适合时改用本地调度或后台工作。 |
 | Bugbot | 把 PR 评论当普通 review thread，使用步骤给出的 `gh` 命令；没有检查或评论时跳过启动或等待 Bugbot。 |
 | Cursor cloud agents | 把 `environment: "cloud"` 映射到本地工作树；需要云机器的步骤跳过。 |
 | A built-in PR tool | 用 `bash` 里的步骤 `gh` 命令；这不是跳过，不写跳过行。 |

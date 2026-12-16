@@ -38,6 +38,7 @@ export {
   IconSaveOutlineRegular as IconSave,
   IconSearchOutlineRegular as IconSearch,
   IconSettingsOutlineRegular as IconSettings,
+  IconTerminalOutlineRegular as IconTerminal,
   IconTrashOutlineRegular as IconTrash,
   IconWarningTriangleOutlineRegular as IconAlert,
 } from "@deepseek-ai/dsh-client-ui-primitives/client";
@@ -47,13 +48,6 @@ export const IconRoute = icon(
     <circle cx="3.4" cy="3.4" r="1.7" />
     <circle cx="12.6" cy="12.6" r="1.7" />
     <path d="M3.4 5.1v3.3a2.2 2.2 0 0 0 2.2 2.2h3.6a2.2 2.2 0 0 1 2.2 2.2" />
-  </>,
-);
-
-export const IconTerminal = icon(
-  <>
-    <rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8" />
-    <path d="M4.4 6.2l2.1 1.8-2.1 1.8M8.4 10.2h3.2" />
   </>,
 );
 

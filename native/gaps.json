@@ -26,9 +26,13 @@
         "pstack/skills/no-comments/SKILL.md",
         "pstack/skills/no-prose/SKILL.md",
         "pstack/skills/setup-pstack/SKILL.md",
+        "pstack/skills/figure-it-out/SKILL.md",
+        "pstack/skills/poteto-mode/playbooks/autonomous-run.md",
+        "pstack/skills/poteto-mode/playbooks/worktree-cleanup.md",
         "pstack/agents/poteto-agent.md",
         "pstack/docs/guide/01-setup.md",
-        "pstack/docs/guide/04-design.md"
+        "pstack/docs/guide/04-design.md",
+        "pstack/docs/guide/07-overnight.md"
       ],
       "evidence": "dsh.md Models 行已写清工具开关与宿主授权门两侧，并写明默认继承父级路由；授权门本身在 Host 设置，模型侧没有开关它的入口。运行时核验（分层）：dsh-web-app/presets/{standard,cordis,ptc}.patch.yml 对 tool-subagent 设 modelSelection/modelDiscovery: true，dsh-tool-subagent/src/index.ts 据此在工具 schema 展开 provider/model/reasoning_effort；授权门在 Host 设置 subagent-model-selection-settings：model-selection-settings.ts 自述 \"Host-owned opt-in setting\"，enabled 默认 false、allowedModels 默认 []（\"the shipped composition defaults it off\"），每次委派经 allowedRoutes() 读实时设置，未开启时 model-selection.ts 的 assertAllowedModelSelection 把显式选择限制为父级路由并报错，list-models.ts 同样只列父级路由。结果可达性核验：模型路由属宿主所有。设置关闭时，模型侧能换路由的入口有两处，都不构成缺口可达。一是 Host 设置页：dsh-web-app/cordis.patch.yml 挂 subagent-model-selection-settings 与 ui-settings-subagent（Plugins → Subagent），由用户在 run 之外开启一次，agent 侧没有开关它的入口。二是 standard、cordis 预设里的 workflow（ptc 预设已显式禁用 workflow-ptc 与 tool-workflow）：dsh-workflow-ptc/src/host.ts 的 startChild 把脚本传入的 provider/model 直接写进 agentOptions 调 startActivation，全程不校验 allowedRoutes，确实能给 child 换路由。但 workflow 不是本缺口的动作。上游 pstack 派发子代理只走 Task 一种形态，一次一个子代理，没有脚本编排的概念；workflow 的交付单位是模型写的一段脚本返回 JSON，它的 ChildStartRequest 只有 prompt/schema/provider/model，不接受 agent_preset，带不了角色人格。把 workflow 计为可达，等于拿「另一个工具存在」替代「本工作流要求的同一个动作」，这与 deny 清单只收被替代动作用的是同一条判据。因此本缺口仍成立：按角色逐次委派并指定路由，标准模式下没有对应动作。角色文件是普通 JSON，调用方可按 dsh.md 的模型映射读取。将读到的路由作为委派参数时，仍受同一宿主授权限制。上游依据示例：poteto-mode/SKILL.md L90 \"an explicit model per role, Project workers included\"；show-me-your-work L69 \"spawn a subagent on another vendor's model than the one that did the work\"。",
       "status": "confirmed"
@@ -51,11 +55,14 @@
         "dsh.md",
         "dsh-evidence.md",
         "pstack/skills/poteto-mode/SKILL.md",
+        "pstack/skills/arena/SKILL.md",
+        "pstack/skills/how/SKILL.md",
         "pstack/agents/comment-sicko.md",
         "pstack/skills/maintain-verification-skill/SKILL.md",
         "pstack/docs/guide/03-understand.md",
         "pstack/docs/guide/04-design.md",
-        "pstack/docs/guide/05-build-and-clean.md"
+        "pstack/docs/guide/05-build-and-clean.md",
+        "pstack/docs/guide/06-verify-and-ship.md"
       ],
       "evidence": "dsh-evidence.md readonly 行：`tool-subagent` 无 sandbox 参数，写入限制由会话级 `dsh-sandbox-policy` 与 `permission-presets` 决定；dsh.md readonly 行只给出提示词约束 + 会话权限 + 事后 `git status` 的近似路径。运行时核验：standard preset 的 `tool-subagent` 配置无沙箱字段；`dsh-base/cordis.patch.yml` 的 permission-presets 仅会话级 `read-only`/`workspace-write`/`danger-full-access` 三档；`dsh-tool-subagent/src/preset-selection.ts` 的 `agent_preset` 参数仅在部署配置显式给出 `allowedAgentPresets` 白名单时开放，standard 预设未配置，传入即报 \"agent_preset selection is disabled for this tool instance\"，子代理只能继承父级预设；`dsh-subagent/src/child-agent.ts` 的 `captureDelegatedPolicyOverrides` 只捕获父会话显式给出的 sandbox 覆盖，并把子代理 approval 钉成 `never`，结构上无法把子代理收紧到比父会话更严。结果可达性核验：会话级模式无法在同一个会话内混合可写主线程与只读子代理；提示词纪律不产生结构性围栏，也无法阻止子代理驱动应用产生的不可回滚副作用。上游依据示例：maintain-verification-skill L31 \"One read-only subagent per feature file... Children never drive the app and never edit files\"；comment-sicko L30 \"I never write application code.\"、L32 \"Report only.\"。",
       "status": "confirmed"
@@ -73,7 +80,7 @@
         "pstack/skills/poteto-help/references/prompting.md",
         "pstack/skills/poteto-help/references/recipes.md"
       ],
-      "evidence": "DSH Web 客户端运行时核验：dsh-client-ui-attachment 的消息附件呈现只有 MessageImage/图片画廊，没有 video 元素；README FAQ 明确写 Native DSH renders images and SVG inline，audio or video shows as a file card；运行时侧 `dsh-client-ui-sidebar-documentpreview` 把 mp4/mov/avi/mkv/webm 等视频扩展名列入不可预览的二进制，`dsh-tool-present` 只登记可打开的文件路径，两者都不是播放器。上游依据：ketchup/SKILL.md:43 \"Embed screenshots and videos inline when the change is visible, not only as links.\"；ketchup-video/SKILL.md:9 的回复是 \"the embedded video\"，第 27 行要求渲染 mp4 后再嵌入，第 29 行要求在嵌入前检查成片。",
+      "evidence": "DSH Web 客户端运行时核验：`dsh-client-ui-attachment` 的消息附件呈现只有 MessageImage/图片画廊，没有 video 元素；`dsh-client-ui-sidebar-documentpreview/src/client/document/unviewable.ts` 把 mp4/mov/avi/mkv/webm 等视频扩展名列入不可预览的二进制；`dsh-tool-present` 只登记可打开的文件路径，两者都不是播放器。上游依据：ketchup/SKILL.md:43 \"Embed screenshots and videos inline when the change is visible, not only as links.\"；ketchup-video/SKILL.md:9 的回复是 \"the embedded video\"，第 27 行要求渲染 mp4 后再嵌入，第 29 行要求在嵌入前检查成片。",
       "status": "confirmed"
     }
   ],
@@ -108,11 +115,11 @@
     },
     {
       "path": "pstack/docs/guide/06-verify-and-ship.md",
-      "gaps": ["inline-video-playback"]
+      "gaps": ["inline-video-playback", "subagent-readonly-sandbox"]
     },
     {
       "path": "pstack/docs/guide/07-overnight.md",
-      "gaps": []
+      "gaps": ["subagent-model-routing"]
     },
     {
       "path": "pstack/docs/guide/08-principles.md",
@@ -136,7 +143,7 @@
     },
     {
       "path": "pstack/skills/arena/SKILL.md",
-      "gaps": ["subagent-model-routing"]
+      "gaps": ["subagent-model-routing", "subagent-readonly-sandbox"]
     },
     {
       "path": "pstack/skills/automate-me/SKILL.md",
@@ -180,11 +187,11 @@
     },
     {
       "path": "pstack/skills/figure-it-out/SKILL.md",
-      "gaps": []
+      "gaps": ["subagent-model-routing"]
     },
     {
       "path": "pstack/skills/how/SKILL.md",
-      "gaps": []
+      "gaps": ["subagent-readonly-sandbox"]
     },
     {
       "path": "pstack/skills/in-your-own-words/SKILL.md",
@@ -244,7 +251,7 @@
     },
     {
       "path": "pstack/skills/poteto-mode/playbooks/autonomous-run.md",
-      "gaps": []
+      "gaps": ["subagent-model-routing"]
     },
     {
       "path": "pstack/skills/poteto-mode/playbooks/autopilot-full.md",
@@ -324,7 +331,7 @@
     },
     {
       "path": "pstack/skills/poteto-mode/playbooks/worktree-cleanup.md",
-      "gaps": []
+      "gaps": ["subagent-model-routing"]
     },
     {
       "path": "pstack/skills/poteto-mode/references/bugbot-triage.md",

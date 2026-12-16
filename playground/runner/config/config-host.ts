@@ -98,8 +98,12 @@ function hostProvider(patch: HostPatchRow[], id: string): Record<string, unknown
 export interface FromHostOptions {
   /** Host DSH web profile patch; defaults to ~/.dsh/profiles/web. */
   file?: string;
-  /** Values from Vite loadEnv, used to resolve apiKeyEnv without copying secrets. */
+  /** Values from Vite loadEnv (with or without the PLAYGROUND_ prefix), used to resolve apiKeyEnv without copying secrets. */
   env?: Record<string, string>;
+}
+
+function envValue(env: Record<string, string>, name: string): string | undefined {
+  return env[name] ?? env[`PLAYGROUND_${name}`];
 }
 
 /**
@@ -142,7 +146,7 @@ export function fromHost(
       }
       result[name] = {
         kind: "pi-ai",
-        apiKey: selection.apiKey ?? env[host.apiKeyEnv] ?? `\${${host.apiKeyEnv}}`,
+        apiKey: selection.apiKey ?? envValue(env, host.apiKeyEnv) ?? `\${${host.apiKeyEnv}}`,
         apiKeyEnv: host.apiKeyEnv,
         ...(host.api === undefined ? {} : { api: host.api }),
         ...(host.baseURL === undefined ? {} : { baseURL: host.baseURL }),
@@ -171,7 +175,7 @@ export function fromHost(
         (typeof config.reasoningEffort === "string" ? config.reasoningEffort : undefined);
       result[name] = {
         kind: "deepseek-api-key",
-        apiKey: selection.apiKey ?? env[apiKeyEnv] ?? `\${${apiKeyEnv}}`,
+        apiKey: selection.apiKey ?? envValue(env, apiKeyEnv) ?? `\${${apiKeyEnv}}`,
         apiKeyEnv,
         ...(hostModels === undefined
           ? {}

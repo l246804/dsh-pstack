@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `authored/` | 本仓手写来源 | `dist/skills/authored/` |
 | `.agents/skills/` | 按本目录 `package.json` 的来源和 ref 同步，`skills-lock.json` 记录实际提交和内容哈希 | `dist/skills/vendored/` |
-| 根 `.agents/skills/` | 仓库开发时的安装副本，使用根配置与锁文件 | 不随包发布 |
+| 根 `.agents/skills/` | 仓库开发时的安装副本，使用根配置与锁文件；`pre-release-review/` 直接在根目录维护，不参与同步、不写入锁文件 | 不随包发布 |
 
 ## 修改与同步
 

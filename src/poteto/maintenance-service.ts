@@ -10,6 +10,7 @@ import { describeError } from "../lib/errors.ts";
 import { POTETO_MAINTENANCE_SERVICE } from "./maintenance-remote.ts";
 import type { PotetoModeTable } from "./storage.ts";
 import {
+  CorruptRepairQueueError,
   clearRepairQueue,
   enqueueRepair,
   executeRepairQueue,
@@ -97,7 +98,15 @@ export class PotetoMaintenanceService extends TypertRemoteService {
     try {
       queue = readRepairQueue();
     } catch (error) {
-      clearRepairQueue();
+      if (error instanceof CorruptRepairQueueError) {
+        try {
+          clearRepairQueue();
+        } catch (clearError) {
+          console.warn(
+            `[pstack] could not clear the corrupt repair queue: ${describeError(clearError)}`,
+          );
+        }
+      }
       return { repaired: 0, failed: [{ sessionId: "", message: describeError(error) }] };
     }
     if (queue === undefined) return undefined;
@@ -107,7 +116,6 @@ export class PotetoMaintenanceService extends TypertRemoteService {
     try {
       sources = await this.storedSessionRefs();
     } catch (error) {
-      clearRepairQueue();
       return {
         repaired: 0,
         failed: ids.map((sessionId) => ({ sessionId, message: describeError(error) })),

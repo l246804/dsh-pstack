@@ -15,7 +15,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { ToolArgsError } from "@deepseek-ai/dsh-tools";
+import { assertSupportedJsonSchema, ToolArgsError } from "@deepseek-ai/dsh-tools";
 
 import { createPstackModelsTool } from "../models.ts";
 import { createPstackRolesTool } from "../role-catalog.ts";
@@ -160,6 +160,18 @@ describe("mirrored DSH tool facts", () => {
     ];
     for (const tool of tools) {
       expect(tool.host, tool.name).toBe("independent");
+    }
+  });
+
+  it("keeps every tool parameter schema inside the runtime JSON Schema subset", () => {
+    const tools = [
+      createPstackSubagentTool({} as Parameters<typeof createPstackSubagentTool>[0]),
+      createPstackInterruptTool({} as Parameters<typeof createPstackInterruptTool>[0]),
+      createPstackModelsTool({} as Parameters<typeof createPstackModelsTool>[0]),
+      createPstackRolesTool("."),
+    ];
+    for (const tool of tools) {
+      expect(() => assertSupportedJsonSchema(tool.parameters), tool.name).not.toThrow();
     }
   });
 });

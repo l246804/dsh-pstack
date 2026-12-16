@@ -41,9 +41,9 @@ export function gapCoverageProblems(
       } else {
         scenariosByGap.set(scenario.gap, (scenariosByGap.get(scenario.gap) ?? 0) + 1);
       }
-      if (scenario.capability !== undefined && scenario.capability !== scenario.gap) {
+      if (scenario.gap !== undefined && scenario.capability !== scenario.gap) {
         problems.push(
-          `gap scenario ${scenario.id} must use its gap id as capability (${scenario.gap}), not ${scenario.capability}`,
+          `gap scenario ${scenario.id} must use its gap id as capability (${scenario.gap}), not ${scenario.capability ?? "none"}`,
         );
       }
       if (scenario.variants !== undefined && !scenario.variants.includes("native")) {

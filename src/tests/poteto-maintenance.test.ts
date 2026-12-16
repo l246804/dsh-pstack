@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { constants, zstdCompressSync } from "node:zlib";
@@ -6,6 +6,7 @@ import { constants, zstdCompressSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  CorruptRepairQueueError,
   clearRepairQueue,
   decodeZstdFrames,
   enqueueRepair,
@@ -256,6 +257,25 @@ describe("poteto legacy session maintenance", () => {
       });
       clearRepairQueue(path);
       expect(readRepairQueue(path)).toBeUndefined();
+    });
+  });
+
+  it("separates corrupt queue content from file read errors", async () => {
+    await withTempDir(async (dir) => {
+      const path = join(dir, "repair.json");
+      writeFileSync(path, "{ not json");
+      expect(() => readRepairQueue(path)).toThrow(CorruptRepairQueueError);
+
+      rmSync(path);
+      mkdirSync(path);
+      let error: unknown;
+      try {
+        readRepairQueue(path);
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(CorruptRepairQueueError);
     });
   });
 });

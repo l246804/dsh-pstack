@@ -54,7 +54,7 @@
 | --- | --- |
 | `.cursor/skills/`, `~/.cursor/skills/` | `dsh-skill-filesystem/src/index.ts` 的 `FileSystemSkillProvider.roots` 扫描 `.dsh/skills`、`.agents/skills`；`dsh-home-paths` 的 `resolveDshHome`/`resolveAgentsHome`（默认 `~/.agents`） |
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `dsh-app-boot/src/profile.ts` 的 `PROFILES_DIR`/`PROFILE_PATCH_FILENAME`；`dsh-package-manifest/src/types.ts` 的 `DshPackageManifest`/`DshManifest` |
-| `.cursor/rules/*.mdc`, always-applied rules | `dsh-agent-instructions` 的 `AGENTS.md`/`AGENTS.local.md`/`CLAUDE.md`/`CLAUDE.local.md` 链与 `$DSH_HOME/AGENTS.md` |
+| `.cursor/rules/*.mdc`, always-applied rules | `dsh-agent-instructions` 的 `AGENTS.md`/`AGENTS.local.md`/`CLAUDE.md`/`CLAUDE.local.md` 链与 `$DSH_HOME/AGENTS.md`、`$DSH_AGENTS_HOME/AGENTS.md`（`files.ts` 的 `executionHostHomeFiles` 与 `render.ts` 的 `USER_GLOBAL_DIRECTORIES`） |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | 生成器的本地复制目标，不涉及运行时下载 |
 | `~/.cursor/projects/<slug>/agent-transcripts/` | `dsh-session-persistence-jsonl` 的 `src/format.ts` `projectDir`/`sessionDir`/`generationLogPath`：`sessions/<workspace-key>/<session-id>/session.v4.jsonl.zstd`，默认 zstd 压缩，无 cwd 的项目目录为 `_no-cwd`；可选 `dsh-experimental-session-search` 经 `dsh-tool-session-query` 提供 `session_search` 等工具 |
 

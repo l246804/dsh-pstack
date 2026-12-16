@@ -31,6 +31,14 @@ const repairQueueSchema = z
   })
   .strict() satisfies z.ZodType<RepairQueue>;
 
+/** The repair queue file exists but its content is not a valid queue. */
+export class CorruptRepairQueueError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "CorruptRepairQueueError";
+  }
+}
+
 /** One stored Session resolved from the persistence service. */
 export interface StoredSessionRef {
   readonly sessionId: string;
@@ -216,7 +224,14 @@ export function readRepairQueue(path: string = repairQueuePath()): RepairQueue |
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw error;
   }
-  return repairQueueSchema.parse(JSON.parse(text));
+  try {
+    return repairQueueSchema.parse(JSON.parse(text));
+  } catch (error) {
+    throw new CorruptRepairQueueError(
+      `the repair queue at ${path} is invalid: ${describeError(error)}`,
+      { cause: error },
+    );
+  }
 }
 
 /** Queue selected Session ids for the next DSH start. */

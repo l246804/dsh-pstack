@@ -41,7 +41,7 @@ Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏
 
 运行时内部模块依赖定义功能的模块，不反向导入 `src/` 根部的插件入口。Client 和共享 Remote 的运行时依赖图不得引入 Node 内建模块，产品源码不得依赖仓库脚本、生成器、playground 或测试。`tests/architecture.test.ts` 从自身位置定位源码目录并确认扫描结果非空，通过语法解析检查静态导入、再导出及字面量动态导入，并沿 Client/Remote 的本地依赖追踪传递依赖；类型导入不会被误判为浏览器运行时依赖。
 
-依赖按运行时所有者声明。宿主提供的服务放 `peerDependencies`，随插件提供的运行时库放 `dependencies`，两者使用 `runtime` catalog。纯类型用 `devDependencies` 和 `types` catalog。React 由宿主加载，只列开发依赖。Host/Client 构建均外部化 `@deepseek-ai/*` 和 React。`dsh.client.inject` 只声明需要加载的 assembly。`cordis.patch.yml` 引用的随 DSH 发布的插件包从宿主安装解析，不在本包 `package.json` 声明。[依赖归属决定](./adr/0003-declare-dependencies-by-runtime-owner.md)
+依赖按运行时所有者声明。宿主提供的服务放 `peerDependencies`，随插件提供的运行时库放 `dependencies`，两者使用 `runtime` catalog。纯类型用 `devDependencies` 和 `types` catalog。React 由宿主加载，只列开发依赖。Client 浏览器侧运行时导入的 `@deepseek-ai/*` 包由宿主模块加载器提供，只列 `devDependencies`（`runtime` catalog）；仅类型引用用 `types` catalog。Host/Client 构建均外部化 `@deepseek-ai/*` 和 React。`dsh.client.inject` 只声明需要加载的 assembly。`cordis.patch.yml` 引用的随 DSH 发布的插件包从宿主安装解析，不在本包 `package.json` 声明。[依赖归属决定](./adr/0003-declare-dependencies-by-runtime-owner.md)
 
 ## 生成与发布
 

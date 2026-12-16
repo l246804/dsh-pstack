@@ -23,7 +23,7 @@ Use the calling interface DSH provides for each mapped tool:
 | --- | --- |
 | `Task` | Use `pstack_subagent` once per child in one message. Use its tool schema for arguments and §Models for route selection. If pstack restricts subagent model selection for the calling Session, pass a configured `provider` and `model` pair from `pstack_roles` or omit both to inherit the parent route. |
 | `AskQuestion` | `ask_user_question` accepts a batch of questions with options and free input. Only a live root agent has a human answerer; a delegated child keeps questions in its result. Use plain text when the tool is absent. |
-| Open a todolist | `todo_write` replaces the whole list and has no `skipped` status. Keep a skipped step visible in `content` as `skip: <reason> - <step>` and mark it `completed`. |
+| Open a todolist, or copy steps into the todolist tool | `todo_write` opens a list or copies steps into it by replacing the whole list; it has no `skipped` status. Keep a skipped step visible in `content` as `skip: <reason> - <step>` and mark it `completed`. |
 | Run another pstack skill (`/name` or "the **name** skill") | Use native `skill` for catalog skills; a user `/name` gesture injects the skill directly. For an upstream pstack skill hidden by `disable-model-invocation: true`, read `<pstack>/skills/<name>/SKILL.md`. Built-in help is `poteto-help`. |
 | `Grep`, `Glob` | `grep` and `glob` are native; use `bash` with `rg` only when neither exists. |
 
@@ -80,7 +80,6 @@ When the child route changes, omitting `reasoning_effort` uses the target model'
 | `create-skill` | Use the vendored `writing-for-agents` skill to create or review a skill, then write and validate its `SKILL.md` directly. |
 | `/deslop` | Use the vendored `deslop` skill for code slop; `unslop` is only for prose. |
 | `/loop` | Use `create_goal` for automatic continuation, `schedule_create` for a timed heartbeat, or a background `bash` watcher for observable events. |
-| `/automate` | Use `writing-for-agents` to turn verified work patterns into a personal skill; fall back to available session evidence when history search is unavailable. |
 | `control-ui`, `control-cli`, `cursor-team-kit` | Use the vendored instruction skills; their browser or PTY requirements are stated in their own `SKILL.md`. |
 
 ## Cursor-only features
@@ -89,7 +88,7 @@ For a skipped step, write `Skipped in DeepSeek Harness: <step>. <reason>.` and c
 
 | Cursor | DeepSeek Harness |
 | --- | --- |
-| Cursor Automations, routines, webhooks, and `SendToUser` secrets | Skip with the line. Use local scheduling or background work where it fits the step. |
+| Cursor Automations, `/automate`, routines, webhooks, and `SendToUser` secrets | Skip with the line. Use local scheduling or background work where it fits the step. |
 | Bugbot | Treat PR comments as ordinary review threads and use the step's `gh` command; skip starting or waiting for Bugbot when there is no check or comment. |
 | Cursor cloud agents | Map `environment: "cloud"` to a local worktree; skip steps that need the cloud machine itself. |
 | A built-in PR tool | Use the step's `gh` command through `bash`; that is not a skip, so write no line. |

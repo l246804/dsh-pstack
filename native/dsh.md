@@ -14,7 +14,7 @@ Use the calling interface DSH provides for each mapped tool:
 | --- | --- |
 | `Task` | `subagent` starts a fresh child and returns its name at once; `subagent_fork` seeds the child with the conversation instead. Put the task in `prompt` and the label in `description`; a child starts in the caller's working directory, and Subagent fields covers the Cursor fields with no native argument. |
 | `AskQuestion` | `ask_user_question` asks the user; a live child keeps questions in its result for the parent to ask. Use plain text when the tool is absent. |
-| Open a todolist | `todo_write` replaces the whole list and has no `skipped` status. Keep a skipped step visible as `skip: <reason> - <step>` and mark it `completed`. |
+| Open a todolist, or copy steps into the todolist tool | Use `todo_write` to open a list or copy steps into it; it replaces the whole list and has no `skipped` status. Keep a skipped step visible as `skip: <reason> - <step>` and mark it `completed`. |
 | Run another pstack skill (`/name` or "the **name** skill") | `skill` loads a catalog skill by exact name. A skill with `disable-model-invocation: true` is hidden from `skill`, so `read` `<pstack>/skills/<name>/SKILL.md`; a user `/name` gesture injects the skill directly, so do not call `skill` again. |
 | `Grep`, `Glob` | `grep` and `glob` are native tools; use ripgrep syntax for `grep`. Use `bash` with `rg` only when the session has neither. |
 
@@ -58,7 +58,7 @@ Use the calling interface DSH provides for each mapped tool:
 | --- | --- |
 | `.cursor/skills/`, `~/.cursor/skills/` | Project skills live in `.dsh/skills/` or `.agents/skills/`; user skills live in `$DSH_HOME/skills/` or `$DSH_AGENTS_HOME/skills/`. |
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | A profile is `$DSH_HOME/profiles/<name>/`, holding `cordis.patch.yml`; a plugin manifest is the `dsh` section of its `package.json`. |
-| `.cursor/rules/*.mdc`, always-applied rules | General rules use the `AGENTS.md` chain; DeepSeek Harness never reads `.mdc`. Project `AGENTS.md`/`AGENTS.local.md` (`CLAUDE.md` accepted) plus `$DSH_HOME/AGENTS.md`. |
+| `.cursor/rules/*.mdc`, always-applied rules | General rules use the `AGENTS.md` chain; DeepSeek Harness never reads `.mdc`. Project `AGENTS.md`/`AGENTS.local.md` (`CLAUDE.md` accepted), `$DSH_HOME/AGENTS.md`, and `$DSH_AGENTS_HOME/AGENTS.md`. |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when the file exists. Read the local copy and never fetch it; give the user the URL when needed. |
 | Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<workspace-key>/<session-id>/`, one log per session. Optional session search adds model-facing search tools. |
 

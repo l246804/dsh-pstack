@@ -71,7 +71,7 @@
 ## 客户端实现复核
 
 - React 与 React DOM 由宿主提供并外部化；源码未用 React 19 移除的 API、旧 context、字符串 ref 或 `defaultProps`，`useRef` 均有初始值，类型检查用 React 19。
-- 按钮、开关、复选框、标签、状态、选项卡、Tooltip、Modal、Toast、图标复用官方 primitives；角色与预算用原生 `select`，官方尚无同等通用选择控件。
+- 按钮、开关、复选框、标签、状态、选项卡、Tooltip、Modal、Toast 复用官方 primitives；官方提供等价图标时复用 primitives，其余使用本地 SVG。角色与预算的选择控件由官方 `Menu` 与 `Button` 组合。
 - 官方 `Modal` 维护关闭回调、键盘行为和焦点栈。配置页不再镜像关闭状态，预算弹窗不再恢复焦点；配置页“放弃修改”卸载两层 Modal 后仍需用官方 `focusWithoutRing` 返回焦点。
 - 官方只导出 `Toast` 组件，通知入口通过 `createRoot` 渲染它；角色草稿、多路由和预算预览属于本插件业务。
 - 响应式、主题和文档标准 hooks 由宿主 slot 提供；本仓未构造完整标准 props、私有主题源或媒体查询监听。

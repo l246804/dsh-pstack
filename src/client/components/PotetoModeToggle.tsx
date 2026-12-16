@@ -1,13 +1,8 @@
-/** Session poteto-workflow switch, a direct copy of the Agent Teams menu row. */
+/** Session poteto-workflow switch in the model options menu. */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ReactElement } from "react";
-import {
-  Button,
-  IconInfoOutlineRegular,
-  Switch,
-  Tooltip,
-} from "@deepseek-ai/dsh-client-ui-primitives/client";
+import { Switch } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-model-selection/client";
 import type {} from "../session-projection-types.ts";
@@ -29,10 +24,11 @@ export function PotetoModeToggle(
 ): ReactElement | null {
   const { sessionId, readMode, selectMode, t, useProjection, locked } = props;
   const projected = useProjection("potetoMode");
-  const { mode, setMode } = usePotetoMode(sessionId, readMode, projected);
+  const { mode, supported, setMode } = usePotetoMode(sessionId, readMode, projected);
   const [pending, setPending] = useState(false);
+  const descriptionId = useId();
 
-  if (mode === undefined) return null;
+  if (mode === undefined || !supported) return null;
 
   const select = (next: boolean): void => {
     setPending(true);
@@ -58,31 +54,17 @@ export function PotetoModeToggle(
 
   return (
     <div className="pstack-poteto-row">
-      <span className="pstack-poteto-label">
-        <span>{t("label")}</span>
-        <Tooltip
-          label={t("description")}
-          side="top"
-          delayMs={300}
-          maxWidth={300}
-          portal
-          openOnClick
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="pstack-poteto-info"
-            aria-label={t("description")}
-          >
-            <IconInfoOutlineRegular size={11} aria-hidden="true" />
-          </Button>
-        </Tooltip>
+      <span className="pstack-poteto-label">{t("label")}</span>
+      <span id={descriptionId} className="pstack-visually-hidden">
+        {t("description")}
       </span>
       <Switch
         className="pstack-poteto-switch"
         checked={mode}
         disabled={pending || locked}
         label={t("label")}
+        title={t("description")}
+        describedBy={descriptionId}
         onChange={select}
       />
     </div>

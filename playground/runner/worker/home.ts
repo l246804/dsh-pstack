@@ -19,6 +19,8 @@ import { profilePatchFile } from "./profile.ts";
 import { NATIVE_ROOT } from "../shared/paths.ts";
 import type { WorkerPaths } from "./worker.ts";
 
+const PROVIDER_PATCH_IDS = new Set(["llm-pi-ai", "llm-deepseek", "llm-deepseek-account"]);
+
 function homePatchFile(paths: WorkerPaths): string {
   return join(paths.home, "cordis.patch.yml");
 }
@@ -209,14 +211,22 @@ export function writeHomePatch(
       throw new Error(`profile patch must be a YAML list: ${profilePatchPath}`);
     }
     const existing = (parsed as unknown[] | undefined) ?? [];
+    const currentIds = new Set(
+      patch.map((entry) => entry.id).filter((id): id is string => typeof id === "string"),
+    );
+    const retained = existing.filter((entry) => {
+      if (typeof entry !== "object" || entry === null) return true;
+      const id = (entry as { id?: unknown }).id;
+      return typeof id !== "string" || !PROVIDER_PATCH_IDS.has(id) || currentIds.has(id);
+    });
     const overrides = new Map(patch.map((entry) => [entry.id, entry]));
-    const merged = existing.map((entry) => {
+    const merged = retained.map((entry) => {
       if (typeof entry !== "object" || entry === null) return entry;
       const id = (entry as { id?: unknown }).id;
       return typeof id === "string" && overrides.has(id) ? overrides.get(id) : entry;
     });
     const present = new Set(
-      existing
+      retained
         .map((entry) =>
           typeof entry === "object" && entry !== null ? (entry as { id?: unknown }).id : undefined,
         )
