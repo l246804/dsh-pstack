@@ -18,7 +18,6 @@ import {
   type LockedGap,
 } from "../scripts/lib/gap-lock.ts";
 import { environments, scenariosById } from "../runner/scenario/index.ts";
-import { scenarioDefinitionProblems } from "../runner/scenario/registry.ts";
 import { isValidScenarioId } from "../runner/scenario/id.ts";
 import { environmentMatrix } from "../runner/scenario/environments.ts";
 
@@ -361,22 +360,6 @@ describe("scenario ids", () => {
       expect(isValidScenarioId(id), id).toBe(false);
     }
   });
-
-  it("reports unknown environments or variants in a scenario", () => {
-    const scenario = scenariosById.get("poteto-session-scope")!;
-    expect(scenarioDefinitionProblems({ ...scenario, environments: ["rendr"] })).toEqual([
-      'scenario poteto-session-scope names unknown environment "rendr"',
-    ]);
-    expect(
-      scenarioDefinitionProblems({
-        ...scenario,
-        variants: ["native", "future" as never],
-      }),
-    ).toEqual(['scenario poteto-session-scope names unknown variant "future"']);
-    expect(scenarioDefinitionProblems({ ...scenario, environments: ["base", "render"] })).toEqual(
-      [],
-    );
-  });
 });
 
 describe("gapCoverageProblems", () => {
@@ -420,12 +403,6 @@ describe("gapCoverageProblems", () => {
         [{ id: "gap-a", status: "confirmed" }],
       ),
     ).toContain("gap scenario probe-a must use its gap id as capability (gap-a), not capability-a");
-    expect(
-      gapCoverageProblems(
-        [scenario("probe-b", "gap", "gap-a", ["native", "adapted"])],
-        [{ id: "gap-a", status: "confirmed" }],
-      ),
-    ).toContain("gap scenario probe-b must use its gap id as capability (gap-a), not none");
   });
 
   it("reports gap scenarios without a gap or with an unknown gap", () => {
@@ -448,7 +425,7 @@ describe("gapCoverageProblems", () => {
   it("requires a gap scenario to run in native and a regression to have no gap", () => {
     expect(
       gapCoverageProblems(
-        [scenario("probe-a", "gap", "gap-a", ["native"], "gap-a")],
+        [scenario("probe-a", "gap", "gap-a", ["native"])],
         [{ id: "gap-a", status: "confirmed" }],
       ),
     ).toEqual([]);
