@@ -16,17 +16,20 @@ function probe(sessionId: string) {
   const pending = Promise.withResolvers<boolean>();
   const readMode = () => pending.promise;
   const modes: (boolean | undefined)[] = [];
+  const supports: boolean[] = [];
   function Probe({ projected }: { projected: PotetoModeView | undefined }) {
-    const { mode } = usePotetoMode(sessionId, readMode, projected);
+    const { mode, supported } = usePotetoMode(sessionId, readMode, projected);
     useEffect(() => {
       modes.push(mode);
-    }, [mode]);
+      supports.push(supported);
+    }, [mode, supported]);
     return null;
   }
   const container = createRoot(document.createElement("div"));
   root = container;
   return {
     modes,
+    supports,
     render: (projected?: PotetoModeView) =>
       act(async () => container.render(<Probe projected={projected} />)),
     resolve: (enabled: boolean) => act(async () => pending.resolve(enabled)),
@@ -79,5 +82,11 @@ describe("Poteto mode state", () => {
     await act(async () => publishPotetoMode("other", true));
     await resolve(false);
     expect(modes).toEqual([undefined, false]);
+  });
+
+  it("reports an unsupported preset so the toggle can be disabled", async () => {
+    const { supports, render } = probe("unsupported");
+    await render({ supported: false, enabled: false });
+    expect(supports).toEqual([false]);
   });
 });

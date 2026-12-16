@@ -29,7 +29,7 @@ export function PotetoModeToggle(
 ): ReactElement | null {
   const { sessionId, readMode, selectMode, t, useProjection, locked } = props;
   const projected = useProjection("potetoMode");
-  const { mode, setMode } = usePotetoMode(sessionId, readMode, projected);
+  const { mode, supported, setMode } = usePotetoMode(sessionId, readMode, projected);
   const [pending, setPending] = useState(false);
 
   if (mode === undefined) return null;
@@ -81,7 +81,7 @@ export function PotetoModeToggle(
       <Switch
         className="pstack-poteto-switch"
         checked={mode}
-        disabled={pending || locked || projected?.supported === false}
+        disabled={pending || locked || !supported}
         label={t("label")}
         onChange={select}
       />

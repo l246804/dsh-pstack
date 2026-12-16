@@ -23,7 +23,7 @@ export function usePotetoMode(
   sessionId: string,
   readMode: () => Promise<boolean>,
   projected: PotetoModeView | undefined,
-): { mode: boolean | undefined; setMode: (enabled: boolean) => void } {
+): { mode: boolean | undefined; supported: boolean; setMode: (enabled: boolean) => void } {
   const [selected, setSelected] = useState<boolean | undefined>();
   const supported = projected?.supported !== false;
 
@@ -62,5 +62,5 @@ export function usePotetoMode(
   );
 
   const mode = selected ?? latestSelections.get(sessionId) ?? projected?.enabled;
-  return { mode: supported ? mode : false, setMode };
+  return { mode: supported ? mode : false, supported, setMode };
 }
