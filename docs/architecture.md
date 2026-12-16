@@ -67,7 +67,7 @@ Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏
 | `worker/`、`container/` | 安装 profile、插件、默认配置和资料，管理挂载、容器与访问地址。 |
 | `config/`、`shared/` | 本地配置、提供方和路径；停止命令只加载 runtime。 |
 
-仓库自有 TypeScript 命令统一通过 `scripts/lib/cli.ts` 声明并解析选项，兼容 Vite+ 转发的 `--`，拒绝未知选项与位置参数。
+仓库自有带参数的 TypeScript 命令通过 `scripts/lib/cli.ts` 声明并解析选项，兼容 Vite+ 转发的 `--`，拒绝未知选项与位置参数。
 
 agent 手动检查客户端交互时自行管理浏览器，复用独立的 adapted/ui worker。[UI 验证](../playground/docs/ui.md)
 

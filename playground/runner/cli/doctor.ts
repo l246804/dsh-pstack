@@ -7,9 +7,7 @@ import { DEFAULT_CREDENTIALS_FILE, readConfig } from "../config/config.ts";
 import { runtimeSettings } from "../config/runtime.ts";
 import { IS_WINDOWS } from "../worker/platform.ts";
 import { imageProblems } from "../container/image.ts";
-import { parseOptions } from "../../../scripts/lib/cli.ts";
 
-parseOptions({});
 const config = await readConfig(CONFIG_FILE);
 loadProviderPlan(config);
 const failures: string[] = [];
