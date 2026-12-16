@@ -1,13 +1,7 @@
 /** Preset gate for the session-scoped poteto workflow. */
 
-/**
- * Preset ids the poteto workflow cannot run under: a fixed system prompt, or no
- * skill tools to load the poteto-mode skill. Extend this set when another preset
- * cannot run the workflow.
- *
- * `minimal` ships a fixed complete system prompt and no skill tools.
- */
-const POTETO_INCAPABLE_PRESETS: ReadonlySet<string> = new Set(["minimal"]);
+/** Both built-in presets supply a complete system prompt and omit skill tools. */
+const POTETO_INCAPABLE_PRESETS: ReadonlySet<string> = new Set(["minimal", "chat"]);
 
 /**
  * Whether the poteto workflow may run for a session composed from `agentPreset`.

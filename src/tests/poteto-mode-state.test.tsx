@@ -2,7 +2,8 @@
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { POTETO_MODE_EVENT, usePotetoMode } from "../client/lib/poteto-mode.ts";
+import { publishPotetoMode, usePotetoMode } from "../client/lib/poteto-mode.ts";
+import type { PotetoModeView } from "../poteto/projection.ts";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root | undefined;
@@ -11,58 +12,60 @@ afterEach(async () => {
   root = undefined;
 });
 
-function mount(
-  readMode: () => Promise<boolean>,
-  observe: (mode: boolean | undefined) => void,
-): void {
-  function Probe() {
-    const { mode } = usePotetoMode("session-a", readMode);
-    useEffect(() => observe(mode), [mode]);
+function probe(sessionId: string) {
+  const pending = Promise.withResolvers<boolean>();
+  const readMode = () => pending.promise;
+  const modes: (boolean | undefined)[] = [];
+  function Probe({ projected }: { projected: PotetoModeView | undefined }) {
+    const { mode } = usePotetoMode(sessionId, readMode, projected);
+    useEffect(() => {
+      modes.push(mode);
+    }, [mode]);
     return null;
   }
-  root = createRoot(document.createElement("div"));
-  root.render(<Probe />);
+  const container = createRoot(document.createElement("div"));
+  root = container;
+  return {
+    modes,
+    render: (projected?: PotetoModeView) =>
+      act(async () => container.render(<Probe projected={projected} />)),
+    resolve: (enabled: boolean) => act(async () => pending.resolve(enabled)),
+  };
 }
 
 describe("Poteto mode state", () => {
+  it("masks a live selection under an unsupported preset and restores it on return", async () => {
+    const { modes, render, resolve } = probe("switch");
+    await render({ supported: true, enabled: false });
+    await act(async () => publishPotetoMode("switch", true));
+    await render({ supported: false, enabled: false });
+    await resolve(true);
+    expect(modes).toEqual([false, true, false]);
+    await render({ supported: true, enabled: false });
+    expect(modes.at(-1)).toBe(true);
+  });
+
+  it("uses the last successful toggle on first paint when reopening the menu", async () => {
+    publishPotetoMode("reopen", false);
+    const { modes, render, resolve } = probe("reopen");
+    await render({ supported: true, enabled: true });
+    await resolve(false);
+    expect(modes).toEqual([false]);
+  });
+
   it("keeps a newer successful toggle when an older status request resolves", async () => {
-    const pending = Promise.withResolvers<boolean>();
-    let mode: boolean | undefined;
-    await act(async () =>
-      mount(
-        () => pending.promise,
-        (value) => {
-          mode = value;
-        },
-      ),
-    );
-    await act(async () => {
-      window.dispatchEvent(
-        new CustomEvent(POTETO_MODE_EVENT, { detail: { sessionId: "session-a", enabled: true } }),
-      );
-    });
-    expect(mode).toBe(true);
-    await act(async () => pending.resolve(false));
-    expect(mode).toBe(true);
+    const { modes, render, resolve } = probe("delayed");
+    await render();
+    await act(async () => publishPotetoMode("delayed", true));
+    await resolve(false);
+    expect(modes).toEqual([undefined, true]);
   });
 
   it("accepts the initial status when only another session changes", async () => {
-    const pending = Promise.withResolvers<boolean>();
-    let mode: boolean | undefined;
-    await act(async () =>
-      mount(
-        () => pending.promise,
-        (value) => {
-          mode = value;
-        },
-      ),
-    );
-    await act(async () => {
-      window.dispatchEvent(
-        new CustomEvent(POTETO_MODE_EVENT, { detail: { sessionId: "session-b", enabled: true } }),
-      );
-      pending.resolve(false);
-    });
-    expect(mode).toBe(false);
+    const { modes, render, resolve } = probe("current");
+    await render();
+    await act(async () => publishPotetoMode("other", true));
+    await resolve(false);
+    expect(modes).toEqual([undefined, false]);
   });
 });

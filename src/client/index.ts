@@ -17,7 +17,7 @@ import { type PstackPotetoMaintenanceNamespace } from "../poteto/maintenance-rem
 import { type PstackPotetoModeNamespace } from "../poteto/remote.ts";
 import { createPstackConfigAction } from "./pages/PstackConfigDialog.tsx";
 import { PotetoModeToggle } from "./components/PotetoModeToggle.tsx";
-import { POTETO_MODE_EVENT } from "./lib/poteto-mode.ts";
+import { publishPotetoMode } from "./lib/poteto-mode.ts";
 import css from "./lib/styles.css?inline";
 import { PotetoModeBadge } from "./components/PotetoModeBadge.tsx";
 import { ManualSkillPicker } from "./components/ManualSkillPicker.tsx";
@@ -173,7 +173,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       showToast({ tone: "error", text: t("failed", { message: result.error.message }) });
       return;
     }
-    window.dispatchEvent(new CustomEvent(POTETO_MODE_EVENT, { detail: { sessionId, enabled } }));
+    publishPotetoMode(sessionId, enabled);
     showToast({
       tone: enabled ? "success" : "neutral",
       text: t(enabled ? "enabledNotice" : "disabledNotice"),

@@ -15,10 +15,9 @@ type BadgeProps = PotetoModeInjected &
 export function PotetoModeBadge(props: BadgeProps): ReactElement | null {
   const { sessionId, readMode, t, useProjection } = props;
   const projected = useProjection("potetoMode");
-  const { mode } = usePotetoMode(sessionId, readMode);
-  const effectiveMode = mode ?? projected?.enabled;
+  const { mode } = usePotetoMode(sessionId, readMode, projected);
 
-  if (!effectiveMode) return null;
+  if (!mode) return null;
   return (
     <span title={t("enabledLabel")} className="pstack-poteto-badge-wrap">
       <Tag tone="quiet" className="pstack-poteto-badge">

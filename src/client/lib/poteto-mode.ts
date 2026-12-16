@@ -1,9 +1,17 @@
 /** Shared client state for the poteto-workflow switch and its header badge. */
 
 import { useCallback, useEffect, useState } from "react";
+import type { PotetoModeView } from "../../poteto/projection.ts";
 
 /** Browser event carrying one Session's live switch change. */
-export const POTETO_MODE_EVENT = "pstack-poteto-mode-change";
+const POTETO_MODE_EVENT = "pstack-poteto-mode-change";
+
+const liveSelections = new Map<string, boolean>();
+
+export function publishPotetoMode(sessionId: string, enabled: boolean): void {
+  liveSelections.set(sessionId, enabled);
+  window.dispatchEvent(new CustomEvent(POTETO_MODE_EVENT, { detail: { sessionId, enabled } }));
+}
 
 /** Slot props shared by the switch and the badge. */
 export interface PotetoModeInjected {
@@ -19,15 +27,20 @@ export interface PotetoModeInjected {
 export function usePotetoMode(
   sessionId: string,
   readMode: () => Promise<boolean>,
+  projected: PotetoModeView | undefined,
 ): { mode: boolean | undefined; setMode: (enabled: boolean) => void } {
   const [selected, setSelected] = useState<boolean | undefined>();
+  const supported = projected?.supported !== false;
 
   useEffect(() => {
+    if (!supported) return;
     let live = true;
     let changed = false;
     void readMode().then(
       (value) => {
-        if (live && !changed) setSelected(value);
+        if (!live || changed) return;
+        if (liveSelections.has(sessionId)) liveSelections.set(sessionId, value);
+        setSelected(value);
       },
       () => undefined,
     );
@@ -43,15 +56,16 @@ export function usePotetoMode(
       live = false;
       window.removeEventListener(POTETO_MODE_EVENT, onChange);
     };
-  }, [readMode, sessionId]);
+  }, [readMode, sessionId, supported]);
 
   const setMode = useCallback(
     (enabled: boolean): void => {
       setSelected(enabled);
-      window.dispatchEvent(new CustomEvent(POTETO_MODE_EVENT, { detail: { sessionId, enabled } }));
+      publishPotetoMode(sessionId, enabled);
     },
     [sessionId],
   );
 
-  return { mode: selected, setMode };
+  const mode = selected ?? liveSelections.get(sessionId) ?? projected?.enabled;
+  return { mode: supported ? mode : false, setMode };
 }

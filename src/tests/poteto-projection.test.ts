@@ -7,10 +7,7 @@ import {
 } from "@deepseek-ai/dsh-session";
 import type { SessionEvent, SessionHeader } from "@deepseek-ai/dsh-session";
 
-import {
-  createPotetoProjectionDefinition,
-  type PotetoProjectionState,
-} from "../poteto/projection.ts";
+import { createPotetoProjectionDefinition } from "../poteto/projection.ts";
 
 const header: SessionHeader = {
   version: SESSION_FORMAT_VERSION,
@@ -24,48 +21,41 @@ function definitionFor(enabled: boolean) {
   return createPotetoProjectionDefinition(() => enabled);
 }
 
+function selectPreset(agentPreset: string, seq: number): SessionEvent {
+  return {
+    type: "agent-preset/selected",
+    seq: SessionSeq(seq),
+    time: seq,
+    data: { agentPreset },
+  };
+}
+
 describe("poteto projection snapshot", () => {
-  it("invalidates the pre-sidecar projection cache", () => {
-    expect(definitionFor(true).stateVersion).toBe(2);
+  it("invalidates cached projections that could enable Poteto for Chat", () => {
+    expect(definitionFor(true).stateVersion).toBe(3);
   });
 
-  it("uses the resolved value on first paint", () => {
-    expect(definitionFor(true).init(header, inheritedEventCount)).toEqual({ enabled: true });
-    expect(definitionFor(false).init(header, inheritedEventCount)).toEqual({ enabled: false });
+  it.each(["chat", "minimal"])("keeps the selection when starting in %s", (agentPreset) => {
+    const definition = definitionFor(true);
+    const state = definition.init({ ...header, agentPreset }, inheritedEventCount);
+    expect(definition.wire.view(state)).toEqual({ supported: false, enabled: false });
+    const standard = definition.apply(state, selectPreset("standard", 0));
+    expect(definition.wire.view(standard)).toEqual({ supported: true, enabled: true });
   });
 
-  it("resolves first paint from the Session header, not the seed order", () => {
-    const definition = createPotetoProjectionDefinition(
-      (sessionHeader) => sessionHeader.agentPreset !== "minimal",
-    );
-
-    expect(definition.init({ ...header, agentPreset: "minimal" }, inheritedEventCount)).toEqual({
-      enabled: false,
-    });
-    expect(definition.init({ ...header, agentPreset: "standard" }, inheritedEventCount)).toEqual({
-      enabled: true,
-    });
+  it.each([true, false])("restores the %s selection after leaving Chat", (selected) => {
+    const definition = definitionFor(selected);
+    const start = definition.init({ ...header, agentPreset: "standard" }, inheritedEventCount);
+    const first = definition.wire.view(start);
+    expect(first).toEqual({ supported: true, enabled: selected });
+    const chat = definition.apply(start, selectPreset("chat", 0));
+    expect(definition.wire.view(chat)).toEqual({ supported: false, enabled: false });
+    expect(definition.apply(chat, selectPreset("minimal", 1))).toBe(chat);
+    const restored = definition.apply(chat, selectPreset("standard", 2));
+    expect(definition.wire.view(restored)).toBe(first);
   });
 
-  it("maps the saved selection to the wire enabled flag", () => {
-    const wire = definitionFor(true).wire;
-    if (wire === undefined) throw new Error("poteto projection has no wire view");
-    const view = (state: PotetoProjectionState): unknown => wire.view(state);
-
-    expect(view({})).toEqual({ enabled: false });
-    expect(view({ enabled: true })).toEqual({ enabled: true });
-    expect(view({ enabled: false })).toEqual({ enabled: false });
-  });
-
-  it("reuses the wire value while the selection does not change", () => {
-    const wire = definitionFor(true).wire;
-    if (wire === undefined) throw new Error("poteto projection has no wire view");
-
-    expect(wire.view({ enabled: true })).toBe(wire.view({ enabled: true }));
-    expect(wire.view({ enabled: false })).toBe(wire.view({ enabled: false }));
-  });
-
-  it("returns the same state for every committed event", () => {
+  it("returns the same state for unrelated events", () => {
     const definition = definitionFor(true);
     const state = definition.init(header, inheritedEventCount);
     const event: SessionEvent = {

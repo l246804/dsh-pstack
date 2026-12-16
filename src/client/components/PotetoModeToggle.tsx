@@ -28,14 +28,11 @@ export function PotetoModeToggle(
     Pick<PropsRuntime<"conversation.input.model.options">, "useProjection" | "locked">,
 ): ReactElement | null {
   const { sessionId, readMode, selectMode, t, useProjection, locked } = props;
-  // The projection carries the first-paint snapshot from the storage sidecar.
-  // Live changes update local state and the shared browser event.
   const projected = useProjection("potetoMode");
-  const { mode, setMode } = usePotetoMode(sessionId, readMode);
+  const { mode, setMode } = usePotetoMode(sessionId, readMode, projected);
   const [pending, setPending] = useState(false);
-  const effectiveMode = mode ?? projected?.enabled;
 
-  if (effectiveMode === undefined) return null;
+  if (mode === undefined) return null;
 
   const select = (next: boolean): void => {
     setPending(true);
@@ -83,7 +80,7 @@ export function PotetoModeToggle(
       </span>
       <Switch
         className="pstack-poteto-switch"
-        checked={effectiveMode}
+        checked={mode}
         disabled={pending || locked}
         label={t("label")}
         onChange={select}

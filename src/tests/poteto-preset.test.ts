@@ -7,11 +7,25 @@ import {
   shouldSeedPotetoDefault,
 } from "../poteto/preset-gate.ts";
 
-describe("poteto preset gate", () => {
-  it("blocks the Minimal preset", () => {
-    expect(potetoSupportsPreset("minimal")).toBe(false);
+describe.each(["minimal", "chat"])("Poteto under the %s preset", (agentPreset) => {
+  it("blocks the preset", () => {
+    expect(potetoSupportsPreset(agentPreset)).toBe(false);
   });
 
+  it("stays off even when the global default is on", () => {
+    expect(resolvePotetoEnabled({ agentPreset, selected: undefined, byDefault: true })).toBe(false);
+  });
+
+  it("ignores a stale saved-on switch", () => {
+    expect(resolvePotetoEnabled({ agentPreset, selected: true, byDefault: false })).toBe(false);
+  });
+
+  it("does not seed the global default", () => {
+    expect(shouldSeedPotetoDefault({ agentPreset, selected: undefined })).toBe(false);
+  });
+});
+
+describe("poteto preset gate", () => {
   it("allows the presets that carry skills and the standard prompt", () => {
     expect(potetoSupportsPreset("standard")).toBe(true);
     expect(potetoSupportsPreset("ptc")).toBe(true);
@@ -24,18 +38,6 @@ describe("poteto preset gate", () => {
 });
 
 describe("resolvePotetoEnabled", () => {
-  it("never enables under the Minimal preset, even when the global default is on", () => {
-    expect(
-      resolvePotetoEnabled({ agentPreset: "minimal", selected: undefined, byDefault: true }),
-    ).toBe(false);
-  });
-
-  it("ignores a stale saved-on switch when the session is Minimal", () => {
-    expect(resolvePotetoEnabled({ agentPreset: "minimal", selected: true, byDefault: false })).toBe(
-      false,
-    );
-  });
-
   it("honors an explicit per-session selection over the default", () => {
     expect(
       resolvePotetoEnabled({ agentPreset: "standard", selected: false, byDefault: true }),
@@ -63,10 +65,6 @@ describe("shouldSeedPotetoDefault", () => {
   it("does not overwrite an explicit selection", () => {
     expect(shouldSeedPotetoDefault({ agentPreset: "standard", selected: false })).toBe(false);
     expect(shouldSeedPotetoDefault({ agentPreset: "standard", selected: true })).toBe(false);
-  });
-
-  it("does not seed under the Minimal preset", () => {
-    expect(shouldSeedPotetoDefault({ agentPreset: "minimal", selected: undefined })).toBe(false);
   });
 });
 

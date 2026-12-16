@@ -100,14 +100,9 @@ export class PotetoModeService extends TypertRemoteService {
     // The child service repairs old logs before projections read the sidecar.
     await this.ctx.plugin(PotetoMaintenanceService, { table: this.modeTable }).await();
     await this.ctx.sessionProjections.register(
-      createPotetoProjectionDefinition((header) => {
-        const selected = readPotetoMode(this.modeTable, header.id);
-        return resolvePotetoEnabled({
-          agentPreset: header.agentPreset,
-          selected,
-          byDefault: selected ?? this.settings.potetoDefault,
-        });
-      }),
+      createPotetoProjectionDefinition(
+        (header) => readPotetoMode(this.modeTable, header.id) ?? this.settings.potetoDefault,
+      ),
     );
     const skill = await this.ctx.skills.get("poteto-mode", {});
     if (skill === undefined) throw new Error("poteto-mode skill is not available");
