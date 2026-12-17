@@ -252,16 +252,16 @@ If the error mentions a `poteto/mode` event, open **Configure → Repair → Sca
 <details>
 <summary><strong>An online update fails, or presets do not activate after updating</strong></summary>
 
-When a plugin update changes where dependencies are installed, hot reload can keep using the old path. Preset activation then fails and the marketplace restores the previous version without data loss.
+When you update a plugin online in DSH, and the new version changes where dependencies are installed, hot reload can keep using the old path. Preset activation then fails and DSH restores the previous version without data loss.
 
-When an update asks for a restart, quit DSH completely, including the system tray, and open it again. If the marketplace already restored the previous version, run the update again, or run `dsh plugin --profile <name> add dsh-pstack` manually, then quit DSH completely and open it again. End sessions that use a pstack preset before updating to avoid an update that stops at the restart step.
+When an update asks for a restart, quit DSH completely, including the system tray, and open it again. If DSH already restored the previous version, run the update again, or run `dsh plugin --profile <name> add dsh-pstack` manually, then quit DSH completely and open it again. End sessions that use a pstack preset before updating to avoid an update that stops at the restart step.
 
 </details>
 
 <details>
-<summary><strong>The plugin marketplace reports host-compatibility risks</strong></summary>
+<summary><strong>The plugin marketplace reports a host compatibility risk</strong></summary>
 
-dsh-pstack pins the peer versions of its DSH packages to the DSH baseline it was built against. Some marketplace tools compare each peer version with the running DSH version and report a compatibility risk. DSH checks compatibility with the DSH version range the plugin declares, so the warning does not block installation or use. See [Compatibility](#compatibility) for the supported DSH ranges.
+dsh-pstack pins the peer versions of its DSH packages to the DSH baseline it was built against. Some marketplace tools compare each peer version with the running DSH version and report a host compatibility risk. DSH checks compatibility with the DSH version range the plugin declares, so the warning does not block installation or use. See [Compatibility](#compatibility) for the supported DSH ranges.
 
 </details>
 
