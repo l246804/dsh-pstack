@@ -252,16 +252,16 @@
 <details>
 <summary><strong>在线更新失败，或更新后预设没有激活</strong></summary>
 
-DSH 0.3.0-rc.3 在线更新插件时使用热替换。dsh-pstack 0.5.2 到 0.6.0 改变了 `@deepseek-ai/schemastery` 的依赖布局，热替换可能继续使用旧模块路径，导致 preset 激活失败，市场随后恢复旧版本。数据不会丢失。
+在插件市场在线更新插件时，如果新版本改变了依赖的安装位置，热更新可能继续使用旧路径，导致预设激活失败，市场随后恢复旧版本。数据不会丢失。
 
-如果更新提示需要重启，完全退出 DSH（包括系统托盘）再重新打开。如果市场已经回滚到旧版本，重新执行更新，或者手动运行 `dsh plugin --profile <name> add dsh-pstack@0.6.0`，然后完全退出 DSH 再打开。更新前结束正在使用 pstack 预设的会话，可以避免热更新停在需要重启的状态。
+如果更新提示需要重启，完全退出 DSH（包括系统托盘）再重新打开。如果市场已经回滚到旧版本，重新执行更新，或者手动运行 `dsh plugin --profile <name> add dsh-pstack`，然后完全退出 DSH 再打开。更新前结束正在使用 pstack 预设的会话，可以避免热更新停在需要重启的状态。
 
 </details>
 
 <details>
 <summary><strong>插件市场提示 host-compatibility risks</strong></summary>
 
-与 DSH 官方插件一样，dsh-pstack 的 DSH 包 peer 版本固定为构建基线 `0.3.0-alpha.1`。部分市场工具会把 peer 版本和当前运行的 DSH 版本逐个比较，例如 `0.3.0-rc.3`，并提示兼容性风险。DSH 在插件声明了 `engines.dsh` 时按 `engines.dsh` 判断兼容性，dsh-pstack 声明的是 `>=0.3.0-alpha.1`，因此该提示不会阻止安装和使用。实际支持的 DSH 范围见[兼容性](#compatibility)。
+dsh-pstack 的 DSH 相关包的 peer 版本固定为构建时的 DSH 基线。部分市场工具会把 peer 版本和当前运行的 DSH 版本逐个比较，并提示兼容性风险。DSH 在插件声明了 DSH 版本范围时按该范围判断兼容性，因此该提示不会阻止安装和使用。实际支持的 DSH 范围见[兼容性](#compatibility)。
 
 </details>
 

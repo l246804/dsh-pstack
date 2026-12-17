@@ -252,16 +252,16 @@ If the error mentions a `poteto/mode` event, open **Configure → Repair → Sca
 <details>
 <summary><strong>An online update fails, or presets do not activate after updating</strong></summary>
 
-DSH 0.3.0-rc.3 replaces plugins in place through hot reload. Moving from dsh-pstack 0.5.2 to 0.6.0 changes the dependency layout of `@deepseek-ai/schemastery`, and hot reload can keep using the old module path. Preset activation then fails and the marketplace restores the previous version without data loss.
+When a plugin update changes where dependencies are installed, hot reload can keep using the old path. Preset activation then fails and the marketplace restores the previous version without data loss.
 
-When an update asks for a restart, quit DSH completely, including the system tray, and open it again. If the marketplace already restored the previous version, run the update again, or run `dsh plugin --profile <name> add dsh-pstack@0.6.0` manually, then quit DSH completely and open it again. End sessions that use a pstack preset before updating to avoid an update that stops at the restart step.
+When an update asks for a restart, quit DSH completely, including the system tray, and open it again. If the marketplace already restored the previous version, run the update again, or run `dsh plugin --profile <name> add dsh-pstack` manually, then quit DSH completely and open it again. End sessions that use a pstack preset before updating to avoid an update that stops at the restart step.
 
 </details>
 
 <details>
 <summary><strong>The plugin marketplace reports host-compatibility risks</strong></summary>
 
-Like the official DSH plugins, dsh-pstack pins the DSH package peer versions to the build baseline, `0.3.0-alpha.1`. Some marketplace tools compare each peer version with the running DSH version, such as `0.3.0-rc.3`, and report a compatibility risk. DSH checks compatibility with `engines.dsh` when the plugin declares it, and dsh-pstack declares `>=0.3.0-alpha.1`, so the warning does not block installation or use. See [Compatibility](#compatibility) for the supported DSH ranges.
+dsh-pstack pins the peer versions of its DSH packages to the DSH baseline it was built against. Some marketplace tools compare each peer version with the running DSH version and report a compatibility risk. DSH checks compatibility with the DSH version range the plugin declares, so the warning does not block installation or use. See [Compatibility](#compatibility) for the supported DSH ranges.
 
 </details>
 
