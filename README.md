@@ -87,7 +87,7 @@ Use **PStack skills** to find and invoke manual skills for tasks outside the wor
 | Plan and build | `/poteto-mode`, `/architect`, `/arena`, `/swarm` |
 | Understand and investigate | `/how`, `/why`, `/teach` |
 | Verify | `/create-verification-skill`, `/statechart` |
-| Review and maintain | `/show-me-your-work`, `/reflect`, `/correct`, `/docs-drift`, `/no-prose` |
+| Review and maintain | `/show-me-your-work`, `/reflect`, `/correct`, `/docs-drift`, `/no-prose`, `/no-comments` |
 
 <a id="configuration"></a>
 
