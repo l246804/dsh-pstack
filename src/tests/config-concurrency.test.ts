@@ -137,4 +137,21 @@ describe("configuration writers across processes", () => {
       }
     },
   );
+
+  it("stops waiting for the configuration lock at the wait limit", () => {
+    mkdirSync(".tmp", { recursive: true });
+    const home = mkdtempSync(resolve(".tmp/config-lock-timeout-"));
+    const path = join(home, "settings.json");
+    const lock = lockConfigurationFile(path);
+    try {
+      const started = Date.now();
+      expect(() => lockConfigurationFile(path)).toThrow();
+      const waited = Date.now() - started;
+      expect(waited).toBeGreaterThanOrEqual(1500);
+      expect(waited).toBeLessThan(2500);
+    } finally {
+      lock.close();
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
 });

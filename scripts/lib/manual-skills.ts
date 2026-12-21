@@ -148,7 +148,13 @@ export function auditManualSkills(
     }
   }
   for (const [name, reason] of Object.entries(review.excluded)) {
-    if (!byName.has(name) || !reason.trim()) errors.push(`Invalid exclusion: ${name}`);
+    if (!byName.has(name)) {
+      errors.push(
+        `Excluded skill ${name} does not exist; remove it from scripts/manual-skills.review.json`,
+      );
+    } else if (!reason.trim()) {
+      errors.push(`${name}: add an exclusion reason in scripts/manual-skills.review.json`);
+    }
   }
   const selected = new Map(manual.map((skill) => [skill.name, skill]));
   if (selected.size !== manual.length) errors.push("Duplicate manual skill entries");
@@ -161,7 +167,9 @@ export function auditManualSkills(
           `${entry.name}: upstream description changed. Review translations, title and group before updating catalogue.ts.`,
         );
       if (!skill.userInvocable)
-        errors.push(`${entry.name}: no longer user-invocable; review its entry.`);
+        errors.push(
+          `${entry.name}: user-invocable: false cannot stay in the manual picker; remove it from src/client/skills/catalogue.ts or restore user-invocable.`,
+        );
     }
   }
   const rows = skills.map((skill) => {

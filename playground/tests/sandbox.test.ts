@@ -94,7 +94,10 @@ describe("docker container spec", () => {
       networkMode: "bridge",
       hostPort: 49152,
     });
-    expect(spec.mounts).toEqual([
+    expect(
+      spec.mounts,
+      "worker containers mount only worker roots; never the repository, scenario definitions or host home",
+    ).toEqual([
       { source: paths.workspaceRoot, target: paths.containerWorkspace, readonly: false },
       { source: paths.home, target: paths.containerHome, readonly: false },
       { source: join(paths.isolatedRoot, "tmp"), target: paths.containerTmp, readonly: false },

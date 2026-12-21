@@ -10,13 +10,13 @@
 
 ## 如何维护 dsh.md
 
-逐项用 DSH 标准模式的事实填写 `dsh.md`，在 `dsh-evidence.md` 记录每项证据，经用户确认。按[适配答案规则](../docs/dsh-adapter.md)自检，并同步仅供审阅的 `dsh.zh.md`。运行 `vp run native:generate` 和 `vp run native:generate:check`。
+逐项用 DSH 标准模式的事实填写 `dsh.md`，在 `dsh-evidence.md` 记录每项证据，经用户确认。按[适配答案规则](../docs/dsh-adapter.md)自检，并同步仅供审阅的 `dsh.zh.md`。完成后运行 `vp run native:generate` 和 `vp run native:generate:check` 更新并核对生成树。
 
 ## 如何提取缺口
 
 1. **枚举。** 只依据 `pstack/`、`dsh.md`、`dsh-evidence.md` 和已安装 DSH 的公开文档、类型、可复查行为。逐一检查生成树 `skills/**`、`agents/**`、`docs/guide/**` 的全部 Markdown。
 2. **判定。** 从上游要求确定必需的可观察结果，包括图像、图表、视频等交付形态。固定同一动作的调用单位、可选参数和产出，再查标准模式的内建工具、客户端呈现或 agent 自建手段能否保证它。已有适配答案和证据直接沿用，未覆盖的求证运行时。若另一动作仅产出相似结果，说明差别。以 native 实测仲裁，能通过则排除。`dsh.md` 已决定跳过的项不重开。
-3. **登记。** 只把必需且未保证的行为写进 `gaps[]`，描述所需结果，从上游推导，避免从实现反推工具、配置或文件。每条含 `id`、`description`、`sources`、`evidence`、`status`，改判须有 `reason`。`files[]` 列本包相对 `path` 与 `gaps` 数组，无缺口也登记空数组。`sources` 只引用已登记路径、`dsh.md` 或 `dsh-evidence.md`。`tests/gaps.test.ts` 须通过，确保文件全集一致且缺口 id 双向对应。
+3. **登记。** 只把必需且未保证的行为写进 `gaps[]`，描述所需结果，从上游推导，避免从实现反推工具、配置或文件。每条含 `id`、`description`、`sources`、`evidence`、`status`，改判须有 `reason`。`files[]` 列本包相对 `path` 与 `gaps` 数组，无缺口也登记空数组。`sources` 只引用已登记路径、`dsh.md` 或 `dsh-evidence.md`。字段、文件全集与引用约束由 `native/tests/gaps.test.ts` 检查，该测试须通过，确保文件全集一致且缺口 id 双向对应。
 4. **审批。** 新项标 `proposed`，由用户逐条确认 `confirmed` 或改判 `refuted`、`excluded`。仅 confirmed 驱动场景。清理或全量重扫也保留历史条目、状态和改判理由，直到每项均经用户处理。
 
 `tests/` 另验证钉定解析与生成转换。

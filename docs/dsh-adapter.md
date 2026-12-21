@@ -4,7 +4,7 @@
 
 ## 结构与内容
 
-核心块按下表顺序排列。上游已有对应表项时，沿用钉定版 `docs/harness/claude-code.md` 的 Cursor 列，适配说明写在 DSH 列。每个 Cursor 项写一行，先给映射，再给不可用时的明确动作。每格不超过三句。事实只放在最接近使用动作的块，其他处引用。工具用途限定于该工具实际提供的资源。
+核心块顺序与每格句数由 `tests/documentation.test.ts` 检查。上游已有对应表项时，沿用钉定版 `docs/harness/claude-code.md` 的 Cursor 列，适配说明写在 DSH 列。每个 Cursor 项写一行，先给映射，再给不可用时的明确动作；此为编写约定，由人工复核。事实只放在最接近使用动作的块，其他处引用。工具用途限定于该工具实际提供的资源。
 
 | 核心块 | 写什么 |
 | --- | --- |
@@ -25,4 +25,4 @@ src 可按能力增加独立扩展块，按依赖插入正文。没有内容的�
 
 省略实现细节、工具参数清单、枚举、返回形状、错误分支和 schema 字面量，必要时指向工具或配置。原生 setup-pstack 保留定位角色文件所需的家目录默认值。用占位符代替实际模型、provider、路由、主机、账号、私库和本地路径。省略包布局、官方插件清单、具体包名、开关和安装步骤。
 
-native 每条核心表格行在 `native/dsh-evidence.md` 有可复查证据。修改答案时同步译文的块顺序、节数、行数、Cursor 项及代码标识符。改变块的编写契约时更新本规则。生成前人工核对结构、跨块重复、未定义的内部简称，以及 `Local replacements` 只含真实替代项；native 由 `native/scripts/generate-pstack.ts` 生成，运行 `vp run native:generate:check` 验证。
+native/dsh-evidence.md 与 native/dsh.md 逐节行数一致且每行证据非空，由 `tests/documentation.test.ts` 检查；每行证据与答案行的对应由人工复核。修改答案时同步译文的块顺序、节数、行数、Cursor 项及代码标识符；块顺序、节数、行数与代码标识符由 `tests/documentation.test.ts` 检查，Cursor 项的对应由人工复核。改变块的编写契约时更新本规则。生成前人工核对结构、跨块重复、未定义的内部简称，以及 src 的 `Local replacements` 只含真实替代项；native 由 `native/scripts/generate-pstack.ts` 生成，运行 `vp run native:generate:check` 验证。

@@ -1,0 +1,2 @@
+#!/usr/bin/env sh
+vpx scripts/check-commit-message.ts "$1"

@@ -7,6 +7,10 @@
 - `dsh.md` 与 `dsh.zh.md` 维护随包适配答案，规则见 [../docs/dsh-adapter.md](../docs/dsh-adapter.md)。按上游路径替换发布资源时，同步[替换记录](./pstack-overrides/OVERRIDES.md)。
 - `docs/extensions.md` 登记非缺口扩展，`docs/regressions.md` 登记跨移植回归，`docs/dsh-tool-adapters.md` 定义包装原生工具的契约与升级核查。
 
+## 构建与依赖
+
+依赖归属与版本 catalog 遵循 [ADR-0003](../docs/adr/0003-declare-dependencies-by-runtime-owner.md) 与 [ADR-0002](../docs/adr/0002-require-named-pnpm-catalogs.md)，以 `package.json` 与 `pnpm-workspace.yaml` 的实际声明为准。Client 入口通过 `?inline` 导入样式，并通过 `meta().stylesheets` 交给 DSH 渲染器按依赖顺序安装。
+
 ## 适配原则
 
 优先复刻上游同一动作的调用形态，工具参数贴近运行时原生委派契约。上游 skill 的散文式决策留在调用方，不固化为配置结构、下标或专用参数；配置与映射由调用方读取或经只读发现获得，工具只做校验和执行。新增或改造工具前，对照上游同类动作确认没有引入新概念。

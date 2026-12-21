@@ -43,7 +43,7 @@ release. Add a tool name to select part of the graph. For example, run
 
 - 说明和代码以实际需求、已观察行为或当前契约下可达的流程为依据；不为尚无依据或正常流程不会发生的假设场景增加说明、预留、兜底或防御代码。
 - 描述项目现状和操作流程的文档以当前实现和约定为准，随实现变化替换或删除旧说明。
-- 根 README 各语言版本引用本仓文档时使用相对链接，使旧标签中的链接指向同版本文档。审查时以仓库中的目标文件和锚点为准，目标文档可仅保留在仓库中。
+- 根 README 各语言版本引用本仓文档时使用相对链接，使旧标签中的链接指向同版本文档。审查时以仓库中的目标文件和锚点为准，目标文档可仅保留在仓库中；链接与锚点由 `tests/documentation.test.ts` 检查。仓库已跟踪维护文档的相对链接与锚点须解析到真实文件与标题，同样由该测试检查。
 
 ## 目录文档
 
@@ -57,11 +57,7 @@ release. Add a tool name to select part of the graph. For example, run
 | `skills/` | [skills/AGENTS.md](./skills/AGENTS.md) |
 
 - 目录文档只写本目录规则，其他目录只放指针，不重复内容。
-- 目录职责变化时同步更新对应目录的 `AGENTS.md` 和根指针。
-
-## Commits
-
-- 破坏性变更提交使用 Conventional Commits 的 `type!:` 形式，例如 `feat!: ...`；不要使用 `!feat:`。
+- 目录职责变化时同步更新对应目录的 `AGENTS.md` 和根指针。根目录表完整性由 `tests/documentation.test.ts` 检查。
 
 ## Pull requests
 
@@ -78,5 +74,5 @@ release. Add a tool name to select part of the graph. For example, run
 
 ## Local scratch
 
-- 本地验证的临时文件写入仓库 `.tmp/`；后续步骤要读取的文件放在可持续访问的工作区。
+- 本地验证的临时文件写入仓库 `.tmp/`，不要提交；后续步骤要读取的文件放在可持续访问的工作区。
 - 真实插件运行测试统一走 `playground/`，遵循目录指引。真实会话的模型选择由用户确认，agent 用会话日志佐证。

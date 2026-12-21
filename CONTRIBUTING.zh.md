@@ -6,19 +6,18 @@ dsh-pstack 把 pstack 工作流移植到 DeepSeek Harness。这份文件说明�
 
 - 先读仓库根目录的 `AGENTS.md`，再读你要改的目录里的 `AGENTS.md`（如果有）；每个目录的规则写在该目录的文档里。
 - 按[领域文档指引](./docs/agents/domain.md)查阅与改动相关的术语和决定。建议重新讨论已有决定时，引用记录并说明情况发生了什么变化。
-- 临时文件放 `.tmp/`，不要提交。
 
 ## 环境
 
-用 `pnpm install` 安装依赖。Node 和 pnpm 的版本由 CI 工作流固定，`package.json` 声明支持的 Node 范围。安装会同步开发用技能和随包技能。CI 在缺少上游钉定树时会恢复该树，因此新检出的仓库需要网络。
+用 `vp install` 安装依赖。安装会同步开发用技能和随包技能。CI 在缺少上游钉定树时会恢复该树，因此新检出的仓库需要网络。
 
 ## 提交前自检
 
 ```sh
-pnpm run ci
+vp run ci
 ```
 
-PR 检查跑的就是这条命令，推之前先跑一遍。
+PR 检查用 `pnpm run ci` 运行同一 `ci` 脚本。推之前先跑一遍；本地用 `vp run ci` 运行同一脚本。提交时由 `vp install` 经 `prepare` 安装的 `.vite-hooks/commit-msg` 校验。提交标题须符合 Conventional Commits；Merge、Revert、fixup!、squash!、amend! 标题直接放行。
 
 ## 提交 PR
 
@@ -26,7 +25,7 @@ PR 检查跑的就是这条命令，推之前先跑一遍。
 - 提交信息使用 Conventional Commits。破坏性变更使用 `type!:` 形式，例如 `feat!: ...`。
 - 文档有多个本地化版本。改一份文档时，在同一次 PR 里把每个本地化版本都改掉。
 - 发布说明由 agent 会话按[发布说明指南](./docs/release-notes.md)编写；发布、版本号和标签只由维护者处理。
-- 在 PR 正文为每个改动文件列一行，写明文件、问题或需求，以及改动原因和验证依据。每次更新后与 PR 的实际文件列表核对。生成文件注明来源和命令，再单独汇总验证结果和未验证项。见 [PR 规则](./AGENTS.md#pull-requests)。
+- PR 正文按 [AGENTS.md](./AGENTS.md#pull-requests) 的要求撰写。
 
 ## 评审
 

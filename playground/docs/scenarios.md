@@ -16,7 +16,7 @@ vp run playground:gap-lock -- --write
 vp run playground:gap-lock -- --check
 ```
 
-`--write` 先检查覆盖关系再更新 lock，`--check` 只检查不写。描述改措辞也会触发复核；确认场景仍适用时只更新 lock，是否重跑按行为或判据变化决定。
+`--write` 先检查覆盖关系再更新 lock，`--check` 只检查不写。覆盖关系、缺口身份与 gap-lock 由上述命令和 `playground/tests/playground-contracts.test.ts` 检查。描述改措辞也会触发复核；确认场景仍适用时只更新 lock，是否重跑按行为或判据变化决定。
 
 ## 编写
 
@@ -26,6 +26,6 @@ vp run playground:gap-lock -- --check
 - 会话默认 `sandbox: "workspace-write"`。任务确需写工作区外的文件时，在对应场景显式声明 `sandbox: "danger-full-access"`，见 [设置技能场景](../scenarios/setup-pstack-write.ts)。它放开该会话对容器内可写文件的修改限制，不增加 Docker 挂载或权限。验证路径选择时，不向会话提供目标路径，也不用额外可写目录提示答案。
 - `workspace.files` 放内联文本，`workspace.assets` 的键是目标相对路径，值默认是仓库相对来源。指定 `root: "home"` 可部署到该场景的容器 home，见 [旧规则场景](../scenarios/pstack-legacy-cursor-rule.ts)。只部署被测任务需要的资料，不能覆盖已有文件。
 - `variants`、`environments` 声明适用范围，默认值见 `runner/scenario/defaults.ts`。未声明的组合不记失败；对照运行保持任务和判据相同。
-- `id` 使用小写字母、数字和短横线并保持稳定。结构与字段见 `runner/types.ts`。
+- `id` 使用小写字母、数字和短横线并保持稳定，格式见 `runner/scenario/id.ts`，结构与字段见 `runner/types.ts`。
 
 修改场景后运行 `vp run playground:typecheck` 和相关测试。用户调整场景集合时，同步删除或更新对应结果目录及索引；行为或判据变化时，在该项结果说明需要复核的具体原因，不把旧结果当作新判据的运行证明。

@@ -82,11 +82,34 @@ describe("manual skill coverage and upstream review", () => {
           text.replace("name: bro", "name: bro\nuser-invocable: false"),
         ),
       ).errors,
-    ).toContain("bro: no longer user-invocable; review its entry.");
+    ).toContain(
+      "bro: user-invocable: false cannot stay in the manual picker; remove it from src/client/skills/catalogue.ts or restore user-invocable.",
+    );
     expect(audit().skills.find((skill) => skill.name === "architect")).toMatchObject({
       destination: "workflow",
       disableModelInvocation: true,
     });
+  });
+
+  it("requires every exclusion to name an existing skill and a reason", () => {
+    const withExclusions = auditManualSkills(
+      documents,
+      {
+        ...review,
+        excluded: { ...review.excluded, "missing-skill": "x", "make-bot-ui": "" },
+      },
+      MANUAL_SKILLS,
+    );
+    expect(withExclusions.errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining(
+          "Excluded skill missing-skill does not exist; remove it from scripts/manual-skills.review.json",
+        ),
+        expect.stringContaining(
+          "make-bot-ui: add an exclusion reason in scripts/manual-skills.review.json",
+        ),
+      ]),
+    );
   });
 
   it("keeps indirect workflow evidence separate from the directory of commands", () => {

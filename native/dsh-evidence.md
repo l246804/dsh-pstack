@@ -14,7 +14,7 @@
 | Run another pstack skill | `dsh-tool-skill/src/index.ts` 的 `apply`、`invokedSkillNames`、`isModelInvocable`；`dsh-skill-filesystem/src/index.ts` 的 `parseSkillFile`/`parseInvocationPolicy` 解析 `disable-model-invocation`/`modelInvocable`/`userInvocable`，`/name` 用户手势直接注入 |
 | `Grep`, `Glob` | `dsh-tool-fs-search` 的 `src/glob.ts` 与 `src/grep.ts`：注册 `glob`、`grep`，`grep` 用 ripgrep 正则 |
 
-## Subagent 字段
+## Subagent fields
 
 | dsh.md 行 | DSH 证据 |
 | --- | --- |

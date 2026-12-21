@@ -15,7 +15,7 @@
 
 ## 边界
 
-- `native` 验证 DSH 标准运行时和最小适配答案，`adapted` 验证加载本插件后的行为。环境定义见 `runner/scenario/environments.ts`；`render` 是可选插件对照。
+- `native` 验证 DSH 标准模式和最小适配答案，`adapted` 验证加载本插件后的行为。环境定义见 `runner/scenario/environments.ts`；`render` 是可选插件对照。
 - 每个场景独占一个 Docker worker；挂载与隔离以 `runner/container/spec.ts` 为准。场景定义、仓库根和宿主 home 不进入容器。
 - `config.ts` 是本地配置入口，字段见 [config.example.ts](./config.example.ts)。真实会话的模型选择遵循根目录规则。
 - 脚本只准备和停止环境。验证 agent 自行操作浏览器、读取会话并判定，原始证据留在本地；对外只提交 `results/` 中的简短结果和选用截图，每项结果对应一个场景 id。
