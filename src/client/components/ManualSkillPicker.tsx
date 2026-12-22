@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import {
   Button,
   IconChevronDownOutlineRegular,
+  IconSkillOutlineMedium,
   IconSkillOutlineRegular,
-  IconSparkleRegular,
   Menu,
   MenuGroup,
   MenuItemButton,
@@ -77,8 +77,9 @@ export function ManualSkillPicker({
           ref={trigger}
           variant="ghost"
           size="sm"
-          icon={<IconSparkleRegular />}
+          icon={<IconSkillOutlineMedium />}
           disabled={!available}
+          aria-label={t("label")}
           aria-haspopup="menu"
           aria-expanded={open && available}
           onClick={() => {
@@ -90,7 +91,7 @@ export function ManualSkillPicker({
             setOpen(!open);
           }}
         >
-          {t("label")}
+          <span className="pstack-skill-label">{t("label")}</span>
           <IconChevronDownOutlineRegular size={12} />
         </Button>
       }

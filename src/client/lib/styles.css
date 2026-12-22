@@ -1,3 +1,8 @@
+/* The composer row sets this variable when expanded controls cannot share
+   one line, the same signal that collapses the model label. */
+.pstack-skill-label {
+  display: var(--dsh-composer-model-text-display, block);
+}
 /* Menu has no width prop. Skill names and purposes share one row. */
 .pstack-skill-menu[data-menu-popup] {
   width: min(760px, calc(100vw - 24px));
