@@ -17,9 +17,8 @@ vp run skills:check
 
 - `poteto-mode/` 下的 Markdown 是工作流来源，包括入口、playbook、worker 和附属说明。入口的 Principles 标题按其声明映射到技能名；显式给出的名称优先。
 - 其他技能中的提及也会列入报告，但不自动算作工作流覆盖。被提及不决定技能是否登记，`teach` 即属手动调用而非工作流覆盖。
-- 技能在自身目录中的自提及不算工作流覆盖。引用路径的第一段等于技能名时，该条提及不计入工作流依据。
 - 已复核的间接引用记录在 `scripts/manual-skills.review.json`。当前 Type System Discipline 会引用 `typescript-best-practices`；检查要求前者已经由工作流覆盖，并且引用仍存在。
-- `described` 登记只被工作流描述、没有自动调用的技能，如 `setup-pstack`。这类提及不计入工作流依据。
+- `described` 登记只被工作流描述、没有自动调用的技能，如 `poteto-mode` 与 `setup-pstack`。登记项必须列在 `src/client/skills/catalogue.ts` 中，且不能重复或与排除项重叠；这类提及不计入工作流依据。
 - 排除项必须写明理由。目前只有 `make-bot-ui`，它依赖适配答案明确舍弃的 Cursor 云服务。
 - `user-invocable: false` 的技能不能进入快捷入口；`disable-model-invocation: true` 仅作为报告事实保留，因为 DSH 适配约定允许工作流读取被目录隐藏的技能文件。
 

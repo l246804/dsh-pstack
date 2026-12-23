@@ -4,16 +4,20 @@
     {
       "from": "principle-type-system-discipline",
       "to": "typescript-best-practices",
-      "reason": "The workflow loads Type System Discipline, whose TypeScript guidance explicitly delegates syntax to this skill."
+      "reason": "工作流会加载 Type System Discipline，其 TypeScript 指引把语法规则交给这项技能。"
     }
   ],
   "described": [
     {
+      "name": "poteto-mode",
+      "reason": "工作流入口提到自身只是为了说明收到 /poteto-mode 的会话会运行 playbook，工作流不会把它当作自动步骤调起。用户通过手动入口或工作流开关使用。"
+    },
+    {
       "name": "setup-pstack",
-      "reason": "poteto-mode only mentions it to describe the model configuration and budget it writes; the workflow does not call it automatically. Users reach it through the manual entry or by typing /setup-pstack."
+      "reason": "poteto-mode 提到它只是为了说明它写入的角色模型配置与预算，工作流不会自动调用它。用户通过手动入口或输入 /setup-pstack 使用。"
     }
   ],
   "excluded": {
-    "make-bot-ui": "Requires Cursor Automations, Grok Bot webhooks and sender secrets, which the DSH adaptation excludes (src/dsh.md)."
+    "make-bot-ui": "依赖 Cursor Automations、Grok Bot webhooks 和发送者密钥，DSH 适配已舍弃这些能力（src/dsh.md）。"
   }
 }

@@ -27,7 +27,6 @@ interface ManualEntry {
   description: string;
 }
 
-/** Upstream workflow entry skill. Its folder is the audit's workflow source set. */
 const WORKFLOW_SKILL = "poteto-mode";
 const WORKFLOW_PREFIX = `${WORKFLOW_SKILL}/`;
 
@@ -140,7 +139,6 @@ export function auditManualSkills(
       skill.mentions.filter(
         (ref) =>
           ref.path.startsWith(WORKFLOW_PREFIX) &&
-          ref.path.split("/")[0] !== skill.name &&
           !(skill.name in review.excluded) &&
           !describedNames.has(skill.name),
       ),
@@ -166,17 +164,36 @@ export function auditManualSkills(
       errors.push(`${name}: add an exclusion reason in scripts/manual-skills.review.json`);
     }
   }
+  const selected = new Map(manual.map((skill) => [skill.name, skill]));
+  if (selected.size !== manual.length) errors.push("Duplicate manual skill entries");
+  const describedSeen = new Set<string>();
   for (const entry of review.described) {
+    if (describedSeen.has(entry.name)) {
+      errors.push(
+        `Described skill ${entry.name} is listed more than once; remove the duplicate from scripts/manual-skills.review.json`,
+      );
+    }
+    describedSeen.add(entry.name);
     if (!byName.has(entry.name)) {
       errors.push(
         `Described skill ${entry.name} does not exist; remove it from scripts/manual-skills.review.json`,
       );
-    } else if (!entry.reason.trim()) {
+      continue;
+    }
+    if (!entry.reason.trim()) {
       errors.push(`${entry.name}: add a described reason in scripts/manual-skills.review.json`);
     }
+    if (!selected.has(entry.name)) {
+      errors.push(
+        `${entry.name}: described skill must be listed in src/client/skills/catalogue.ts`,
+      );
+    }
+    if (entry.name in review.excluded) {
+      errors.push(
+        `${entry.name}: cannot be both described and excluded in scripts/manual-skills.review.json`,
+      );
+    }
   }
-  const selected = new Map(manual.map((skill) => [skill.name, skill]));
-  if (selected.size !== manual.length) errors.push("Duplicate manual skill entries");
   for (const entry of manual) {
     const skill = byName.get(entry.name);
     if (!skill) errors.push(`Manual skill removed or renamed: ${entry.name}`);
