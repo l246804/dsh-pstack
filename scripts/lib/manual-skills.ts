@@ -12,6 +12,7 @@ export interface CoverageReview {
   routingDigest: string;
   indirect: readonly { from: string; to: string; reason: string }[];
   excluded: Readonly<Record<string, string>>;
+  described: readonly { name: string; reason: string }[];
 }
 
 interface Mention {
@@ -25,6 +26,10 @@ interface ManualEntry {
   name: string;
   description: string;
 }
+
+/** Upstream workflow entry skill. Its folder is the audit's workflow source set. */
+const WORKFLOW_SKILL = "poteto-mode";
+const WORKFLOW_PREFIX = `${WORKFLOW_SKILL}/`;
 
 export function readSkillDocuments(directory: string): SkillDocument[] {
   const walk = (relative: string): SkillDocument[] =>
@@ -94,7 +99,7 @@ export function auditManualSkills(
           skill.mentions.push({ path: doc.path, line: index + 1, text, kind: "mention" });
         }
       }
-      if (doc.path !== "poteto-mode/SKILL.md" || !principles) return;
+      if (doc.path !== `${WORKFLOW_PREFIX}SKILL.md` || !principles) return;
       const title = /^- \*\*([^*]+)\*\*/u.exec(text)?.[1];
       if (!title) return;
       const name =
@@ -114,7 +119,7 @@ export function auditManualSkills(
 
   const routingSources = documents.filter(
     (doc) =>
-      doc.path.startsWith("poteto-mode/") ||
+      doc.path.startsWith(WORKFLOW_PREFIX) ||
       review.indirect.some((edge) => doc.path.startsWith(`${edge.from}/`)),
   );
   const routingDigest = createHash("sha256")
@@ -128,11 +133,16 @@ export function auditManualSkills(
     );
   }
 
+  const describedNames = new Set(review.described.map((entry) => entry.name));
   const workflow = new Map(
     skills.map((skill) => [
       skill.name,
       skill.mentions.filter(
-        (ref) => ref.path.startsWith("poteto-mode/") && !(skill.name in review.excluded),
+        (ref) =>
+          ref.path.startsWith(WORKFLOW_PREFIX) &&
+          ref.path.split("/")[0] !== skill.name &&
+          !(skill.name in review.excluded) &&
+          !describedNames.has(skill.name),
       ),
     ]),
   );
@@ -156,6 +166,15 @@ export function auditManualSkills(
       errors.push(`${name}: add an exclusion reason in scripts/manual-skills.review.json`);
     }
   }
+  for (const entry of review.described) {
+    if (!byName.has(entry.name)) {
+      errors.push(
+        `Described skill ${entry.name} does not exist; remove it from scripts/manual-skills.review.json`,
+      );
+    } else if (!entry.reason.trim()) {
+      errors.push(`${entry.name}: add a described reason in scripts/manual-skills.review.json`);
+    }
+  }
   const selected = new Map(manual.map((skill) => [skill.name, skill]));
   if (selected.size !== manual.length) errors.push("Duplicate manual skill entries");
   for (const entry of manual) {
@@ -175,6 +194,7 @@ export function auditManualSkills(
   const rows = skills.map((skill) => {
     const workflowEvidence = workflow.get(skill.name)!;
     const exclusion = review.excluded[skill.name];
+    const described = review.described.find((entry) => entry.name === skill.name)?.reason;
     const destinations =
       Number(selected.has(skill.name)) +
       Number(workflowEvidence.length > 0) +
@@ -190,7 +210,7 @@ export function auditManualSkills(
         : workflowEvidence.length > 0
           ? "workflow"
           : "unreviewed";
-    return { ...skill, destination, workflowEvidence, exclusion };
+    return { ...skill, destination, workflowEvidence, exclusion, described };
   });
   return { routingDigest, skills: rows, errors };
 }

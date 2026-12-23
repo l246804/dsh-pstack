@@ -41,6 +41,13 @@ describe("manual skill selection", () => {
     expect(new Set(MANUAL_SKILLS.map((skill) => skill.group))).toEqual(new Set(SKILL_GROUPS));
   });
 
+  it("starts the menu with the start group in a fixed order", () => {
+    expect(SKILL_GROUPS[0]).toBe("start");
+    expect(
+      MANUAL_SKILLS.filter((skill) => skill.group === "start").map((skill) => skill.name),
+    ).toEqual(["poteto-mode", "poteto-help", "setup-pstack"]);
+  });
+
   it("finds commands, localized purposes, descriptions and groups", () => {
     const t = (key: keyof typeof skills.zh) => skills.zh[key];
     const english = (key: keyof typeof skills.en) => skills.en[key];

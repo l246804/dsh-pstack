@@ -32,6 +32,24 @@ describe("manual skill coverage and upstream review", () => {
     expect(audit().errors).toEqual([]);
   });
 
+  it("keeps poteto-mode as a manual entry with no workflow evidence", () => {
+    expect(audit().skills.find((skill) => skill.name === "poteto-mode")).toMatchObject({
+      destination: "manual",
+      workflowEvidence: [],
+    });
+  });
+
+  it("keeps setup-pstack as a described manual entry with no workflow evidence", () => {
+    const skill = audit().skills.find((skill) => skill.name === "setup-pstack");
+    expect(skill).toMatchObject({
+      destination: "manual",
+      workflowEvidence: [],
+    });
+    expect(skill?.described).toBe(
+      review.described.find((entry) => entry.name === "setup-pstack")?.reason,
+    );
+  });
+
   it("does not mistake a help-directory mention for workflow coverage", () => {
     const changed = change("poteto-help/SKILL.md", (text) => `${text}\nTry /new-skill.\n`);
     changed.push({
@@ -107,6 +125,31 @@ describe("manual skill coverage and upstream review", () => {
         ),
         expect.stringContaining(
           "make-bot-ui: add an exclusion reason in scripts/manual-skills.review.json",
+        ),
+      ]),
+    );
+  });
+
+  it("requires every described skill to name an existing skill and a reason", () => {
+    const withDescribed = auditManualSkills(
+      documents,
+      {
+        ...review,
+        described: [
+          ...review.described,
+          { name: "missing-skill", reason: "x" },
+          { name: "setup-pstack", reason: "" },
+        ],
+      },
+      MANUAL_SKILLS,
+    );
+    expect(withDescribed.errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining(
+          "Described skill missing-skill does not exist; remove it from scripts/manual-skills.review.json",
+        ),
+        expect.stringContaining(
+          "setup-pstack: add a described reason in scripts/manual-skills.review.json",
         ),
       ]),
     );

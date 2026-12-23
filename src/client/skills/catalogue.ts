@@ -1,6 +1,24 @@
-export const SKILL_GROUPS = ["understand", "clarify", "resume", "verify", "help"] as const;
+export const SKILL_GROUPS = ["start", "understand", "clarify", "resume", "verify"] as const;
 
 export const MANUAL_SKILLS = [
+  {
+    name: "poteto-mode",
+    group: "start",
+    description:
+      "poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /poteto-mode, or requests to work in this style.",
+  },
+  {
+    name: "poteto-help",
+    group: "start",
+    description:
+      "Guides users through pstack setup, /poteto-mode, and picking the skill, playbook, or principle for a task. Type /poteto-help with a question.",
+  },
+  {
+    name: "setup-pstack",
+    group: "start",
+    description:
+      "Configure pstack role models in DeepSeek Harness. Use for /setup-pstack, choosing models or reasoning efforts for roles, or finding the shared budget settings.",
+  },
   {
     name: "how",
     group: "understand",
@@ -106,12 +124,6 @@ export const MANUAL_SKILLS = [
     group: "verify",
     description:
       "Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid. Report shortest bug paths for TLA+, and plain-English lemma graphs, proof trees, gaps, failing steps, native code, and custom axioms for Lean 4. Use for /statechart.",
-  },
-  {
-    name: "poteto-help",
-    group: "help",
-    description:
-      "Guides users through pstack setup, /poteto-mode, and picking the skill, playbook, or principle for a task. Type /poteto-help with a question.",
   },
 ] as const;
 

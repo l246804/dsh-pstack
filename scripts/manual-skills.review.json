@@ -7,9 +7,13 @@
       "reason": "The workflow loads Type System Discipline, whose TypeScript guidance explicitly delegates syntax to this skill."
     }
   ],
+  "described": [
+    {
+      "name": "setup-pstack",
+      "reason": "poteto-mode only mentions it to describe the model configuration and budget it writes; the workflow does not call it automatically. Users reach it through the manual entry or by typing /setup-pstack."
+    }
+  ],
   "excluded": {
-    "poteto-mode": "Already available through the conversation workflow toggle.",
-    "setup-pstack": "Already available through plugin role settings; workflow mentions describe configuration, not automatic invocation.",
     "make-bot-ui": "Requires Cursor Automations, Grok Bot webhooks and sender secrets, which the DSH adaptation excludes (src/dsh.md)."
   }
 }
