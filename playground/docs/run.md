@@ -14,7 +14,7 @@ vp run playground:prepare -- --variant adapted --environment base --scenarios po
 
 准备阶段写入模型、推理等级、标准 Agent 预设、[场景权限](./scenarios.md#编写)、角色、场景初值和资料，再输出各 worker 的 URL、工作区和 home。URL 带认证信息，仅限本地使用。容器内 `HOME` 和 `DSH_HOME` 都是 `/dsh/home`，场景工作目录挂载在 DSH 根据 `workspace-controller.documentsDirectory` 建立的默认工作区。
 
-场景定义和判据不挂载。为避免挂载和安装记录透露场景名，容器和挂载源目录使用摘要标识，取证以 `prepare` 输出的 home 和工作区为准。每个场景使用独立的 profile 副本。停止和重跑仍使用场景 id；核实文件权限时查看会话的 `sandbox/mode`，不同权限在页面上都可能显示为 `Unattended`。
+场景定义和判据不挂载。为避免挂载和安装记录透露场景名，容器和挂载源目录使用摘要标识，取证以 `prepare` 输出的 home 和工作区为准。每个场景使用独立的 profile 副本。停止和重跑仍使用场景 id。场景 worker 固定使用 `unattended` 预设（页面显示 `Unattended`），`sandbox` 取场景声明且审批策略为 `never`；核实实际文件权限时查看会话的 `sandbox/mode`。
 
 ## 执行与取证
 
@@ -42,6 +42,8 @@ vp run playground:stop -- --variant adapted --environment base
 | 手动预览 | `vp run playground:open` | `vp run playground:reset` | `vp run playground:close` |
 
 代码变化后重新打开即可安装新构建。普通打开保留工作区和会话，按当前配置重写初值。可追加 `-- --port 8989` 指定端口。启动时输出的本地 URL 也保存在 `config.runtime.workersDir` 下的 `adapted/<ui 或 preview>/w0/web-url.txt`。按 [ui.md](./ui.md) 操作浏览器，先关闭浏览器 session 再停止 worker。
+
+手动预览和临时 UI 检查的 worker 沿用 DSH 默认权限预设，新会话默认 `工作区内修改`，审批请求在页面中等待确认。
 
 ## 修改验证场后
 

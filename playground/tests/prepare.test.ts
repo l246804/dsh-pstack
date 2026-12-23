@@ -161,6 +161,12 @@ it("isolates scenario permissions, profile files and installation paths within a
           },
         }),
       );
+      expect(load(patch)).toContainEqual(
+        expect.objectContaining({
+          id: "approval",
+          config: { policy: "never" },
+        }),
+      );
       for (const hint of [
         setup.id,
         normal.id,
@@ -276,19 +282,23 @@ it("uses the default DSH workspace layout for preview and ui workers", async () 
       reset: true,
     });
     expect(worker.containerWorkspace).toBe("/dsh/documents/deepseek-harness/default-workspace");
-    const patch = load(readFileSync(join(worker.home, "cordis.patch.yml"), "utf8"));
+    const patch = load(readFileSync(join(worker.home, "cordis.patch.yml"), "utf8")) as Array<{
+      id?: string;
+    }>;
     expect(patch).toEqual(
       expect.arrayContaining([
         { id: "workspace-controller", config: { documentsDirectory: "/dsh/documents" } },
-        expect.objectContaining({
-          id: "permission",
-          config: {
-            defaultPreset: "unattended",
-            presets: { unattended: { sandbox: "workspace-write", approval: "never" } },
-          },
-        }),
       ]),
     );
+    const ids = patch.map((entry) => entry.id);
+    expect(ids).not.toContain("approval");
+    expect(ids).not.toContain("permission");
+    const profile = load(readFileSync(profilePatchFile(worker), "utf8")) as Array<{
+      id?: string;
+    }>;
+    const profileIds = profile.map((entry) => entry.id);
+    expect(profileIds).not.toContain("approval");
+    expect(profileIds).not.toContain("permission");
   }
 });
 
@@ -300,6 +310,8 @@ it("drops stale provider rows when rewriting a retained profile patch", () => {
     JSON.stringify([
       { id: "llm-deepseek", name: "@deepseek-ai/dsh-llm-deepseek-api-key", config: { old: 1 } },
       { id: "llm-pi-ai", name: "@deepseek-ai/dsh-llm-pi-ai", config: { old: 1 } },
+      { id: "approval", name: "@deepseek-ai/dsh-user-approval", config: { old: 1 } },
+      { id: "permission", name: "@deepseek-ai/dsh-permission-presets", config: { old: 1 } },
       { id: "unrelated", config: { keep: true } },
     ]),
   );
@@ -312,6 +324,8 @@ it("drops stale provider rows when rewriting a retained profile patch", () => {
   expect(rows.find((entry) => entry.id === "llm-pi-ai")).toMatchObject({
     config: { providers: { test: { apiKeyEnv: "TEST_KEY" } } },
   });
+  expect(rows.find((entry) => entry.id === "approval")).toBeUndefined();
+  expect(rows.find((entry) => entry.id === "permission")).toBeUndefined();
   expect(rows.find((entry) => entry.id === "unrelated")).toEqual({
     id: "unrelated",
     config: { keep: true },

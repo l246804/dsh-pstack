@@ -19,7 +19,14 @@ import { profilePatchFile } from "./profile.ts";
 import { NATIVE_ROOT } from "../shared/paths.ts";
 import type { WorkerPaths } from "./worker.ts";
 
-const PROVIDER_PATCH_IDS = new Set(["llm-pi-ai", "llm-deepseek", "llm-deepseek-account"]);
+/** Runner-owned rows whose stale copies are dropped from the retained profile patch. */
+const OWNED_PATCH_IDS = new Set([
+  "approval",
+  "permission",
+  "llm-pi-ai",
+  "llm-deepseek",
+  "llm-deepseek-account",
+]);
 
 function homePatchFile(paths: WorkerPaths): string {
   return join(paths.home, "cordis.patch.yml");
@@ -140,13 +147,32 @@ export function writeHomePatch(
   plan: ProviderPlan,
   variant: Variant,
   networkMode: NetworkMode,
-  {
-    agentTeamsDefault,
-    sandbox = "workspace-write",
-  }: Pick<BehaviorScenario, "agentTeamsDefault" | "sandbox"> = {},
+  scenario?: Pick<BehaviorScenario, "agentTeamsDefault" | "sandbox">,
 ): void {
   mkdirSync(paths.home, { recursive: true });
   rmSync(join(paths.home, "AGENTS.md"), { force: true });
+  const { agentTeamsDefault, sandbox = "workspace-write" } = scenario ?? {};
+  // Manual preview and UI-check workers pass no scenario and keep DSH's stock
+  // approval and permission presets. Scenario workers run unattended: reject
+  // every approval ask and supply the preset matching the scenario's sandbox.
+  const unattendedRows =
+    scenario === undefined
+      ? []
+      : [
+          {
+            id: "approval",
+            name: "@deepseek-ai/dsh-user-approval",
+            config: { policy: "never" },
+          },
+          {
+            id: "permission",
+            name: "@deepseek-ai/dsh-permission-presets",
+            config: {
+              presets: { unattended: { sandbox, approval: "never" } },
+              defaultPreset: "unattended",
+            },
+          },
+        ];
   const patch: Array<Record<string, unknown>> = [
     // Test stability: the worker serves a built artifact, so live reload must stay off.
     { id: "hmr", disabled: true },
@@ -161,11 +187,7 @@ export function writeHomePatch(
         reasoningEffort: plan.main.effort,
       },
     },
-    {
-      id: "approval",
-      name: "@deepseek-ai/dsh-user-approval",
-      config: { policy: "never" },
-    },
+    ...unattendedRows,
     {
       id: "workspace-controller",
       config: { documentsDirectory: CONTAINER_LAYOUT.documents },
@@ -175,14 +197,6 @@ export function writeHomePatch(
       ? []
       : [{ id: "agent-team", config: { defaultEnabled: agentTeamsDefault } }]),
     ...providerRows(plan.providers, networkMode),
-    {
-      id: "permission",
-      name: "@deepseek-ai/dsh-permission-presets",
-      config: {
-        presets: { unattended: { sandbox, approval: "never" } },
-        defaultPreset: "unattended",
-      },
-    },
   ];
   if (variant === "native") {
     patch.push({
@@ -217,7 +231,7 @@ export function writeHomePatch(
     const retained = existing.filter((entry) => {
       if (typeof entry !== "object" || entry === null) return true;
       const id = (entry as { id?: unknown }).id;
-      return typeof id !== "string" || !PROVIDER_PATCH_IDS.has(id) || currentIds.has(id);
+      return typeof id !== "string" || !OWNED_PATCH_IDS.has(id) || currentIds.has(id);
     });
     const overrides = new Map(patch.map((entry) => [entry.id, entry]));
     const merged = retained.map((entry) => {
