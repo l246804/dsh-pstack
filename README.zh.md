@@ -87,7 +87,7 @@
 | 规划与实现 | `/poteto-mode`、`/architect`、`/arena`、`/swarm` |
 | 理解与调查 | `/how`、`/why`、`/teach` |
 | 验证 | `/create-verification-skill`、`/statechart` |
-| 审查与维护 | `/show-me-your-work`、`/reflect`、`/correct`、`/docs-drift`、`/no-prose`、`/no-comments` |
+| 审查与维护 | `/show-me-your-work`、`/reflect`、`/correct`、`/no-prose`、`/no-comments` |
 
 <a id="configuration"></a>
 
