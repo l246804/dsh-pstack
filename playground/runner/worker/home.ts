@@ -19,7 +19,6 @@ import { profilePatchFile } from "./profile.ts";
 import { NATIVE_ROOT } from "../shared/paths.ts";
 import type { WorkerPaths } from "./worker.ts";
 
-/** Runner-owned rows whose stale copies are dropped from the retained profile patch. */
 const OWNED_PATCH_IDS = new Set([
   "approval",
   "permission",
@@ -152,9 +151,6 @@ export function writeHomePatch(
   mkdirSync(paths.home, { recursive: true });
   rmSync(join(paths.home, "AGENTS.md"), { force: true });
   const { agentTeamsDefault, sandbox = "workspace-write" } = scenario ?? {};
-  // Manual preview and UI-check workers pass no scenario and keep DSH's stock
-  // approval and permission presets. Scenario workers run unattended: reject
-  // every approval ask and supply the preset matching the scenario's sandbox.
   const unattendedRows =
     scenario === undefined
       ? []
