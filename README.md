@@ -70,7 +70,7 @@ Real-session results are in [Port verification](#-port-verification); the Cursor
 
 ## ⌨️ Common commands
 
-Use **PStack skills** to find and invoke manual skills for tasks outside the workflow.
+Use **PStack skills** to find and invoke manual skills.
 
 <details>
 <summary>View the PStack skills picker</summary>

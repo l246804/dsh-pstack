@@ -1,6 +1,6 @@
 # 手动技能目录维护
 
-快捷入口补充 Poteto 工作流没有覆盖的用户操作。审计范围为生成树 `native/pstack/skills/` 与 `src/pstack-overrides/pstack/skills/` 合并后随包交付的 pstack 技能。
+快捷入口收录需要用户手动选择或触发的操作。插件内另有开关或设置页时照常登记。审计范围为生成树 `native/pstack/skills/` 与 `src/pstack-overrides/pstack/skills/` 合并后随包交付的 pstack 技能。
 
 ## 提取与检查
 
@@ -11,14 +11,16 @@ vpx scripts/manual-skills.ts --json > .tmp/manual-skills.json
 vp run skills:check
 ```
 
-`vp run skills:audit` 逐项列出技能归类，并在末尾汇总随包技能数和手动入口数。JSON 报告包含随包技能描述、调用限制、引用文件与行号、工作流依据和排除原因。`--check` 遇到未复核情况以非零状态退出，已接入 `vp run ci`。测试覆盖新增技能、引用删除和描述变化。
+`vp run skills:audit` 逐项列出技能归类，并在末尾汇总随包技能数和手动入口数。JSON 报告包含随包技能描述、调用限制、引用文件与行号、工作流依据、仅描述原因和排除原因。`--check` 遇到未复核情况以非零状态退出，已接入 `vp run ci`。测试覆盖新增技能、引用删除和描述变化。
 
 脚本提取事实，人工复核引用语义：
 
 - `poteto-mode/` 下的 Markdown 是工作流来源，包括入口、playbook、worker 和附属说明。入口的 Principles 标题按其声明映射到技能名；显式给出的名称优先。
-- 其他技能中的提及也会列入报告，但不会自动算作工作流覆盖。例如 `poteto-help` 是帮助目录，`teach` 是手动调用，不能因为它们提及某项技能就把该技能移出快捷入口。
+- 其他技能中的提及也会列入报告，但不自动算作工作流覆盖。被提及不决定技能是否登记，`teach` 即属手动调用而非工作流覆盖。
+- 技能在自身目录中的自提及不算工作流覆盖。引用路径的第一段等于技能名时，该条提及不计入工作流依据。
 - 已复核的间接引用记录在 `scripts/manual-skills.review.json`。当前 Type System Discipline 会引用 `typescript-best-practices`；检查要求前者已经由工作流覆盖，并且引用仍存在。
-- 排除项必须写明理由。目前 `poteto-mode` 已有工作流开关，`setup-pstack` 已有角色设置入口，`make-bot-ui` 依赖适配答案明确舍弃的 Cursor 云服务。
+- `described` 登记只被工作流描述、没有自动调用的技能，如 `setup-pstack`。这类提及不计入工作流依据。
+- 排除项必须写明理由。目前只有 `make-bot-ui`，它依赖适配答案明确舍弃的 Cursor 云服务。
 - `user-invocable: false` 的技能不能进入快捷入口；`disable-model-invocation: true` 仅作为报告事实保留，因为 DSH 适配约定允许工作流读取被目录隐藏的技能文件。
 
 ## 随包技能变更时

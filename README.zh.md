@@ -70,7 +70,7 @@
 
 ## ⌨️ 常用命令
 
-使用 **PStack 技能** 按场景查找和调用工作流之外的手动技能。
+使用 **PStack 技能** 查找并调用手动技能。
 
 <details>
 <summary>查看 PStack 技能选择器</summary>

@@ -69,6 +69,6 @@ agent 手动检查客户端交互时自行管理浏览器，复用独立的 adap
 
 ## 验证分层
 
-手动技能选择器的 `src/client/skills/catalogue.ts` 保存已核对的随包技能名称、描述和分组。列表展示 `src/client/locales/skills.ts` 中的本地化用途，浮层展示完整描述或译文。`scripts/lib/manual-skills.ts` 从生成树与替换文件合并后的技能提取元数据和引用证据，结合 `scripts/manual-skills.review.json` 中已复核的工作流来源、间接引用与排除理由，检查每项技能都有唯一去向。`vp run skills:audit` 输出清单。`vp run skills:check` 和漂移测试检查归类是否完整、手动技能描述是否一致，以及手动入口是否允许用户调用。[手动技能目录维护](./manual-skills.md)
+手动技能选择器的 `src/client/skills/catalogue.ts` 保存已核对的随包技能名称、描述和分组。列表展示 `src/client/locales/skills.ts` 中的本地化用途，浮层展示完整描述或译文。`scripts/lib/manual-skills.ts` 从生成树与替换文件合并后的技能提取元数据和引用证据，结合 `scripts/manual-skills.review.json` 中的复核记录，检查每项技能都有唯一去向。`vp run skills:audit` 输出清单。`vp run skills:check` 和漂移测试检查归类是否完整、手动技能描述是否一致，以及手动入口是否允许用户调用。[手动技能目录维护](./manual-skills.md)
 
 `vp run ci` 的自动检查以 [package.json](../package.json) 的 `ci` 脚本和 [vite.config.ts](../vite.config.ts) 的任务定义为准。测试归所属目录（[ADR-0009](./adr/0009-keep-tests-with-the-owning-package.md)），仓库发布测试在根 `tests/`。`native/tests/` 查钉定、生成转换、缺口枚举；`playground/tests/` 查场景契约与集成，`playground:gap-lock` 核对 confirmed 缺口覆盖与描述指纹。真实 Cordis、profile、模型验证按需在 playground 运行，原始证据留在 worker，结论及选用截图入 `playground/results/`。当前协议和行为以官方类型、`src/` 实现及契约测试为准。[验证场指引](../playground/AGENTS.md)
