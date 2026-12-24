@@ -34,13 +34,8 @@ const en = {
     "Track GitHub PRs, checks, reviews, and local worktrees beside the conversation.",
   recommendedSessionSearchTitle: "Session search",
   recommendedSessionSearchDescription: "Search earlier sessions and inspect their events.",
-  recommendedCuaTitle: "Desktop verification",
-  recommendedCuaDescription:
-    "Control the desktop in macOS and native Windows PTC sessions. Available actions depend on the platform.",
   recommendedTerminalTitle: "Persistent terminals",
   recommendedTerminalDescription: "Keep PTY terminals alive for CLI and TUI verification.",
-  recommendedRalphTitle: "Ralph loop",
-  recommendedRalphDescription: "Run a foreground fresh-agent loop with structured handoff.",
 } as const;
 
 const zh = {
@@ -75,12 +70,8 @@ const zh = {
   recommendedForgeDescription: "在会话侧边栏跟踪 GitHub PR、检查、评审和本地工作树。",
   recommendedSessionSearchTitle: "会话搜索",
   recommendedSessionSearchDescription: "搜索历史会话并检查其中的事件。",
-  recommendedCuaTitle: "桌面验证",
-  recommendedCuaDescription: "在 macOS 和原生 Windows 的 PTC 会话中控制桌面；可用动作取决于平台。",
   recommendedTerminalTitle: "持久终端",
   recommendedTerminalDescription: "保留 PTY 终端，用于 CLI 和 TUI 验证。",
-  recommendedRalphTitle: "Ralph 循环",
-  recommendedRalphDescription: "运行带结构化交接的前台 fresh-agent 循环。",
 } as const satisfies Record<keyof typeof en, string>;
 
 export type PluginsKey = keyof typeof en;

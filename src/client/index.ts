@@ -32,7 +32,7 @@ export const stylesheets = {
   "styles.css": { text: () => css },
 };
 
-/** Browser services this plugin needs. `remote.pluginManager` stays optional, so roles load without it. */
+/** Browser services this plugin needs. `remote:pluginManager` stays optional, so roles load without it. */
 export const inject = ["remote", "slots", "locale"];
 
 /**
@@ -82,7 +82,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   // If it arrives later, the next listBundles call sees it; if it never arrives,
   // only the recommendation tab reports the problem.
   let pluginManager: ClientRemote["pluginManager"] | undefined;
-  ctx.inject(["remote.pluginManager"], (scope: Context) => {
+  ctx.inject(["remote:pluginManager"], (scope: Context) => {
     pluginManager = scope.remote.pluginManager;
     return () => {
       pluginManager = undefined;
@@ -206,7 +206,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
 
   // `$mount` above installs the namespace, so its dependency is declared only now.
   // Injecting before the await would resolve against a namespace that does not exist yet.
-  ctx.inject(["remote.pstackRoles"], (scope: Context) => {
+  ctx.inject(["remote:pstackRoles"], (scope: Context) => {
     const pstack = (scope.remote as ClientRemote & PstackRolesNamespace).pstackRoles;
     if (pstack === undefined) return;
 
@@ -243,13 +243,13 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     );
   });
 
-  ctx.inject(["remote.pstackPotetoMode"], (scope: Context) => {
+  ctx.inject(["remote:pstackPotetoMode"], (scope: Context) => {
     potetoApi = (scope.remote as ClientRemote & PstackPotetoModeNamespace).pstackPotetoMode;
     return () => {
       potetoApi = undefined;
     };
   });
-  ctx.inject(["remote.pstackPotetoMaintenance"], (scope: Context) => {
+  ctx.inject(["remote:pstackPotetoMaintenance"], (scope: Context) => {
     maintenanceRemote = (scope.remote as ClientRemote & PstackPotetoMaintenanceNamespace)
       .pstackPotetoMaintenance;
     void maintenanceRemote.consumeLegacyRepairResult().then(

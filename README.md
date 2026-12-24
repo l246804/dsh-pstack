@@ -11,7 +11,7 @@
 
   <p>
     <a href="https://npmx.dev/package/dsh-pstack"><img src="https://img.shields.io/npm/v/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="npm version" /></a>
-    <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--alpha.1-1f6feb?style=flat-square" alt="dsh >=0.3.0-alpha.1" /></a>
+    <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/dsh-%3E%3D0.4.0--alpha.1-1f6feb?style=flat-square" alt="dsh >=0.4.0-alpha.1" /></a>
     <a href="https://github.com/cursor/plugins/tree/main/pstack"><img src="https://img.shields.io/badge/pstack-0.15.51-d97706?style=flat-square" alt="pstack 0.15.51" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/github/license/l246804/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="license" /></a>
     <a href="https://dshopen.org/plugins/dsh-pstack/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-pstack.json%3Flang%3Den&style=flat-square" alt="Open Plugin Market" /></a>
@@ -52,7 +52,7 @@ Real-session results are in [Port verification](#-port-verification); the Cursor
 ## 🚀 Quick start
 
 > [!IMPORTANT]
-> Requires DSH `>=0.3.0-alpha.1` and Node.js `>=24.22.3`. Each release's DSH range is in [Compatibility](#compatibility).
+> Requires DSH `>=0.4.0-alpha.1` and Node.js `>=24.22.3`. Each release's DSH range is in [Compatibility](#compatibility).
 
 1. **Install the plugin.**
 
@@ -201,9 +201,7 @@ Enable these capabilities as needed in **Configure → Recommended plugins**. **
 |---|---|---|
 | Worktrees and GitHub PRs | `@deepseek-ai/dsh-experimental-forge-bundle` | Worktree tools and a panel for pull requests, checks, and diffs. GitHub status requires a logged-in `gh`. |
 | Session history | `@deepseek-ai/dsh-experimental-session-search` | Search and read past sessions, including subagents, whose working directory exactly matches the current Session. |
-| Desktop verification | `@deepseek-ai/dsh-cua-bundle` | Desktop control in macOS and native Windows PTC sessions; available actions depend on the platform. |
 | Persistent terminals | `@deepseek-ai/dsh-experimental-terminal-bundle` | Persistent shell and REPL sessions for CLI and TUI verification. |
-| Autonomous loops | `@deepseek-ai/dsh-experimental-ralph-bundle` | A foreground loop that starts a fresh subagent each round. |
 
 These bundles ship with DSH and can also be enabled through **Plugins → Add plugin**; follow any restart prompt. See each plugin's help for runtime requirements and the [adaptation guide](./src/dsh.md) for unavailable capabilities.
 

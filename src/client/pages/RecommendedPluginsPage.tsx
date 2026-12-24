@@ -7,9 +7,7 @@ import { Tag, type TagTone } from "@deepseek-ai/dsh-client-ui-primitives/client"
 import {
   IconCheckCircle,
   IconGitBranch,
-  IconMonitor,
   IconRefresh,
-  IconRepeat,
   IconSearch,
   IconTerminal,
   type IconComponent,
@@ -63,22 +61,10 @@ const PLUGIN_GROUPS: readonly PluginGroup[] = [
     titleKey: "groupNormal",
     plugins: [
       {
-        name: "@deepseek-ai/dsh-cua-bundle",
-        titleKey: "recommendedCuaTitle",
-        descriptionKey: "recommendedCuaDescription",
-        icon: IconMonitor,
-      },
-      {
         name: "@deepseek-ai/dsh-experimental-terminal-bundle",
         titleKey: "recommendedTerminalTitle",
         descriptionKey: "recommendedTerminalDescription",
         icon: IconTerminal,
-      },
-      {
-        name: "@deepseek-ai/dsh-experimental-ralph-bundle",
-        titleKey: "recommendedRalphTitle",
-        descriptionKey: "recommendedRalphDescription",
-        icon: IconRepeat,
       },
     ],
   },

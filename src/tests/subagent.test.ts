@@ -25,7 +25,7 @@ vi.mock("../roles/role-store.ts", async (importOriginal) => ({
 const parent = { id: "parent-1", session: { id: "parent-1" } } as unknown as Agent;
 const spawn: SubagentProvider = {
   name: "spawn",
-  capabilities: { agentOptions: true, agentPreset: true, depthLimit: true, outputSchema: true },
+  capabilities: { agentOptions: true, agentPreset: true, depthLimit: true },
   inheritsParentContext: false,
   continuable: true,
 };

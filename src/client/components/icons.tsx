@@ -51,26 +51,10 @@ export const IconRoute = icon(
   </>,
 );
 
-export const IconRepeat = icon(
-  <>
-    <path d="M3 6.2A3.2 3.2 0 0 1 6.2 3H13" />
-    <path d="M10.8 1.6L13.2 3l-2.4 1.4" />
-    <path d="M13 9.8A3.2 3.2 0 0 1 9.8 13H3" />
-    <path d="M5.2 14.4L2.8 13l2.4-1.4" />
-  </>,
-);
-
 export const IconUndo = icon(
   <>
     <path d="M3 8a5 5 0 1 0 1.5-3.6" />
     <path d="M3 2.8v3.1h3.1" />
-  </>,
-);
-
-export const IconMonitor = icon(
-  <>
-    <rect x="1.8" y="2.8" width="12.4" height="8.4" rx="1.6" />
-    <path d="M5.2 14h5.6M8 11.2V14" />
   </>,
 );
 

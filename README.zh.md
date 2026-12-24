@@ -11,7 +11,7 @@
 
   <p>
     <a href="https://npmx.dev/package/dsh-pstack"><img src="https://img.shields.io/npm/v/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="npm version" /></a>
-    <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--alpha.1-1f6feb?style=flat-square" alt="dsh >=0.3.0-alpha.1" /></a>
+    <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/dsh-%3E%3D0.4.0--alpha.1-1f6feb?style=flat-square" alt="dsh >=0.4.0-alpha.1" /></a>
     <a href="https://github.com/cursor/plugins/tree/main/pstack"><img src="https://img.shields.io/badge/pstack-0.15.51-d97706?style=flat-square" alt="pstack 0.15.51" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/github/license/l246804/dsh-pstack?style=flat-square&colorA=080f12&colorB=1fa669" alt="license" /></a>
     <a href="https://dshopen.org/plugins/dsh-pstack/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-pstack.json%3Flang%3Dzh&style=flat-square" alt="开放插件市场" /></a>
@@ -52,7 +52,7 @@
 ## 🚀 快速开始
 
 > [!IMPORTANT]
-> 要求 DSH `>=0.3.0-alpha.1`、Node.js `>=24.22.3`。各发布版本支持的 DSH 范围见[兼容性](#compatibility)。
+> 要求 DSH `>=0.4.0-alpha.1`、Node.js `>=24.22.3`。各发布版本支持的 DSH 范围见[兼容性](#compatibility)。
 
 1. **安装插件。**
 
@@ -201,9 +201,7 @@
 |---|---|---|
 | 工作树与 GitHub PR | `@deepseek-ai/dsh-experimental-forge-bundle` | 提供工作树工具，以及 PR、检查和 diff 面板。GitHub 状态需要已登录的 `gh`。 |
 | 历史会话 | `@deepseek-ai/dsh-experimental-session-search` | 搜索和读取与当前会话工作目录完全相同的历史会话，包括子代理会话。 |
-| 桌面验证 | `@deepseek-ai/dsh-cua-bundle` | 在 macOS 和原生 Windows 的 PTC 会话中控制桌面；可用动作取决于平台。 |
 | 持久终端 | `@deepseek-ai/dsh-experimental-terminal-bundle` | 为 CLI 和 TUI 验证提供持久终端与 REPL 会话。 |
-| 自主循环 | `@deepseek-ai/dsh-experimental-ralph-bundle` | 运行前台循环，每轮启动一个新子代理。 |
 
 这些可选插件随 DSH 提供，也可通过 **插件 → 添加插件** 启用，并按提示重启。运行环境要求见各插件帮助；能力不可用时的处理见 [DSH 适配文档](./src/dsh.zh.md)。
 
