@@ -203,7 +203,7 @@
 | 历史会话 | `@deepseek-ai/dsh-experimental-session-search` | 搜索和读取与当前会话工作目录完全相同的历史会话，包括子代理会话。 |
 | 持久终端 | `@deepseek-ai/dsh-experimental-terminal-bundle` | 为 CLI 和 TUI 验证提供持久终端与 REPL 会话。 |
 
-这些可选插件随 DSH 提供，也可通过 **插件 → 添加插件** 启用，并按提示重启。运行环境要求见各插件帮助；能力不可用时的处理见 [DSH 适配文档](./src/dsh.zh.md)。
+这些可选插件随 DSH 提供，也可在**插件**页启用，并按提示重启。运行环境要求见各插件帮助；能力不可用时的处理见 [DSH 适配文档](./src/dsh.zh.md)。
 
 ## 🧪 移植如何验证
 

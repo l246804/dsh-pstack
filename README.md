@@ -203,7 +203,7 @@ Enable these capabilities as needed in **Configure → Recommended plugins**. **
 | Session history | `@deepseek-ai/dsh-experimental-session-search` | Search and read past sessions, including subagents, whose working directory exactly matches the current Session. |
 | Persistent terminals | `@deepseek-ai/dsh-experimental-terminal-bundle` | Persistent shell and REPL sessions for CLI and TUI verification. |
 
-These bundles ship with DSH and can also be enabled through **Plugins → Add plugin**; follow any restart prompt. See each plugin's help for runtime requirements and the [adaptation guide](./src/dsh.md) for unavailable capabilities.
+These bundles ship with DSH and can also be enabled on the **Plugins** page; follow any restart prompt. See each plugin's help for runtime requirements and the [adaptation guide](./src/dsh.md) for unavailable capabilities.
 
 ## 🧪 Port verification
 

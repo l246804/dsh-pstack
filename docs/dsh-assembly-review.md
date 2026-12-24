@@ -49,7 +49,7 @@
 | client-ui-rewind-removed、cua-bundle-retired、cua-default-enabled、computer-use-skill、cua-native-cleanup、cua-normalized-coordinates、cua-system-input-requests | 本仓组合不挂载 CUA 可选包，也无 CUA 配置或调用；`RecommendedPluginsPage` 与中英文 README 删除 `@deepseek-ai/dsh-cua-bundle` 推荐项及文案，Desktop CUA 已改为内置插件设置。`dsh-client-ui-rewind` 未引用。 |
 | agent-testing-register、agent-factory-start、agent-request-finish-event、agent-carrier | 本仓不注册测试 Agent 或 `AgentFactory`，不监听 `agent/request-error`/`agent/request-finish`，未导入或调用 `agentCarrier`；无源码改动。 |
 | chat-session-stats、chat-tools | 本仓不定义 `chat` 预设，也不消费 `ChatSnapshot`、`LegacyConversationSlice` 或会话统计；无影响。 |
-| pi-ai-1-10-model-catalog、pi-image-dimensions、pi-ai-1-11-model-catalog | 本仓不内置模型 ID、`modelOverrides` 或 `requestImageMaxDimension`；角色路由由用户配置，若已保存角色命中移除 ID，由宿主模型目录报错并由用户重选。无代码改动。 |
+| pi-ai-1-10-model-catalog、pi-image-dimensions、pi-ai-1-11-model-catalog | 本仓不内置模型 ID，也不使用 pi-ai 的 `modelOverrides` 或 `requestImageMaxDimension`；角色路由由用户配置，若已保存角色命中移除 ID，由宿主模型目录报错并由用户重选。Playground 仅为 `deepseek-account` 路由透传 `modelOverrides`，不受 pi-ai 目录影响。无代码改动。 |
 | session-fork-origin-removed、session-fork-stored-cut、session-persistence-fork-continuation、session-persistence-deletion-members、session-history-events | 本仓不调用 `session.fork`、`ReadonlySessionData.fork`、`session/page` 或 `SessionPersistence.create`，也不实现持久化后端；仅使用 `sessionPersistence` 服务的 `list`/`open`，接口与返回形状仍兼容。无影响。 |
 | exec-host-allowed-hosts、exec-host-policy-rename、exec-host-workspaces | 本仓工具继续声明 `host: "independent"`；根补丁与实现不含 `allowHostSwitch`、`execHostPolicy`、`exec-host-policy` 包名或 `client-ui-exec-host` 行；`ctx.skills.get("poteto-mode", {})` 未传 host，`hostIsOnlyMachine` 默认变化不改变调用。无影响。 |
 | workflow-ralph-removal | 命中：`RecommendedPluginsPage` 与中英文 README 删除 `@deepseek-ai/dsh-experimental-ralph-bundle` 推荐项和文案；Playground lifecycle 测试的普通工具夹具由 `workflow` 改名为 `other`。根补丁和 preset 从未声明这两个工具。 |
@@ -105,4 +105,4 @@
 - 生成树的技能、agent、guide 共 147 个 Markdown 在上一基线复核缺口映射。上次以 `0.3.0-alpha.1` 的类型、已装包与升级说明重扫四条 confirmed 缺口的证据与可达性，未发现改判，缺口状态不变。
 - 本次以 `0.4.0-alpha.1` 的类型、已装包与升级指南重扫四条 confirmed 缺口；`workflow`/`ralph` 移除只删除旧证据中的绕过路径，人工 Stop 路径更新到会话 API 与输入区，四条缺口证据与可达性复核后状态均保持 confirmed，缺口映射不变。
 - 上次基线升级在 Linux Docker playground 用 alpha.3 完成真实安装和客户端验证。覆盖 12 个顶层组件的启用、配置页、角色草稿与确认、预算预览、修复入口和会话开关，以及弹窗关闭和焦点返回。测试中无 React 错误或警告。
-- 本次 `0.4.0-alpha.1` 核查使用发布包类型、`vp run ci`、工具契约测试与配置 schema。重建后的真实 Web 界面、模型驱动的缺口场景、非本地执行主机的调度、真实 SSH 和桌面控制没有重跑。
+- 本次 `0.4.0-alpha.1` 核查使用发布包类型、`vp run ci`、工具契约测试与配置 schema，并在 `0.4.0-alpha.1` 的 Web 界面中核对配置入口与推荐插件列表并更新对应截图。模型驱动的缺口场景、非本地执行主机的调度、真实 SSH 和桌面控制本次未覆盖。
