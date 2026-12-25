@@ -85,4 +85,15 @@ describe("native tree generation", () => {
       renderPstack(tree({ "skills/probe/SKILL.md": "---\nname: probe\n---\nUse `Task`." }), "DSH"),
     ).toThrow(/no H1/);
   });
+
+  it("keeps CRLF line endings when injecting into a Windows checkout", () => {
+    const source = tree({
+      "skills/probe/SKILL.md": "---\r\nname: probe\r\n---\r\n# Probe\r\n\r\nUse `Task`.\r\n",
+    });
+    const { files, wrappedCount } = renderPstack(source, "DSH");
+    expect(wrappedCount).toBe(1);
+    const rendered = files.get("skills/probe/SKILL.md")!.bytes.toString();
+    expect(rendered).toContain("DSH adapter");
+    expect(rendered.replace(/\r\n/g, "")).not.toContain("\n");
+  });
 });
