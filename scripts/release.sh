@@ -40,7 +40,11 @@ fi
 pushed_head="$(git rev-parse --verify --quiet '@{upstream}' || true)"
 
 rm -f "$NOTES"
-git commit --no-verify -m "chore(release): remove released notes" -- "$NOTES"
+if ! git commit --no-verify -m "chore(release): remove released notes" -- "$NOTES"; then
+  git restore --source=HEAD --staged --worktree -- "$NOTES"
+  echo "error: could not commit the removal of $NOTES; restored the file." >&2
+  exit 1
+fi
 if [ "$pushed_head" = "$release_head" ]; then
   git push
 fi

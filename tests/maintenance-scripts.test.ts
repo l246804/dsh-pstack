@@ -133,6 +133,67 @@ describe("maintenance scripts", () => {
     expect(result.stderr).toContain("missing or empty");
   });
 
+  it("restores the notes when the cleanup commit fails after tagging", () => {
+    const root = fixture("release-commit-failure", "release.sh");
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    const notes = join(root, "RELEASE.md");
+    writeFileSync(notes, "Prepared notes\n");
+    writeFileSync(join(root, "bump.config.json"), "{}\n");
+    writeFileSync(
+      join(root, "package.json"),
+      JSON.stringify({ name: "release-fixture", version: "1.0.0" }),
+    );
+    const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
+    executable(
+      join(bin, "git"),
+      `if [ "$*" = "commit --no-verify -m chore(release): remove released notes -- RELEASE.md" ]; then
+      echo "refusing cleanup commit" >&2
+      exit 1
+    fi
+    exec "${realGit}" "$@"`,
+    );
+    const git = (...args: string[]): string =>
+      execFileSync("git", args, {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }).trim();
+    git("init", "-q", "--initial-branch=main");
+    git("config", "user.name", "Fixture");
+    git("config", "user.email", "fixture@example.invalid");
+    git("config", "commit.gpgsign", "false");
+    git("config", "tag.gpgsign", "false");
+    git("config", "core.hooksPath", "/dev/null");
+    git("add", ".");
+    git("commit", "-qm", "initial");
+    const result = spawnSync(
+      "bash",
+      [
+        join(root, "scripts", "release.sh"),
+        "patch",
+        "--configFilePath",
+        join(root, "bump.config.json"),
+        "--yes",
+        "--ignore-scripts",
+        "--no-verify",
+        "--no-push",
+      ],
+      {
+        cwd: root,
+        env: {
+          ...process.env,
+          PATH: `${bin}:${join(repository, "node_modules", ".bin")}:${process.env.PATH}`,
+        },
+        encoding: "utf8",
+      },
+    );
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("restored the file");
+    expect(readFileSync(notes, "utf8")).toBe("Prepared notes\n");
+    expect(git("rev-parse", "--quiet", "--verify", "v1.0.1^{commit}")).not.toBe("");
+  });
+
   it("compares skills from repository roots and filters explicitly scoped sources", () => {
     const root = fixture("upstream-watch", "upstream-watch.sh");
     const bin = join(root, "bin");
@@ -155,11 +216,12 @@ describe("maintenance scripts", () => {
     executable(join(bin, "curl"), 'echo \'{"version":"1.0.0"}\'');
     executable(
       join(bin, "gh"),
-      `case "$2" in
-      */git/trees/*) printf '%s\\n' 'nested/skill-root/SKILL.md' 'selected/skill-scoped/SKILL.md' 'elsewhere/skill-scoped/SKILL.md' ;;
-      */commits*sha=*) echo old ;;
-      */commits*) echo new ;;
-      *) echo main ;;
+      `case "$*" in
+      *"git/trees/"*) echo '{"truncated":false,"tree":[{"path":"nested/skill-root/SKILL.md"},{"path":"selected/skill-scoped/SKILL.md"},{"path":"elsewhere/skill-scoped/SKILL.md"}]}' ;;
+      *--jq*.default_branch*) echo main ;;
+      *"sha=old"*) echo old ;;
+      *"sha="*) echo head ;;
+      *) echo new ;;
     esac`,
     );
     const result = spawnSync("bash", [join(root, "scripts", "upstream-watch.sh")], {
@@ -227,13 +289,18 @@ describe("maintenance scripts", () => {
       JSON.stringify({ skills: [{ source, ref: "old", skills: ["skill-moved"] }] }),
     );
     executable(join(bin, "curl"), 'echo \'{"version":"1.0.0"}\'');
+    const tree = JSON.stringify({
+      truncated: false,
+      tree: directory ? [{ path: `${directory}/SKILL.md` }] : [],
+    });
     executable(
       join(bin, "gh"),
-      `case "$2" in
-      */git/trees/*) echo "${directory ? `${directory}/SKILL.md` : ""}" ;;
-      */commits*sha=*) echo "${atPin}" ;;
-      */commits*) echo new ;;
-      *) echo main ;;
+      `case "$*" in
+      *"git/trees/"*) echo '${tree}' ;;
+      *--jq*.default_branch*) echo main ;;
+      *"sha=old"*) echo "${atPin}" ;;
+      *"sha="*) echo head ;;
+      *) echo new ;;
     esac`,
     );
     const result = spawnSync("bash", [join(root, "scripts", "upstream-watch.sh")], {
@@ -243,5 +310,90 @@ describe("maintenance scripts", () => {
     });
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout.trim()).toBe(expected);
+  });
+
+  it("scans every remaining source and exits non-zero when one source is unreadable", () => {
+    const root = fixture("upstream-unreadable-source", "upstream-watch.sh");
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    mkdirSync(join(root, "native"));
+    mkdirSync(join(root, "skills"));
+    writeFileSync(
+      join(root, "native", "upstream.lock.json"),
+      JSON.stringify({ pstackVersion: "1.0.0" }),
+    );
+    writeFileSync(
+      join(root, "skills", "package.json"),
+      JSON.stringify({
+        skills: [
+          { source: "gone/gone", ref: "old", skills: ["skill-gone"] },
+          { source: "owner/example", ref: "old", skills: ["skill-kept"] },
+        ],
+      }),
+    );
+    executable(join(bin, "curl"), 'echo \'{"version":"1.0.0"}\'');
+    executable(
+      join(bin, "gh"),
+      `if [ "$2" = "repos/gone/gone" ]; then
+      echo "api error" >&2
+      exit 1
+    fi
+    case "$*" in
+      *"git/trees/"*) echo '{"truncated":false,"tree":[{"path":"nested/skill-kept/SKILL.md"}]}' ;;
+      *--jq*.default_branch*) echo main ;;
+      *"sha=old"*) echo old ;;
+      *"sha="*) echo head ;;
+      *) echo new ;;
+    esac`,
+    );
+    const result = spawnSync("bash", [join(root, "scripts", "upstream-watch.sh")], {
+      cwd: root,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      encoding: "utf8",
+    });
+    expect(result.status, result.stderr).not.toBe(0);
+    expect(result.stdout.trim()).toBe(
+      "skill-kept|old|new|https://github.com/owner/example/commits/main/nested/skill-kept",
+    );
+    expect(result.stderr).toContain("gone/gone");
+    expect(result.stderr).toContain("the scan is incomplete");
+  });
+
+  it("skips a truncated upstream tree instead of reporting false not-found pins", () => {
+    const root = fixture("upstream-truncated-tree", "upstream-watch.sh");
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    mkdirSync(join(root, "native"));
+    mkdirSync(join(root, "skills"));
+    writeFileSync(
+      join(root, "native", "upstream.lock.json"),
+      JSON.stringify({ pstackVersion: "1.0.0" }),
+    );
+    writeFileSync(
+      join(root, "skills", "package.json"),
+      JSON.stringify({
+        skills: [{ source: "owner/example", ref: "old", skills: ["skill-moved"] }],
+      }),
+    );
+    executable(join(bin, "curl"), 'echo \'{"version":"1.0.0"}\'');
+    executable(
+      join(bin, "gh"),
+      `case "$*" in
+      *"git/trees/"*) echo '{"truncated":true}' ;;
+      *--jq*.default_branch*) echo main ;;
+      *"sha=old"*) echo old ;;
+      *"sha="*) echo head ;;
+      *) echo new ;;
+    esac`,
+    );
+    const result = spawnSync("bash", [join(root, "scripts", "upstream-watch.sh")], {
+      cwd: root,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      encoding: "utf8",
+    });
+    expect(result.status, result.stderr).not.toBe(0);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("owner/example");
+    expect(result.stderr).toContain("truncated");
   });
 });
