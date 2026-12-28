@@ -14,9 +14,6 @@ if [ -z "$entries" ]; then
   exit 0
 fi
 
-# A source whose upstream cannot be read is reported on stderr and counted: the scan
-# finishes for every remaining source, then exits non-zero so the daily patrol never
-# turns green because GitHub was down or the token expired.
 skipped=0
 while IFS= read -r entry; do
   source="$(jq -r '.source' <<<"$entry")"
@@ -37,7 +34,11 @@ while IFS= read -r entry; do
     skipped=$((skipped + 1))
     continue
   fi
-  tree="$(jq -r '.tree[].path' <<<"$tree_json")"
+  if ! tree="$(jq -r '.tree[].path' <<<"$tree_json")"; then
+    printf 'upstream-watch: skipping %s: cannot parse its tree listing\n' "$source" >&2
+    skipped=$((skipped + 1))
+    continue
+  fi
 
   while IFS= read -r skill; do
     dirs="$(jq -Rr --arg skill "$skill" --arg scope "$scope" '
