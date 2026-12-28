@@ -33,6 +33,7 @@ const en = {
   "automate-me.purpose": "Turn your work habits into a skill",
   "blast-radius.purpose": "Find and test effects beyond the diff",
   "no-prose.purpose": "Audit and prune agent instructions",
+  "no-comments.purpose": "Strip comments before review",
   "ketchup-video.purpose": "Recap this session in a short video",
   "create-verification-skill.purpose": "Create a skill to test app behavior",
   "maintain-verification-skill.purpose": "Update app verification steps",
@@ -69,6 +70,7 @@ const zh = {
   "automate-me.purpose": "把你的工作习惯写成技能",
   "blast-radius.purpose": "找出并验证改动的外部影响",
   "no-prose.purpose": "审查并精简智能体指引",
+  "no-comments.purpose": "审查前清除代码注释",
   "ketchup-video.purpose": "用短视频回顾本次会话",
   "create-verification-skill.purpose": "创建验证应用行为的技能",
   "maintain-verification-skill.purpose": "校准应用的验证步骤",
@@ -103,6 +105,8 @@ const zh = {
     "发布前找出改动可能在 diff 之外破坏的地方，并通过运行真实代码证明使它安全的关键事实，而非只写分析。适用于“X 的影响范围”“这可能破坏什么”，或审查一个让你不放心的小 diff。",
   "no-prose.description":
     "审查写给智能体的非结构化文本，将可强制执行的规则落实到代码、类型、lint 或测试中，再通过盲测消融精简剩余文本。通过 /no-prose 使用。",
+  "no-comments.description":
+    "派出 Comment Sicko 审查代码注释，修复其采纳的发现，并为声称的约束提供类型、测试或 lint 等固化方案。通过 /no-comments 使用。",
   "ketchup-video.description":
     "像 /ketchup 一样帮助用户跟上进度，用带字幕的短幻灯片视频呈现已发生的事情，并在视频下方以文字列出待决事项。通过 /ketchup-video 使用。",
   "create-verification-skill.description":

@@ -28,7 +28,7 @@ describe("manual skill coverage and upstream review", () => {
     );
   });
 
-  it("gives every bundled skill one reviewed destination and keeps descriptions aligned", () => {
+  it("gives every bundled skill a reviewed destination and keeps descriptions aligned", () => {
     expect(audit().errors).toEqual([]);
   });
 
@@ -54,6 +54,12 @@ describe("manual skill coverage and upstream review", () => {
     );
   });
 
+  it("lets a workflow-invoked skill keep a manual entry", () => {
+    const skill = audit().skills.find((skill) => skill.name === "no-comments");
+    expect(skill).toMatchObject({ destination: "manual" });
+    expect(skill?.workflowEvidence.length).toBeGreaterThan(0);
+  });
+
   it("does not mistake a help-directory mention for workflow coverage", () => {
     const changed = change("poteto-help/SKILL.md", (text) => `${text}\nTry /new-skill.\n`);
     changed.push({
@@ -62,7 +68,7 @@ describe("manual skill coverage and upstream review", () => {
     });
     const report = audit(changed);
     expect(report.errors).toContain(
-      "new-skill: expected one destination (manual, workflow or excluded), found 0",
+      "new-skill: expected a reviewed destination (manual, workflow or excluded), found 0",
     );
     expect(report.skills.find((skill) => skill.name === "new-skill")).toMatchObject({
       destination: "unreviewed",

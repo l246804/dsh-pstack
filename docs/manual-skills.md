@@ -19,6 +19,7 @@ vp run skills:check
 - 其他技能中的提及也会列入报告，但不自动算作工作流覆盖。被提及不决定技能是否登记，`teach` 即属手动调用而非工作流覆盖。
 - 已复核的间接引用记录在 `scripts/manual-skills.review.json`。当前 Type System Discipline 会引用 `typescript-best-practices`；检查要求前者已经由工作流覆盖，并且引用仍存在。
 - `described` 登记只被工作流描述、没有自动调用的技能，如 `poteto-mode` 与 `setup-pstack`。登记项必须列在 `src/client/skills/catalogue.ts` 中，且不能重复或与排除项重叠；这类提及不计入工作流依据。
+- 手动入口与工作流调用可以并存。工作流会自动调起、用户也会直接触发的技能（如 `no-comments`）保留工作流依据并登记在目录中；只有不含调用的提及才登记为 `described`。
 - 排除项必须写明理由。目前只有 `make-bot-ui`，它依赖适配答案明确舍弃的 Cursor 云服务。
 - `user-invocable: false` 的技能不能进入快捷入口；`disable-model-invocation: true` 仅作为报告事实保留，因为 DSH 适配约定允许工作流读取被目录隐藏的技能文件。
 

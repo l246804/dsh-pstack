@@ -96,6 +96,12 @@ export const MANUAL_SKILLS = [
       "Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, and tests, and prune remaining text by blinded ablation. Use for /no-prose.",
   },
   {
+    name: "no-comments",
+    group: "verify",
+    description:
+      "Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints.",
+  },
+  {
     name: "create-verification-skill",
     group: "verify",
     description:

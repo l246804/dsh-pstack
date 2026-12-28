@@ -216,10 +216,12 @@ export function auditManualSkills(
       Number(selected.has(skill.name)) +
       Number(workflowEvidence.length > 0) +
       Number(exclusion !== undefined);
-    if (destinations !== 1)
+    if (destinations === 0)
       errors.push(
-        `${skill.name}: expected one destination (manual, workflow or excluded), found ${destinations}`,
+        `${skill.name}: expected a reviewed destination (manual, workflow or excluded), found 0`,
       );
+    if (exclusion !== undefined && destinations > 1)
+      errors.push(`${skill.name}: excluded skills cannot also be manual or workflow covered`);
     const destination = selected.has(skill.name)
       ? "manual"
       : exclusion !== undefined
