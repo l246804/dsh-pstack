@@ -1,12 +1,12 @@
 # DSH 装配核查
 
-核查运行时为 `0.4.0-alpha.1`。版本下限见 `package.json`，编译依赖见 `pnpm-workspace.yaml`。本页记录当前装配结论。能力替换证据见 [native/dsh-evidence.md](../native/dsh-evidence.md)。
+核查运行时为 `0.4.0-rc.1`。版本下限见 `package.json`，编译依赖见 `pnpm-workspace.yaml`。本页记录当前装配结论。能力替换证据见 [native/dsh-evidence.md](../native/dsh-evidence.md)。
 
 ## 支持要求
 
 - Client 使用 `dsh-client-ui-primitives/client` 与 `dsh-client-ui-slots/client` 的正式入口，按宿主 React 19 类型编译；这两个 `/client` 导出自 alpha.3 起提供。
 - Poteto 限制直接向 `ToolsService.restrict` 提交 `subagent`、`subagent_fork` 及其模型发现工具 `list_subagent_models`。自 alpha.3 起支持在工具注册前声明限制，并将其应用于 PTC 的程序绑定；PTC 顶层工具目录只有 `run_code`，不能据此判断程序绑定是否存在。
-- 四个 pstack 工具在 `0.4.0-alpha.1` 的类型下声明 `host: "independent"`，按宿主服务管理模型、角色和子代理。`host` 在 `v0.2.3-alpha.4` 的 `exec-host-rename` 中取代 `environment`。未声明 `host` 的工具按仅本地处理，调用目标为其他主机时以 `HOST_UNSUPPORTED` 失败。`v0.3.0-rc.3` 起执行主机允许列表由宿主 `execHostPolicy` 按会话管理；本仓工具不读取或改写该列表。
+- 四个 pstack 工具在 `0.4.0-rc.1` 的类型下声明 `host: "independent"`，按宿主服务管理模型、角色和子代理。`host` 在 `v0.2.3-alpha.4` 的 `exec-host-rename` 中取代 `environment`。未声明 `host` 的工具按仅本地处理，调用目标为其他主机时以 `HOST_UNSUPPORTED` 失败。`v0.3.0-rc.3` 起执行主机允许列表由宿主 `execHostPolicy` 按会话管理；本仓工具不读取或改写该列表。
 - `engines.dsh` 的下限是 `0.4.0-alpha.1`，由 Client 的 Cordis 关联服务键（`cordis-associate-colon`）契约决定：`src/client/index.ts` 注入 `remote:<namespace>`，`0.4.0-alpha.1` 的 Cordis 归一化旧点号键，而 `0.3.0-alpha.1` 只解析点号键。包版本与已发布兼容表由发布流程维护。
 
 ## 根补丁逐行结论
@@ -38,11 +38,30 @@
 
 宿主 base/preset 组合仍提供 `tools`、`fs`、`shell`、`shellEnv`、`subprocess`、`workingDirectory`、`systemPrompt`、`jobs`、`web`、`agents`、`subagents` 等依赖。官方 Web 装配将 slots/primitives/dockkit 作为 immediate 插件在 renderer 前加载；本包 `dsh.client.inject: []` 与 Client 的 `remote`、`slots`、`locale` 依赖仍成立。依赖包归属规则不改变官方包解析，随包依赖不是插件行。
 
-本次按 `0.4.0-alpha.1` 的包 `Config` 复核，上表配置字段均仍存在；`dsh-tool-fs` 的 `applyPatch` 默认跟随 `edit`，`write: false`、`edit: false` 同时阻止 `apply_patch`，`dsh-tool-fs-search` 与 `dsh-tool-todo` 的必填字段未变。根补丁无需增删行，退役的 `workflow`、`ralph` 和改名的 `exec-host-policy` 均未在本仓补丁中声明或屏蔽。
+本次按 `0.4.0-rc.1` 的包 `Config` 复核，上表配置字段均仍存在；`dsh-tool-fs` 的 `applyPatch` 默认跟随 `edit`，`write: false`、`edit: false` 同时阻止 `apply_patch`，`dsh-tool-fs-search` 与 `dsh-tool-todo` 的必填字段未变。根补丁无需增删行。
 
 ## 官方变更落点
 
-评估来源是目标运行时 `docs/upgrade-guide/README.md` 中 `v0.3.0-alpha.1`、`v0.3.0-rc.1`、`v0.3.0-rc.2`、`v0.3.0-rc.3`、`v0.3.0-rc.4` 与 `v0.4.0-alpha.1` 六站共 42 项说明，以及已打包的工具和服务源码。
+本次升级评估来源是目标运行时 `docs/upgrade-guide/README.md` 中 `v0.4.0-alpha.1`、`v0.4.0-alpha.2`、`v0.4.0-alpha.3` 三站共 28 项说明，以及已打包的工具和服务源码。
+
+| 说明主题 | 本仓结论 |
+| --- | --- |
+| agent-carrier、subagent-parent-options、cordis-event-options | 本仓不导入 `agentCarrier` 或 `parentAgentOptionsForDelegation`；Playground 测试直接用 `agentEvents(ctx, agent)` 与 `scopeTarget`（`playground/tests/poteto-lifecycle.test.ts`），没有布尔第三参数的 `ctx.on`/`ctx.once`；类型检查通过。无影响。 |
+| auxiliary-models | 本仓与 Playground profile 均没有 `auxiliary-model`、`timeline-experimental`、`translator`、`cot-translation` 行；Playground 的 `deepseek-account`/`deepseek-official` 是 LLM 提供方路由名，不是翻译器的 provider 字段。无影响。 |
+| compaction-pressure-trigger | 本仓没有 `compaction-basic` 配置行或 `modelPolicies`，只从 `@deepseek-ai/dsh-compaction/types` 导入类型；检查点只消费 `compaction/end` 事件。无影响。 |
+| cordis-associate-colon | 已在上一基线迁移：`src/client/index.ts` 四个 `ctx.inject` 仍使用 `remote:<namespace>`；本仓没有点号关联服务键、`connection.authentication`、`uiSession.sessionStatus` 或 `isolate`/`intercept` 配置键。无影响。 |
+| job-registry-detach、new-file-preview-removal | 本仓不继承 `JobRegistry`、不做 `JobEvent` 穷举分支，也不配置 `ui-sidebar-documentpreview` 或 `newFilePreview`。无影响。 |
+| pi-ai-1-11-model-catalog | 本仓不内置模型 ID；角色路由由用户配置；Playground 只透传用户给出的 `models`/`modelOverrides`，夹具只用 DeepSeek 路由。无代码改动。 |
+| workspace-client-environments、workspace-environment、workspace-identity-by-id、explicit-hostid-workspace-files、workspace-session-stop-session-ids | 本仓不调用 `workspace/follow`、`IWorkspaces`、`UiWorkspace`、`workspaceFiles`、`WorkspaceFileScope`、`FileAddress`、`officeKit`/`officePreview`，不监听 `workspace/session-stop`，也不使用 workspace/schedule 存储域 API；维护页的 `workspace` 仍是会话头 `cwd` 字符串。无影响。 |
+| agent-loop-create、client-commands、input-trigger、conversation-scroll-marks、transcript-width-variables | 本仓不调用 `ctx.agentLoop.create`，不自建 Web 组合（`dsh.client.inject: []`），不挂载 `ui-commands`/`client-commands`，不导入 `InputTriggerService`/`InputTriggerController`，未使用 `data-conversation-overscroll`/`data-conversation-scroll-anchor`/`data-conversation-composer-overlay` 或 `--dsh-chat-content-width`/`--dsh-composer-card-max-width`；Client 使用的 `data-conversation-region='composer'` 与 `data-conversation-session` 在 rc.1 的 `ConversationContent.tsx` 仍存在，菜单样式选择器 `[data-menu-group-heading]`/`[data-menu-popup]`/`[role="menuitem"]` 仍由 primitives 提供。无影响。 |
+| cordis-std-timer | 本仓的 `inject` 不含 `timer`，没有 `ctx.timer` 或 `ctx.timeout`/`ctx.interval`/`ctx.throttle`/`ctx.debounce` 调用；测试使用 `node:timers/promises` 的 `setTimeout`。无影响。 |
+| cua-helper-build、forge-service-domains、ptc-remove-execution-mode | CUA、forge 与 PTC runtime 均不在本仓组合中；本仓不引用 `sourceSigning`、`buildTimeoutMs`、`buildNativeExecutable`、`ctx.forge`、`ForgeProvider`、`executionMode`、`scriptPersistence`、`replScoped`、`ptc-runtime-node/configuration` 或 `CuaAccess`；forge 只作为可选推荐项出现。无影响。 |
+| session-search-remote-stream、session-search-service | 本仓不调用 `ctx.remote.session.search`，不实现 remote-access 角色，也不调用 `session_search`/`session_event_search`；`native/dsh-evidence.md` 的可选会话搜索证据仍成立（`dsh-experimental-session-search` 仍挂载 `dsh-tool-session-query` 并提供这两个工具）。无影响。 |
+| subagent-fork-step | 本仓各 `pstack-subagent` 行固定 `provider: spawn`（`cordis.patch.yml`，`src/subagent.ts` 默认 `spawn`），不使用 `fork`；子代理预设由 `agentPreset` 显式给出，不依赖 `agent/created` 中切换预设。无影响。 |
+| team-menu-default | `src/pstack/agent-team-settings.ts` 通过 `configEditor` 读写 `@deepseek-ai/dsh-agent-team` 的 `defaultEnabled`；`0.4.0-rc.1` 的 `TeamService.Config` 仍为 `z.boolean().default(false).volatile()`，raw config 仍接受布尔值，Playground 的 `agent-team` 行配置仍有效。无影响。 |
+| llm-type-map-declarations | 本仓没有 `declare module '@deepseek-ai/dsh-llm'` 或 `MessageSourceMap` 等合并声明，仅从 `@deepseek-ai/dsh-llm` 做值/类型导入；类型检查通过。无影响。 |
+
+上一基线（`0.4.0-alpha.1`）的评估来源是目标运行时 `docs/upgrade-guide/README.md` 中 `v0.3.0-alpha.1`、`v0.3.0-rc.1`、`v0.3.0-rc.2`、`v0.3.0-rc.3`、`v0.3.0-rc.4` 与 `v0.4.0-alpha.1` 六站共 42 项说明，以及已打包的工具和服务源码。
 
 | 说明主题 | 本仓结论 |
 | --- | --- |
@@ -99,10 +118,12 @@
 
 ## 验证范围
 
-- `vp run ci` 通过。[自动检查范围](./architecture.md#验证分层)
+- `vp run ci` 各步检查与 407 项测试通过；本地并行运行时 `native/tests/fetch-upstream.test.ts` 超过默认 5 秒超时（main 同样复现，`vp test --testTimeout 30000` 全部通过）。[自动检查范围](./architecture.md#验证分层)
 - 包装工具的 schema、默认值、提示及返回契约由 `src/tests/dsh-tool-contract.test.ts` 对目标版本核查，差异清单仍成立。
 - 上一基线（四个工具声明 `environment`）的同一 tarball 构建产物分别接入 alpha.3 和 alpha.4 的注册表。四个工具均能注册并通过调度准备，模型与角色发现调用成功。alpha.4 另用模拟非本地目标验证切换执行主机与 PTC 嵌套调度。
 - 生成树的技能、agent、guide 共 147 个 Markdown 在上一基线复核缺口映射。上次以 `0.3.0-alpha.1` 的类型、已装包与升级说明重扫四条 confirmed 缺口的证据与可达性，未发现改判，缺口状态不变。
 - 本次以 `0.4.0-alpha.1` 的类型、已装包与升级指南重扫四条 confirmed 缺口；`workflow`/`ralph` 移除只删除旧证据中的绕过路径，人工 Stop 路径更新到会话 API 与输入区，四条缺口证据与可达性复核后状态均保持 confirmed，缺口映射不变。
 - 上次基线升级在 Linux Docker playground 用 alpha.3 完成真实安装和客户端验证。覆盖 12 个顶层组件的启用、配置页、角色草稿与确认、预算预览、修复入口和会话开关，以及弹窗关闭和焦点返回。测试中无 React 错误或警告。
 - 本次 `0.4.0-alpha.1` 核查使用发布包类型、`vp run ci`、工具契约测试与配置 schema，并在 `0.4.0-alpha.1` 的 Web 界面中核对配置入口与推荐插件列表并更新对应截图。模型驱动的缺口场景、非本地执行主机的调度、真实 SSH 和桌面控制本次未覆盖。
+- 本次以 `0.4.0-rc.1` 的类型、已装包与升级指南重扫四条 confirmed 缺口；证据符号均仍存在，四条缺口证据与可达性复核后状态保持 confirmed，缺口映射不变。
+- 本次 `0.4.0-rc.1` 核查使用发布包类型、`vp run ci`、工具契约测试与配置 schema，复核根补丁引用的官方插件 `Config` 字段与客户端依赖的宿主 DOM 属性；本次无适配答案或行为变化，未重跑真实会话场景与 Web 界面。
