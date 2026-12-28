@@ -60,6 +60,15 @@ describe("manual skill coverage and upstream review", () => {
     expect(skill?.workflowEvidence.length).toBeGreaterThan(0);
   });
 
+  it("rejects an excluded skill that also keeps a manual entry", () => {
+    const withManualExclusion = auditManualSkills(
+      documents,
+      { ...review, excluded: { ...review.excluded, bro: "排除理由" } },
+      MANUAL_SKILLS,
+    );
+    expect(withManualExclusion.errors).toContain("bro: excluded skills cannot also be manual");
+  });
+
   it("does not mistake a help-directory mention for workflow coverage", () => {
     const changed = change("poteto-help/SKILL.md", (text) => `${text}\nTry /new-skill.\n`);
     changed.push({

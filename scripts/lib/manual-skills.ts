@@ -220,8 +220,8 @@ export function auditManualSkills(
       errors.push(
         `${skill.name}: expected a reviewed destination (manual, workflow or excluded), found 0`,
       );
-    if (exclusion !== undefined && destinations > 1)
-      errors.push(`${skill.name}: excluded skills cannot also be manual or workflow covered`);
+    if (exclusion !== undefined && selected.has(skill.name))
+      errors.push(`${skill.name}: excluded skills cannot also be manual`);
     const destination = selected.has(skill.name)
       ? "manual"
       : exclusion !== undefined
