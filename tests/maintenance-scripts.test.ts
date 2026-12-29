@@ -29,68 +29,167 @@ function executable(file: string, content: string): void {
   writeFileSync(file, `#!/usr/bin/env bash\nset -euo pipefail\n${content}\n`, { mode: 0o755 });
 }
 
+const RELEASE_NOTES_EN = "A focused release.\n\n### ✨ Added\n\n- **skills**: New behaviour.\n";
+const RELEASE_NOTES_ZH = "一次专注的发布。\n\n### ✨ 新增\n\n- **skills**：新行为。\n";
+
+function releaseFixture(name: string): string {
+  const root = join(temporary, name);
+  mkdirSync(join(root, "scripts", "lib"), { recursive: true });
+  copyFileSync(join(repository, "scripts", "release.sh"), join(root, "scripts", "release.sh"));
+  copyFileSync(
+    join(repository, "scripts", "release-notes.ts"),
+    join(root, "scripts", "release-notes.ts"),
+  );
+  copyFileSync(
+    join(repository, "scripts", "lib", "cli.ts"),
+    join(root, "scripts", "lib", "cli.ts"),
+  );
+  copyFileSync(
+    join(repository, "scripts", "lib", "release-notes.ts"),
+    join(root, "scripts", "lib", "release-notes.ts"),
+  );
+  mkdirSync(join(root, "src", "release-notes"), { recursive: true });
+  for (const file of ["format.ts", "policy.ts"]) {
+    copyFileSync(
+      join(repository, "src", "release-notes", file),
+      join(root, "src", "release-notes", file),
+    );
+  }
+  writeFileSync(
+    join(root, "package.json"),
+    JSON.stringify({ name: "release-fixture", version: "0.1.0", type: "module" }),
+  );
+  return root;
+}
+
+function writeReleaseNotes(
+  root: string,
+  version: string,
+  languages: readonly ("en" | "zh")[] = ["en", "zh"],
+): void {
+  mkdirSync(join(root, "docs", "releases"), { recursive: true });
+  if (languages.includes("en")) {
+    writeFileSync(join(root, "docs", "releases", `${version}.md`), RELEASE_NOTES_EN);
+  }
+  if (languages.includes("zh")) {
+    writeFileSync(join(root, "docs", "releases", `${version}.zh.md`), RELEASE_NOTES_ZH);
+  }
+}
+
+function initialiseGit(root: string): (...args: string[]) => string {
+  const git = (...args: string[]): string =>
+    execFileSync("git", args, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+  git("init", "-q", "--initial-branch=main");
+  git("config", "user.name", "Fixture");
+  git("config", "user.email", "fixture@example.invalid");
+  git("config", "commit.gpgsign", "false");
+  git("config", "tag.gpgsign", "false");
+  git("config", "core.hooksPath", "/dev/null");
+  return git;
+}
+
+function releaseIntegrationFixture(name: string): string {
+  const root = releaseFixture(name);
+  mkdirSync(join(root, "docs"), { recursive: true });
+  mkdirSync(join(root, "native"), { recursive: true });
+  copyFileSync(join(repository, "bump.config.ts"), join(root, "bump.config.ts"));
+  copyFileSync(
+    join(repository, "scripts", "release-metadata.ts"),
+    join(root, "scripts", "release-metadata.ts"),
+  );
+  copyFileSync(
+    join(repository, "scripts", "lib", "compatibility.ts"),
+    join(root, "scripts", "lib", "compatibility.ts"),
+  );
+  copyFileSync(
+    join(repository, "scripts", "lib", "readme-badges.ts"),
+    join(root, "scripts", "lib", "readme-badges.ts"),
+  );
+  copyFileSync(join(repository, "README.md"), join(root, "README.md"));
+  copyFileSync(join(repository, "README.zh.md"), join(root, "README.zh.md"));
+  copyFileSync(
+    join(repository, "docs", "compatibility-history.md"),
+    join(root, "docs", "compatibility-history.md"),
+  );
+  copyFileSync(
+    join(repository, "docs", "compatibility-history.zh.md"),
+    join(root, "docs", "compatibility-history.zh.md"),
+  );
+  copyFileSync(
+    join(repository, "native", "upstream.lock.json"),
+    join(root, "native", "upstream.lock.json"),
+  );
+  copyFileSync(join(repository, "package.json"), join(root, "package.json"));
+  return root;
+}
+
 describe("maintenance scripts", () => {
   it.each([
     { mode: "without-tag", flags: ["--no-tag", "--no-push"], tagged: false, pushed: false },
     { mode: "local-tag", flags: ["--no-push"], tagged: true, pushed: false },
     { mode: "published-tag", flags: [], tagged: true, pushed: true },
-  ])("consumes notes only for a new release tag ($mode)", ({ mode, flags, tagged, pushed }) => {
-    const root = fixture(`release-${mode}`, "release.sh");
-    const remote = join(temporary, `remote-${mode}.git`);
-    const git = (...args: string[]): string =>
-      execFileSync("git", args, {
-        cwd: root,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      }).trim();
-    git("init", "-q", "--initial-branch=main");
-    git("config", "user.name", "Fixture");
-    git("config", "user.email", "fixture@example.invalid");
-    git("config", "commit.gpgsign", "false");
-    git("config", "tag.gpgsign", "false");
-    git("config", "core.hooksPath", "/dev/null");
-    const notes = join(root, "RELEASE.md");
-    writeFileSync(notes, "Prepared notes\n");
-    writeFileSync(join(root, "bump.config.json"), "{}\n");
-    writeFileSync(
-      join(root, "package.json"),
-      JSON.stringify({ name: "release-fixture", version: "1.0.0" }),
-    );
-    git("add", ".");
-    git("commit", "-qm", "initial");
-    git("init", "-q", "--bare", remote);
-    git("remote", "add", "origin", remote);
-    git("push", "-qu", "origin", "main");
-    const before = git("rev-parse", "HEAD");
-    const result = spawnSync(
-      "bash",
-      [
-        join(root, "scripts", "release.sh"),
-        "patch",
-        "--configFilePath",
-        join(root, "bump.config.json"),
-        "--yes",
-        "--ignore-scripts",
-        "--no-verify",
-        ...flags,
-      ],
-      {
-        cwd: root,
-        env: {
-          ...process.env,
-          PATH: `${join(repository, "node_modules", ".bin")}:${process.env.PATH}`,
+  ])(
+    "ships the committed release notes archive without a cleanup commit ($mode)",
+    ({ mode, flags, tagged, pushed }) => {
+      const root = releaseIntegrationFixture(`release-${mode}`);
+      const remote = join(temporary, `remote-${mode}.git`);
+      const git = initialiseGit(root);
+      writeReleaseNotes(root, "0.8.0");
+      git("add", ".");
+      git("commit", "-qm", "docs: prepare 0.8.0 notes");
+      git("init", "-q", "--bare", remote);
+      git("remote", "add", "origin", remote);
+      git("push", "-qu", "origin", "main");
+      const before = git("rev-parse", "HEAD");
+      const result = spawnSync(
+        "bash",
+        [
+          join(root, "scripts", "release.sh"),
+          "--configFilePath",
+          join(root, "bump.config.ts"),
+          "--yes",
+          "--ignore-scripts",
+          "--no-verify",
+          ...flags,
+        ],
+        {
+          cwd: root,
+          env: {
+            ...process.env,
+            PATH: `${join(repository, "node_modules", ".bin")}:${process.env.PATH}`,
+          },
+          encoding: "utf8",
         },
-        encoding: "utf8",
-      },
-    );
-    if (result.status !== 0) throw new Error(result.stdout + result.stderr);
-    expect(result.status).toBe(0);
-    expect(existsSync(notes)).toBe(!tagged);
-    const remoteHead = git("--git-dir", remote, "rev-parse", "refs/heads/main");
-    expect(remoteHead).toBe(pushed ? git("rev-parse", "HEAD") : before);
-    if (tagged) expect(git("show", "v1.0.1:RELEASE.md")).toBe("Prepared notes");
-    else expect(readFileSync(notes, "utf8")).toBe("Prepared notes\n");
-  });
+      );
+      if (result.status !== 0) throw new Error(result.stdout + result.stderr);
+      expect(result.status).toBe(0);
+      expect(existsSync(join(root, "docs", "releases", "0.8.0.md"))).toBe(true);
+      expect(readFileSync(join(root, "docs", "releases", "0.8.0.zh.md"), "utf8")).toBe(
+        RELEASE_NOTES_ZH,
+      );
+      const head = git("rev-parse", "HEAD");
+      if (tagged) {
+        expect(git("rev-parse", "v0.8.0^{commit}")).toBe(head);
+        expect(git("show", "v0.8.0:docs/releases/0.8.0.md")).toContain("A focused release.");
+        expect(git("log", "-1", "--format=%s")).not.toContain("remove released notes");
+      } else {
+        const tag = spawnSync("git", ["rev-parse", "--verify", "--quiet", "v0.8.0^{commit}"], {
+          cwd: root,
+          encoding: "utf8",
+        });
+        expect(tag.status).not.toBe(0);
+      }
+      const remoteHead = git("--git-dir", remote, "rev-parse", "refs/heads/main");
+      expect(remoteHead).toBe(pushed ? head : before);
+      if (pushed) {
+        expect(git("--git-dir", remote, "rev-parse", "refs/tags/v0.8.0^{commit}")).toBe(head);
+      }
+    },
+  );
 
   it.each(["--help", "-h", "--version", "-v"])(
     "forwards %s without consuming release notes or invoking git",
@@ -98,8 +197,6 @@ describe("maintenance scripts", () => {
       const root = fixture(`release-${flag.replaceAll("-", "")}`, "release.sh");
       const bin = join(root, "bin");
       mkdirSync(bin);
-      const notes = join(root, "RELEASE.md");
-      writeFileSync(notes, "Prepared notes\n");
       executable(join(bin, "bumpp"), 'printf "bumpp %s\\n" "$*"');
       executable(join(bin, "git"), 'echo "git must not run" >&2; exit 99');
       const result = spawnSync("bash", [join(root, "scripts", "release.sh"), flag], {
@@ -109,89 +206,105 @@ describe("maintenance scripts", () => {
       });
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout).toBe(`bumpp ${flag}\n`);
-      expect(readFileSync(notes, "utf8")).toBe("Prepared notes\n");
     },
   );
 
-  it("rejects an empty release notes file before bumping", () => {
-    const root = fixture("release-empty-notes", "release.sh");
-    const notes = join(root, "RELEASE.md");
-    writeFileSync(notes, "");
-    writeFileSync(
-      join(root, "package.json"),
-      JSON.stringify({ name: "fixture", version: "1.0.0" }),
-    );
-    const result = spawnSync("bash", [join(root, "scripts", "release.sh"), "patch"], {
-      cwd: root,
-      env: {
-        ...process.env,
-        PATH: `${join(repository, "node_modules", ".bin")}:${process.env.PATH}`,
-      },
-      encoding: "utf8",
-    });
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain("missing or empty");
-  });
-
-  it("restores the notes when the cleanup commit fails after tagging", () => {
-    const root = fixture("release-commit-failure", "release.sh");
+  function runReleaseWithFakeBumpp(
+    name: string,
+    prepare: (root: string, git: (...args: string[]) => string) => void,
+    args: string[] = [],
+  ): { status: number | null; stderr: string; bumppArgs: string } {
+    const root = releaseFixture(name);
     const bin = join(root, "bin");
     mkdirSync(bin);
-    const notes = join(root, "RELEASE.md");
-    writeFileSync(notes, "Prepared notes\n");
-    writeFileSync(join(root, "bump.config.json"), "{}\n");
-    writeFileSync(
-      join(root, "package.json"),
-      JSON.stringify({ name: "release-fixture", version: "1.0.0" }),
-    );
-    const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
-    executable(
-      join(bin, "git"),
-      `if [ "$*" = "commit --no-verify -m chore(release): remove released notes -- RELEASE.md" ]; then
-      echo "refusing cleanup commit" >&2
-      exit 1
-    fi
-    exec "${realGit}" "$@"`,
-    );
-    const git = (...args: string[]): string =>
-      execFileSync("git", args, {
-        cwd: root,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      }).trim();
-    git("init", "-q", "--initial-branch=main");
-    git("config", "user.name", "Fixture");
-    git("config", "user.email", "fixture@example.invalid");
-    git("config", "commit.gpgsign", "false");
-    git("config", "tag.gpgsign", "false");
-    git("config", "core.hooksPath", "/dev/null");
-    git("add", ".");
-    git("commit", "-qm", "initial");
-    const result = spawnSync(
-      "bash",
-      [
-        join(root, "scripts", "release.sh"),
-        "patch",
-        "--configFilePath",
-        join(root, "bump.config.json"),
-        "--yes",
-        "--ignore-scripts",
-        "--no-verify",
-        "--no-push",
-      ],
-      {
-        cwd: root,
-        env: {
-          ...process.env,
-          PATH: `${bin}:${join(repository, "node_modules", ".bin")}:${process.env.PATH}`,
-        },
-        encoding: "utf8",
+    const bumppLog = join(root, "bumpp.args");
+    executable(join(bin, "bumpp"), `printf "%s\\n" "$*" > ${JSON.stringify(bumppLog)}\n`);
+    const git = initialiseGit(root);
+    prepare(root, git);
+    const result = spawnSync("bash", [join(root, "scripts", "release.sh"), ...args], {
+      cwd: root,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      encoding: "utf8",
+    });
+    return {
+      status: result.status,
+      stderr: result.stderr,
+      bumppArgs: existsSync(bumppLog) ? readFileSync(bumppLog, "utf8").trim() : "",
+    };
+  }
+
+  it("appends the exact draft version when bumpp arguments omit it, and rejects relative bump types", () => {
+    const ok = runReleaseWithFakeBumpp(
+      "release-default-target",
+      (root, git) => {
+        writeReleaseNotes(root, "0.2.0");
+        git("add", ".");
+        git("commit", "-qm", "prepare");
       },
+      ["--no-push"],
+    );
+    expect(ok.status, ok.stderr).toBe(0);
+    expect(ok.bumppArgs).toBe("--no-push 0.2.0");
+
+    const patch = runReleaseWithFakeBumpp(
+      "release-relative-type",
+      (root, git) => {
+        writeReleaseNotes(root, "0.2.0");
+        git("add", ".");
+        git("commit", "-qm", "prepare");
+      },
+      ["patch"],
+    );
+    expect(patch.status).not.toBe(0);
+    expect(patch.bumppArgs).toBe("");
+    expect(patch.stderr).toContain("run: vp run release 0.2.0");
+
+    const wrongVersion = runReleaseWithFakeBumpp(
+      "release-wrong-target",
+      (root, git) => {
+        writeReleaseNotes(root, "0.2.0");
+        git("add", ".");
+        git("commit", "-qm", "prepare");
+      },
+      ["0.3.0"],
+    );
+    expect(wrongVersion.status).not.toBe(0);
+    expect(wrongVersion.bumppArgs).toBe("");
+  });
+
+  it.each([
+    { name: "missing draft", prepare: () => {} },
+    {
+      name: "Chinese draft only",
+      prepare: (root: string, git: (...args: string[]) => string) => {
+        writeReleaseNotes(root, "0.2.0", ["zh"]);
+        git("add", ".");
+        git("commit", "-qm", "prepare");
+      },
+    },
+    {
+      name: "uncommitted draft",
+      prepare: (root: string) => {
+        writeReleaseNotes(root, "0.2.0");
+      },
+    },
+    {
+      name: "multiple drafts",
+      prepare: (root: string, git: (...args: string[]) => string) => {
+        writeReleaseNotes(root, "0.2.0");
+        writeReleaseNotes(root, "0.3.0");
+        git("add", ".");
+        git("commit", "-qm", "prepare");
+      },
+    },
+  ])("refuses to run bumpp with an invalid draft ($name)", ({ name, prepare }) => {
+    const result = runReleaseWithFakeBumpp(
+      `release-invalid-${name.replaceAll(" ", "-")}`,
+      prepare,
+      ["--no-push"],
     );
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain("restored the file");
-    expect(readFileSync(notes, "utf8")).toBe("Prepared notes\n");
-    expect(git("rev-parse", "--quiet", "--verify", "v1.0.1^{commit}")).not.toBe("");
+    expect(result.bumppArgs).toBe("");
   });
 
   it("compares skills from repository roots and filters explicitly scoped sources", () => {

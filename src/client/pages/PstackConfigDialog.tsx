@@ -17,12 +17,21 @@ import { Button, SegmentedTabs, Spinner } from "../components/ui.tsx";
 import { useDiscardConfirm } from "../components/DiscardConfirmation.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
 import { resolveDialogClose, type SettingsCloseHandle } from "./settings-close.ts";
+import { ReleaseNotesTab } from "../release/ReleaseNotesTab.tsx";
+import type { ReleaseNotesApi } from "../release/types.ts";
+
+export interface ReleaseNotesLocaleSource {
+  readonly subscribeLocale: (listener: () => void) => () => void;
+  readonly getActiveLocale: () => string;
+}
 
 export interface PstackConfigDialogProps {
   readonly roleApi: RoleSettingsApi;
   readonly pluginApi: PluginManagerApi;
   readonly potetoApi: PotetoSettingsApi;
   readonly maintenanceApi: MaintenanceSettingsApi;
+  readonly releaseNotes: ReleaseNotesApi;
+  readonly releaseLocale: ReleaseNotesLocaleSource;
   readonly translations: PstackTranslations;
   readonly onClose: () => void;
 }
@@ -32,6 +41,7 @@ const CONFIG_TABS = [
   ["plugins", "tabPlugins"],
   ["roles", "tabRoles"],
   ["maintenance", "tabMaintenance"],
+  ["release", "tabRelease"],
 ] as const;
 type ConfigTab = (typeof CONFIG_TABS)[number][0];
 
@@ -45,7 +55,16 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
   const closing = useRef(false);
   const [waitingForSave, setWaitingForSave] = useState(false);
   const tabsId = useId();
-  const { roleApi, pluginApi, potetoApi, maintenanceApi, translations, onClose } = props;
+  const {
+    roleApi,
+    pluginApi,
+    potetoApi,
+    maintenanceApi,
+    releaseNotes,
+    releaseLocale,
+    translations,
+    onClose,
+  } = props;
 
   const { request: requestDiscard, dialog: discardDialog } = useDiscardConfirm(translations);
 
@@ -79,6 +98,13 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
     plugins: <RecommendedPluginsView api={pluginApi} translations={translations} />,
     roles: <RoleSettingsView ref={roleSettings} api={roleApi} translations={translations} />,
     maintenance: <MaintenanceSettingsView api={maintenanceApi} translations={translations} />,
+    release: (
+      <ReleaseNotesTab
+        api={releaseNotes}
+        subscribeLocale={releaseLocale.subscribeLocale}
+        getActiveLocale={releaseLocale.getActiveLocale}
+      />
+    ),
   };
 
   const tabItem = ([value, label]: (typeof CONFIG_TABS)[number]) => ({
@@ -138,6 +164,8 @@ export function createPstackConfigAction(
   potetoApi: PotetoSettingsApi,
   maintenanceApi: MaintenanceSettingsApi,
   translations: PstackTranslations,
+  releaseNotes: ReleaseNotesApi,
+  releaseLocale: ReleaseNotesLocaleSource,
 ): (props: PropsRuntime<"plugins.detail.actions">) => ReactElement | null {
   return function PstackConfigAction(
     props: PropsRuntime<"plugins.detail.actions">,
@@ -173,6 +201,8 @@ export function createPstackConfigAction(
             pluginApi={pluginApi}
             potetoApi={potetoApi}
             maintenanceApi={maintenanceApi}
+            releaseNotes={releaseNotes}
+            releaseLocale={releaseLocale}
             translations={translations}
             onClose={() => setOpen(false)}
           />

@@ -40,6 +40,8 @@
       name: dsh-pstack/models
     - id: pstack-role-service
       name: dsh-pstack/role-service
+    - id: pstack-release-notes
+      name: dsh-pstack/release-notes-service
     - id: pstack-role-catalog
       name: dsh-pstack/role-catalog
     - id: pstack-poteto-toggle

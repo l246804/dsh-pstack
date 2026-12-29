@@ -43,11 +43,12 @@ jobs:
       - name: Validate release inputs and resolve npm dist-tag
         id: dist-tag
         run: |
-          if [ ! -s RELEASE.md ]; then
-            echo "::error::RELEASE.md is missing or empty on tag $GITHUB_REF_NAME"
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ ! -s "docs/releases/${VERSION}.md" ] || [ ! -s "docs/releases/${VERSION}.zh.md" ]; then
+            echo "::error::docs/releases/${VERSION}.md or docs/releases/${VERSION}.zh.md is missing or empty on tag $GITHUB_REF_NAME"
             exit 1
           fi
-          VERSION="$(node -p "require('./package.json').version")"
+          vpx scripts/release-notes.ts --check
           TAG_VERSION="${GITHUB_REF_NAME#v}"
           if [ "$TAG_VERSION" != "$VERSION" ]; then
             echo "::error::Tag v$TAG_VERSION does not match package.json version $VERSION"
@@ -80,14 +81,15 @@ jobs:
 
       # Runs only after a successful npm publish, so a failed publish no longer
       # leaves behind a GitHub Release for a version that never reached npm.
-      # The tag carries RELEASE.md, authored before release; use it as
-      # the Release body.
+      # The tag carries docs/releases/<version>.md and <version>.zh.md; render
+      # the bilingual Release body from those archived notes.
       - name: Create or update GitHub Release
         run: |
+          vpx scripts/release-notes.ts --github-release "$RUNNER_TEMP/release-body.md"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --notes-file RELEASE.md --prerelease="$PRERELEASE"
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-body.md" --prerelease="$PRERELEASE"
           else
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file RELEASE.md --verify-tag --prerelease="$PRERELEASE"
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-body.md" --verify-tag --prerelease="$PRERELEASE"
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

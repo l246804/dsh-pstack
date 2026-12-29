@@ -3,6 +3,7 @@ import { lockConfigurationFile } from "./config-lock.ts";
 
 import { writeFileAtomically } from "../lib/atomic-write.ts";
 import { pstackHomePaths } from "./home.ts";
+import { isReleaseVersion } from "../release-notes/policy.ts";
 import {
   DEFAULT_POTETO_CHECKPOINT_SETTINGS,
   normalizePotetoCheckpointSettings,
@@ -14,6 +15,8 @@ export interface PstackSettings {
   readonly potetoDefault: boolean;
   readonly potetoCheckpoint: PotetoCheckpointSettings;
   readonly restrictSubagentModels: boolean;
+  /** Newest release version whose notes the user has already seen. */
+  readonly lastSeenReleaseVersion?: string;
 }
 
 /** Defaults used when the file is missing or corrupt. */
@@ -43,10 +46,14 @@ export function readSettings(path: string = settingsFilePath()): PstackSettings 
   }
   try {
     const parsed = JSON.parse(text) as Record<string, unknown>;
+    const lastSeenReleaseVersion = parsed["lastSeenReleaseVersion"];
     return {
       potetoDefault: parsed["potetoDefault"] === true,
       potetoCheckpoint: normalizePotetoCheckpointSettings(parsed["potetoCheckpoint"]),
       restrictSubagentModels: parsed["restrictSubagentModels"] === true,
+      ...(typeof lastSeenReleaseVersion === "string" && isReleaseVersion(lastSeenReleaseVersion)
+        ? { lastSeenReleaseVersion }
+        : {}),
     };
   } catch {
     return EMPTY_SETTINGS;
