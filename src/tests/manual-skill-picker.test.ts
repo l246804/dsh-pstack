@@ -59,11 +59,14 @@ describe("manual skill selection", () => {
     expect(matchingSkills("TLC", t).map((s) => s.name)).toEqual(["statechart"]);
     expect(matchingSkills("恢复上下文", t).map((s) => s.name)).toEqual([
       "recall",
+      "ketchup",
       "ketchup-video",
       "reflect",
       "correct",
       "automate-me",
     ]);
+    expect(matchingSkills("决策动机", t).map((s) => s.name)).toEqual(["why"]);
+    expect(matchingSkills("回顾会话进展", t).map((s) => s.name)).toEqual(["ketchup"]);
     expect(matchingSkills("  ", t)).toEqual(MANUAL_SKILLS);
     expect(matchingSkills("no matching scenario", t)).toEqual([]);
   });

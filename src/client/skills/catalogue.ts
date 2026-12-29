@@ -26,6 +26,12 @@ export const MANUAL_SKILLS = [
       'Use for "how does X work", code walkthroughs before changing something, and placement / ownership / layering questions ("where should this live", "which package owns this", "is this the right layer"). Explains subsystem architecture, runtime flow, onboarding mental models. Use why for motivation.',
   },
   {
+    name: "why",
+    group: "understand",
+    description:
+      "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Returns a cited read on decisions and tradeoffs. Use how for runtime behavior.",
+  },
+  {
     name: "teach",
     group: "understand",
     description:
@@ -58,6 +64,12 @@ export const MANUAL_SKILLS = [
     group: "resume",
     description:
       "Reconstruct your recent working context from your own chat history, live state, and the shared record (user reports, prior fixes, incidents), then hand back a tight current-state brief. Use for 'recall my work on X', 'catch me up', 'what have I been working on', 'where did I leave off', before starting or resuming work.",
+  },
+  {
+    name: "ketchup",
+    group: "resume",
+    description:
+      "Catch the user up on what changed in this chat since their last message, in plain words and small visuals. List every item waiting on them with what they need to decide it from the reply alone. Use for /ketchup.",
   },
   {
     name: "ketchup-video",

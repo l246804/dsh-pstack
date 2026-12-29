@@ -21,12 +21,14 @@ const en = {
   "poteto-mode.purpose": "Start any non-trivial task with the full pstack workflow",
   "setup-pstack.purpose": "Configure models for pstack roles",
   "how.purpose": "Walk through code structure and flow",
+  "why.purpose": "Explain why a decision was made",
   "teach.purpose": "Explain how and why a change works",
   "bro.purpose": "Put the last reply in plain language",
   "reframe.purpose": "Rewrite a brief with domain terms",
   "sharpen.purpose": "Add methods and checks to a prompt",
   "in-your-own-words.purpose": "Restate your goal and problem",
   "recall.purpose": "Recover context from recent work",
+  "ketchup.purpose": "Catch up on session progress and calls",
   "reflect.purpose": "Turn session lessons into skill edits",
   "correct.purpose": "Prevent recurring agent mistakes",
   "statechart.purpose": "Visualize TLA+ models or Lean proofs",
@@ -58,12 +60,14 @@ const zh = {
   "poteto-mode.purpose": "用完整的 PStack 工作流处理非简单的任务",
   "setup-pstack.purpose": "配置每个角色使用的模型",
   "how.purpose": "看懂代码结构和运行流程",
+  "why.purpose": "解释设计选择与决策动机",
   "teach.purpose": "讲清改动怎么做、为何这么做",
   "bro.purpose": "用大白话重述上一条回复",
   "reframe.purpose": "用专业术语重写需求描述",
   "sharpen.purpose": "为任务提示补足做法和验收条件",
   "in-your-own-words.purpose": "复述目标和待解决的问题",
   "recall.purpose": "从近期工作恢复上下文",
+  "ketchup.purpose": "回顾会话进展与待决事项",
   "reflect.purpose": "把会话经验落实到技能中",
   "correct.purpose": "防止智能体重复犯错",
   "statechart.purpose": "把 TLA+ 模型或 Lean 证明画成图",
@@ -83,6 +87,8 @@ const zh = {
     "在 DeepSeek Harness 中配置 PStack 各角色使用的模型。适用于 /setup-pstack、选择角色模型或推理强度，或查看共享预算设置时。",
   "how.description":
     "适用于“X 是怎么工作的”、修改前的代码走查，以及代码放置位置、归属和分层问题（“应该放在哪里”“由哪个包负责”“放在这一层是否合适”）。解释子系统架构、运行流程，帮助新人建立理解。要了解设计动机，请使用 why。",
+  "why.description":
+    "适用于“X 为什么这样工作”“当初为什么选 Y”、设计原理、回归历史、事后复盘或带数据支撑的判断标准。从提交记录和讨论中给出有出处的决策与取舍解读。要了解运行时行为，请使用 how。",
   "teach.description":
     "用平实的语言解释一项工作，让人真正理解。运行 how 和 why 技能，把它们的发现组织成清晰的解释。适用于“教我理解这个”“帮我真正理解 X”“给我解释这个改动或子系统”。",
   "bro.description": "用普通人能理解的语言重新表述上一条消息，不使用术语。",
@@ -107,6 +113,8 @@ const zh = {
     "审查写给智能体的非结构化文本，将可强制执行的规则落实到代码、类型、lint 或测试中，再通过盲测消融精简剩余文本。通过 /no-prose 使用。",
   "no-comments.description":
     "派出 Comment Sicko 审查代码注释，修复其采纳的发现，并为声称的约束提供类型、测试或 lint 等固化方案。通过 /no-comments 使用。",
+  "ketchup.description":
+    "用平实的语言和小图示帮你跟上本次会话自上次发言后的变化，列出所有等你决定的事项，让你只看回复就能做决定。通过 /ketchup 使用。",
   "ketchup-video.description":
     "像 /ketchup 一样帮助用户跟上进度，用带字幕的短幻灯片视频呈现已发生的事情，并在视频下方以文字列出待决事项。通过 /ketchup-video 使用。",
   "create-verification-skill.description":

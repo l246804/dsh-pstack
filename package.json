@@ -54,6 +54,7 @@
     "ci": "vp check && pnpm peers check && vp run typecheck && vp run playground:typecheck && vp test && vp run native:generate:check && vp run overrides:check && vp run skills:check && vp run metadata:check && vp run build",
     "overrides:check": "vpx scripts/pstack-overrides.ts --check",
     "skills:audit": "vpx scripts/manual-skills.ts",
+    "skills:screen": "vpx scripts/manual-skills.ts --screen",
     "skills:check": "vpx scripts/manual-skills.ts --check",
     "prerelease": "vp run ci",
     "release": "bash scripts/release.sh",

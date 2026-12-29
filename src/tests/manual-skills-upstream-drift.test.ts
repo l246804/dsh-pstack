@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
@@ -5,18 +6,28 @@ import { MANUAL_SKILLS } from "../client/skills/catalogue.ts";
 import {
   auditManualSkills,
   readSkillDocumentsWithOverrides,
+  screenSkills,
+  type ManualSkillsReview,
 } from "../../scripts/lib/manual-skills.ts";
 import review from "../../scripts/manual-skills.review.json" with { type: "json" };
 
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const documents = readSkillDocumentsWithOverrides(
   fileURLToPath(new URL("../../native/pstack/skills", import.meta.url)),
   fileURLToPath(new URL("../../src/pstack-overrides/pstack/skills", import.meta.url)),
 );
-const audit = (changed = documents) => auditManualSkills(changed, review, MANUAL_SKILLS);
+const audit = (changed = documents, changedReview: ManualSkillsReview = review) =>
+  auditManualSkills(changed, changedReview, MANUAL_SKILLS);
 const change = (path: string, edit: (text: string) => string) =>
   documents.map((doc) => (doc.path === path ? { ...doc, text: edit(doc.text) } : doc));
+const withoutKey = (record: Readonly<Record<string, string>>, key: string) =>
+  Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
+const newSkill = {
+  path: "new-skill/SKILL.md",
+  text: "---\nname: new-skill\ndescription: A new skill.\n---\n",
+};
 
-describe("manual skill coverage and upstream review", () => {
+describe("manual skill review audit", () => {
   it("audits the override-applied skill text that ships", () => {
     expect(documents.find((doc) => doc.path === "poteto-help/SKILL.md")?.text).toBe(
       readFileSync(
@@ -28,62 +39,54 @@ describe("manual skill coverage and upstream review", () => {
     );
   });
 
-  it("gives every bundled skill a reviewed destination and keeps descriptions aligned", () => {
-    expect(audit().errors).toEqual([]);
-  });
-
-  it("keeps poteto-mode as a described manual entry with no workflow evidence", () => {
-    const skill = audit().skills.find((skill) => skill.name === "poteto-mode");
-    expect(skill).toMatchObject({
-      destination: "manual",
-      workflowEvidence: [],
-    });
-    expect(skill?.described).toBe(
-      review.described.find((entry) => entry.name === "poteto-mode")?.reason,
+  it("passes the bundled review for all 60 bundled skills", () => {
+    const report = audit();
+    expect(report.errors).toEqual([]);
+    expect(report.skills).toHaveLength(60);
+    expect(report.skills.filter((skill) => skill.menuDecision === "accepted")).toHaveLength(
+      MANUAL_SKILLS.length,
     );
-  });
-
-  it("keeps setup-pstack as a described manual entry with no workflow evidence", () => {
-    const skill = audit().skills.find((skill) => skill.name === "setup-pstack");
-    expect(skill).toMatchObject({
-      destination: "manual",
-      workflowEvidence: [],
-    });
-    expect(skill?.described).toBe(
-      review.described.find((entry) => entry.name === "setup-pstack")?.reason,
+    expect(report.skills.filter((skill) => skill.menuDecision === "rejected")).toHaveLength(
+      60 - MANUAL_SKILLS.length,
     );
+    expect(report.routingDigest).toBe(review.routingDigest);
   });
 
-  it("lets a workflow-invoked skill keep a manual entry", () => {
-    const skill = audit().skills.find((skill) => skill.name === "no-comments");
-    expect(skill).toMatchObject({ destination: "manual" });
-    expect(skill?.workflowEvidence.length).toBeGreaterThan(0);
-  });
-
-  it("rejects an excluded skill that also keeps a manual entry", () => {
-    const withManualExclusion = auditManualSkills(
-      documents,
-      { ...review, excluded: { ...review.excluded, bro: "排除理由" } },
-      MANUAL_SKILLS,
-    );
-    expect(withManualExclusion.errors).toContain("bro: excluded skills cannot also be manual");
-  });
-
-  it("does not mistake a help-directory mention for workflow coverage", () => {
-    const changed = change("poteto-help/SKILL.md", (text) => `${text}\nTry /new-skill.\n`);
-    changed.push({
-      path: "new-skill/SKILL.md",
-      text: "---\nname: new-skill\ndescription: A new skill.\n---\n",
+  it("carries menuDecision and the recorded reason into report rows", () => {
+    const report = audit();
+    expect(report.skills.find((skill) => skill.name === "poteto-mode")).toMatchObject({
+      menuDecision: "accepted",
+      reason: review.accepted["poteto-mode"],
     });
-    const report = audit(changed);
-    expect(report.errors).toContain(
-      "new-skill: expected a reviewed destination (manual, workflow or excluded), found 0",
-    );
-    expect(report.skills.find((skill) => skill.name === "new-skill")).toMatchObject({
-      destination: "unreviewed",
-      mentions: [{ path: "poteto-help/SKILL.md", kind: "mention" }],
-      workflowEvidence: [],
+    expect(report.skills.find((skill) => skill.name === "architect")).toMatchObject({
+      menuDecision: "rejected",
+      reason: review.rejected["architect"],
     });
+  });
+
+  it("allows a skill mentioned under poteto-mode to be accepted and keeps its mentions as facts", () => {
+    const skill = audit().skills.find((entry) => entry.name === "no-comments");
+    expect(skill).toMatchObject({ menuDecision: "accepted" });
+    expect(skill?.potetoModeMentions.length).toBeGreaterThan(0);
+    expect(skill?.potetoModeMentions[0]?.path).toMatch(/^poteto-mode\//u);
+  });
+
+  it("shows reviewed indirect evidence separately from the menu decision", () => {
+    const report = audit();
+    const skill = report.skills.find((entry) => entry.name === "typescript-best-practices");
+    expect(skill).toMatchObject({ menuDecision: "rejected" });
+    expect(skill?.indirectEvidence).toEqual([
+      expect.objectContaining({ path: "principle-type-system-discipline/SKILL.md" }),
+    ]);
+    expect(skill?.potetoModeMentions).toEqual([]);
+    const removed = audit(
+      change("principle-type-system-discipline/SKILL.md", (text) =>
+        text.replace("**typescript-best-practices**", "syntax guidance"),
+      ),
+    );
+    expect(removed.errors).toEqual(
+      expect.arrayContaining([expect.stringContaining("Indirect route needs")]),
+    );
   });
 
   it("blocks silent routing changes even when the referenced name stays the same", () => {
@@ -94,6 +97,103 @@ describe("manual skill coverage and upstream review", () => {
     );
     expect(report.errors).toEqual(
       expect.arrayContaining([expect.stringContaining("Workflow sources changed")]),
+    );
+    expect(report.errors.some((error) => error.includes("scripts/manual-skills.review.json"))).toBe(
+      true,
+    );
+  });
+
+  it("rejects a skill missing from both accepted and rejected", () => {
+    const report = audit(documents, { ...review, accepted: withoutKey(review.accepted, "bro") });
+    expect(report.errors).toContain(
+      "bro: missing menu review decision; add it to accepted or rejected in scripts/manual-skills.review.json",
+    );
+    expect(report.skills.find((skill) => skill.name === "bro")).toMatchObject({
+      menuDecision: "unreviewed",
+    });
+  });
+
+  it("rejects a skill present in both accepted and rejected", () => {
+    const report = audit(documents, {
+      ...review,
+      rejected: { ...review.rejected, bro: "重复决定" },
+    });
+    expect(report.errors).toContain(
+      "bro: cannot be in both accepted and rejected in scripts/manual-skills.review.json",
+    );
+  });
+
+  it("rejects unknown skill names in accepted and rejected", () => {
+    const accepted = audit(documents, {
+      ...review,
+      accepted: { ...review.accepted, "missing-skill": "x" },
+    });
+    expect(accepted.errors).toContain(
+      "Accepted skill missing-skill is not a bundled skill; remove it from scripts/manual-skills.review.json",
+    );
+    const rejected = audit(documents, {
+      ...review,
+      rejected: { ...review.rejected, "missing-skill": "x" },
+    });
+    expect(rejected.errors).toContain(
+      "Rejected skill missing-skill is not a bundled skill; remove it from scripts/manual-skills.review.json",
+    );
+  });
+
+  it("rejects an empty reason in either map", () => {
+    const accepted = audit(documents, {
+      ...review,
+      accepted: { ...review.accepted, bro: "   " },
+    });
+    expect(accepted.errors).toContain(
+      "bro: add an accepted reason in scripts/manual-skills.review.json",
+    );
+    const rejected = audit(documents, {
+      ...review,
+      rejected: { ...review.rejected, architect: "\t" },
+    });
+    expect(rejected.errors).toContain(
+      "architect: add a rejected reason in scripts/manual-skills.review.json",
+    );
+  });
+
+  it("requires accepted and MANUAL_SKILLS to agree in both directions", () => {
+    const acceptedExtra = audit(documents, {
+      ...review,
+      accepted: { ...review.accepted, architect: "被误放进 accepted" },
+      rejected: withoutKey(review.rejected, "architect"),
+    });
+    expect(acceptedExtra.errors).toContain(
+      "architect: in accepted of scripts/manual-skills.review.json but missing from src/client/skills/catalogue.ts",
+    );
+
+    const acceptedMissing = withoutKey(review.accepted, "bro");
+    const movedToRejected = audit(documents, {
+      ...review,
+      accepted: acceptedMissing,
+      rejected: { ...review.rejected, bro: "被误放进 rejected" },
+    });
+    expect(movedToRejected.errors).toContain(
+      "bro: in src/client/skills/catalogue.ts but not in accepted of scripts/manual-skills.review.json",
+    );
+    const unmentioned = audit(documents, { ...review, accepted: acceptedMissing });
+    expect(unmentioned.errors).toContain(
+      "bro: in src/client/skills/catalogue.ts but not in accepted of scripts/manual-skills.review.json",
+    );
+    expect(unmentioned.errors).toContain(
+      "bro: missing menu review decision; add it to accepted or rejected in scripts/manual-skills.review.json",
+    );
+  });
+
+  it("rejects a manual skill whose user-invocable is false", () => {
+    expect(
+      audit(
+        change("bro/SKILL.md", (text) =>
+          text.replace("name: bro", "name: bro\nuser-invocable: false"),
+        ),
+      ).errors,
+    ).toContain(
+      "bro: user-invocable: false cannot stay in the manual picker; remove it from src/client/skills/catalogue.ts or restore user-invocable.",
     );
   });
 
@@ -112,171 +212,122 @@ describe("manual skill coverage and upstream review", () => {
     );
   });
 
-  it("checks user invocation while allowing DSH's read-file workflow adaptation", () => {
+  it("rejects duplicate manual skill entries", () => {
     expect(
-      audit(
-        change("bro/SKILL.md", (text) =>
-          text.replace("name: bro", "name: bro\nuser-invocable: false"),
-        ),
-      ).errors,
-    ).toContain(
-      "bro: user-invocable: false cannot stay in the manual picker; remove it from src/client/skills/catalogue.ts or restore user-invocable.",
+      auditManualSkills(documents, review, [...MANUAL_SKILLS, MANUAL_SKILLS[0]!]).errors,
+    ).toContain("Duplicate manual skill entries");
+  });
+});
+
+describe("screenSkills pre-screen", () => {
+  it("excludes user-invocable: false with that reason", () => {
+    const changed = change("bro/SKILL.md", (text) =>
+      text.replace("name: bro", "name: bro\nuser-invocable: false"),
     );
-    expect(audit().skills.find((skill) => skill.name === "architect")).toMatchObject({
-      destination: "workflow",
-      disableModelInvocation: true,
-    });
+    const skill = screenSkills(changed).skills.find((entry) => entry.name === "bro");
+    expect(skill).toMatchObject({ userInvocable: false });
+    expect(skill?.screen.decision).toBe("exclude");
+    expect(skill?.screen.reason).toContain("user-invocable: false");
   });
 
-  it("requires every exclusion to name an existing skill and a reason", () => {
-    const withExclusions = auditManualSkills(
-      documents,
+  it("excludes principle-* clauses without citing disable-model-invocation", () => {
+    const skill = screenSkills(documents).skills.find(
+      (entry) => entry.name === "principle-laziness-protocol",
+    );
+    expect(skill?.screen.decision).toBe("exclude");
+    expect(skill?.screen.reason).toContain("Principles");
+    expect(skill?.screen.reason).not.toContain("disable-model-invocation");
+    expect(skill?.disableModelInvocation).toBe(true);
+  });
+
+  it("leaves ordinary skills in review with mention facts in the reason", () => {
+    const report = screenSkills(documents);
+    const ordinary = report.skills.filter(
+      (skill) => skill.userInvocable && !skill.name.startsWith("principle-"),
+    );
+    const clauses = report.skills.filter(
+      (skill) => !skill.userInvocable || skill.name.startsWith("principle-"),
+    );
+    expect(ordinary.every((skill) => skill.screen.decision === "review")).toBe(true);
+    expect(clauses.every((skill) => skill.screen.decision === "exclude")).toBe(true);
+
+    const architect = report.skills.find((skill) => skill.name === "architect")!;
+    expect(architect.potetoModeMentions.length).toBeGreaterThan(0);
+    const first = architect.potetoModeMentions[0]!;
+    expect(architect.screen.reason).toContain(`${first.path}:${first.line}`);
+
+    const bro = report.skills.find((skill) => skill.name === "bro");
+    expect(bro?.potetoModeMentions).toEqual([]);
+    expect(bro?.screen.reason).toContain("poteto-mode/");
+  });
+
+  it("does not treat disableModelInvocation as an exclusion reason", () => {
+    const changed = change("bro/SKILL.md", (text) =>
+      text.replace("disable-model-invocation: true", "disable-model-invocation: false"),
+    );
+    const skill = screenSkills(changed).skills.find((entry) => entry.name === "bro");
+    expect(skill?.disableModelInvocation).toBe(false);
+    expect(skill?.screen.decision).toBe("review");
+  });
+
+  it("flags a newly added skill for review even when poteto-mode mentions it", () => {
+    const helpOnly = [
+      ...change("poteto-help/SKILL.md", (text) => `${text}\nTry /new-skill.\n`),
+      newSkill,
+    ];
+    expect(
+      screenSkills(helpOnly).skills.find((skill) => skill.name === "new-skill")?.screen.decision,
+    ).toBe("review");
+
+    const workflowMention = [
+      ...change("poteto-mode/SKILL.md", (text) => `${text}\nTry /new-skill.\n`),
+      newSkill,
+    ];
+    const screened = screenSkills(workflowMention).skills.find(
+      (skill) => skill.name === "new-skill",
+    );
+    expect(screened?.screen.decision).toBe("review");
+    expect(screened?.potetoModeMentions).toHaveLength(1);
+
+    const report = auditManualSkills(workflowMention, review, MANUAL_SKILLS);
+    expect(report.errors).toContain(
+      "new-skill: missing menu review decision; add it to accepted or rejected in scripts/manual-skills.review.json",
+    );
+    expect(report.skills.find((skill) => skill.name === "new-skill")?.menuDecision).toBe(
+      "unreviewed",
+    );
+  });
+});
+
+describe("manual skills CLI", () => {
+  it("prints all bundled skills from --screen --json as review or exclude", () => {
+    const output = execFileSync(
+      process.execPath,
+      ["scripts/manual-skills.ts", "--screen", "--json"],
       {
-        ...review,
-        excluded: { ...review.excluded, "missing-skill": "x", "make-bot-ui": "" },
-      },
-      MANUAL_SKILLS,
-    );
-    expect(withExclusions.errors).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining(
-          "Excluded skill missing-skill does not exist; remove it from scripts/manual-skills.review.json",
-        ),
-        expect.stringContaining(
-          "make-bot-ui: add an exclusion reason in scripts/manual-skills.review.json",
-        ),
-      ]),
-    );
-  });
-
-  it("requires every described skill to name an existing skill and a reason", () => {
-    const withDescribed = auditManualSkills(
-      documents,
-      {
-        ...review,
-        described: [
-          ...review.described,
-          { name: "missing-skill", reason: "x" },
-          { name: "setup-pstack", reason: "" },
-        ],
-      },
-      MANUAL_SKILLS,
-    );
-    expect(withDescribed.errors).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining(
-          "Described skill missing-skill does not exist; remove it from scripts/manual-skills.review.json",
-        ),
-        expect.stringContaining(
-          "setup-pstack: add a described reason in scripts/manual-skills.review.json",
-        ),
-      ]),
-    );
-  });
-
-  it("rejects duplicate, excluded and non-manual described skills", () => {
-    const withInvalid = auditManualSkills(
-      documents,
-      {
-        ...review,
-        described: [
-          ...review.described,
-          { name: "setup-pstack", reason: "duplicate" },
-          { name: "make-bot-ui", reason: "excluded too" },
-          { name: "architect", reason: "not manual" },
-        ],
-      },
-      MANUAL_SKILLS,
-    );
-    expect(withInvalid.errors).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining(
-          "Described skill setup-pstack is listed more than once; remove the duplicate from scripts/manual-skills.review.json",
-        ),
-        expect.stringContaining(
-          "make-bot-ui: cannot be both described and excluded in scripts/manual-skills.review.json",
-        ),
-        expect.stringContaining(
-          "architect: described skill must be listed in src/client/skills/catalogue.ts",
-        ),
-      ]),
-    );
-  });
-
-  it("requires every manual entry to record a non-empty reason", () => {
-    const dropped = auditManualSkills(
-      documents,
-      { ...review, manual: review.manual.filter((entry) => entry.name !== "bro") },
-      MANUAL_SKILLS,
-    );
-    expect(dropped.errors).toContain(
-      "bro: add a manual reason in scripts/manual-skills.review.json",
-    );
-    const emptied = auditManualSkills(
-      documents,
-      {
-        ...review,
-        manual: review.manual.map((entry) =>
-          entry.name === "bro" ? { ...entry, reason: "" } : entry,
-        ),
-      },
-      MANUAL_SKILLS,
-    );
-    expect(emptied.errors).toContain(
-      "bro: add a manual reason in scripts/manual-skills.review.json",
-    );
-  });
-
-  it("rejects manual records outside the catalogue as stale", () => {
-    const stale = auditManualSkills(
-      documents,
-      { ...review, manual: [...review.manual, { name: "architect", reason: "workflow only" }] },
-      MANUAL_SKILLS,
-    );
-    expect(stale.errors).toContain(
-      "Manual record architect is not in src/client/skills/catalogue.ts; remove it from scripts/manual-skills.review.json",
-    );
-  });
-
-  it("rejects duplicate manual records", () => {
-    const duplicated = auditManualSkills(
-      documents,
-      { ...review, manual: [...review.manual, { name: "no-comments", reason: "duplicate" }] },
-      MANUAL_SKILLS,
-    );
-    expect(duplicated.errors).toContain(
-      "Manual record no-comments is listed more than once; remove the duplicate from scripts/manual-skills.review.json",
-    );
-  });
-
-  it("carries the recorded manual reason into manual report rows", () => {
-    const report = audit();
-    expect(report.skills.find((skill) => skill.name === "poteto-mode")?.manualReason).toBe(
-      review.manual.find((entry) => entry.name === "poteto-mode")?.reason,
-    );
-    expect(report.skills.find((skill) => skill.name === "no-comments")?.manualReason).toBe(
-      review.manual.find((entry) => entry.name === "no-comments")?.reason,
-    );
-    expect(report.skills.find((skill) => skill.name === "architect")?.manualReason).toBeUndefined();
-  });
-
-  it("keeps indirect workflow evidence separate from the directory of commands", () => {
-    const report = audit();
-    expect(report.skills.find((skill) => skill.name === "typescript-best-practices")).toMatchObject(
-      {
-        destination: "workflow",
-        workflowEvidence: [
-          expect.objectContaining({ path: "principle-type-system-discipline/SKILL.md" }),
-        ],
+        cwd: ROOT,
+        encoding: "utf8",
       },
     );
-    const removed = audit(
-      change("principle-type-system-discipline/SKILL.md", (text) =>
-        text.replace("**typescript-best-practices**", "syntax guidance"),
+    const report = JSON.parse(output) as {
+      skills: { name: string; screen: { decision: string } }[];
+    };
+    expect(report.skills.map((skill) => skill.name)).toEqual(
+      screenSkills(documents).skills.map((skill) => skill.name),
+    );
+    expect(
+      report.skills.every(
+        (skill) => skill.screen.decision === "exclude" || skill.screen.decision === "review",
       ),
-    );
-    expect(removed.errors).toEqual(
-      expect.arrayContaining([expect.stringContaining("Indirect route needs")]),
-    );
+    ).toBe(true);
+  });
+
+  it("exits zero on --check for the shipped review", () => {
+    expect(() =>
+      execFileSync(process.execPath, ["scripts/manual-skills.ts", "--check"], {
+        cwd: ROOT,
+        encoding: "utf8",
+      }),
+    ).not.toThrow();
   });
 });
