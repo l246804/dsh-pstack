@@ -14,8 +14,13 @@ done
 TARGET="$(node scripts/release-notes.ts --pending-version)"
 
 args=()
+dry_run=0
 for arg in "$@"; do
-  [ "$arg" = "--" ] || args+=("$arg")
+  if [ "$arg" = "--dry-run" ]; then
+    dry_run=1
+  elif [ "$arg" != "--" ]; then
+    args+=("$arg")
+  fi
 done
 
 requested=""
@@ -42,6 +47,10 @@ if [ -n "$requested" ]; then
   fi
 else
   args+=("$TARGET")
+fi
+
+if [ "$dry_run" -eq 1 ]; then
+  exec node scripts/release-notes.ts --dry-run "${args[@]}"
 fi
 
 exec bumpp "${args[@]}"

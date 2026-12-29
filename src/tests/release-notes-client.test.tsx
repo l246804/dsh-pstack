@@ -231,6 +231,7 @@ interface MockApiOptions {
 function createMockApi(options: MockApiOptions = {}) {
   const defaultStatus: ReleaseStatus = {
     activeVersion: "0.7.0",
+    repositoryUrl: "https://github.com/example-owner/dsh-pstack",
     prompt: {
       kind: "show",
       activeVersion: "0.7.0",
@@ -412,7 +413,7 @@ describe("release notes upgrade dialog", () => {
 
     const github = dialog.querySelector<HTMLAnchorElement>('a[href*="releases/tag/v0.7.0"]');
     expect(github?.getAttribute("href")).toBe(
-      "https://github.com/l246804/dsh-pstack/releases/tag/v0.7.0",
+      "https://github.com/example-owner/dsh-pstack/releases/tag/v0.7.0",
     );
     expect(github?.getAttribute("target")).toBe("_blank");
   });
@@ -538,6 +539,7 @@ describe("release notes upgrade dialog", () => {
     const { api } = createMockApi();
     const statusWithSkippedUpgrade: ReleaseStatus = {
       activeVersion: "0.7.0",
+      repositoryUrl: "https://github.com/example-owner/dsh-pstack",
       prompt: {
         kind: "show",
         activeVersion: "0.7.0",
@@ -620,6 +622,7 @@ describe("release notes upgrade dialog", () => {
       const { api } = createMockApi({
         status: {
           activeVersion: "0.7.0",
+          repositoryUrl: "https://github.com/example-owner/dsh-pstack",
           prompt: kind === "baseline" ? { kind: "baseline", version: "0.7.0" } : { kind: "none" },
           availableVersions: [{ version: "0.7.0", hasEn: true, hasZh: true, hasUpgrade: false }],
         },

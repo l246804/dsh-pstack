@@ -74,19 +74,26 @@ export function syncMetadata(metadata = releaseMetadata(), root = ROOT): void {
   writeFiles(files, root);
 }
 
-/** Called by bumpp after the version bump, before the release commit. */
-export function syncReleaseMetadata(
+export function previewReleaseMetadata(
   metadata = releaseMetadata(),
   root = ROOT,
-): ReleaseMetadataSync {
+): { readonly addedRow: boolean; readonly releases: string[]; readonly files: MetadataFile[] } {
   const update = prepareCompatibility(metadata, root);
   const badges = { dshRange: metadata.dshRange, pstackVersion: update.pstackVersion };
   const files = update.files.map(({ file, text }) => ({
     file,
     text: README_FILES.includes(file) ? updateReadmeBadges(text, badges, file) : text,
   }));
-  writeFiles(files, root);
-  return { addedRow: update.addedRow, releases: update.releases };
+  return { addedRow: update.addedRow, releases: update.releases, files };
+}
+
+export function syncReleaseMetadata(
+  metadata = releaseMetadata(),
+  root = ROOT,
+): ReleaseMetadataSync {
+  const preview = previewReleaseMetadata(metadata, root);
+  writeFiles(preview.files, root);
+  return { addedRow: preview.addedRow, releases: preview.releases };
 }
 
 export function verifyMetadata(metadata = releaseMetadata(), root = ROOT): CompatibilityCheck {

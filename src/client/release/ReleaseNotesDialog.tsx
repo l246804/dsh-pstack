@@ -29,7 +29,6 @@ import { ReleaseNotesContent, releaseCatalogT } from "./ReleaseNotesContent.tsx"
 import { resolveDefaultLanguage, type ReleaseNotesApi } from "./types.ts";
 
 export const DISMISSED_SESSION_PREFIX = "dsh-pstack:release-dismissed:";
-const GITHUB_RELEASES_BASE = "https://github.com/l246804/dsh-pstack/releases/tag/v";
 const DIALOG_SELECTOR = '[role="dialog"][aria-modal="true"]';
 
 interface ReleaseControllerSnapshot {
@@ -151,6 +150,7 @@ interface OpenReleaseState {
   readonly activeVersion: string;
   readonly fromVersion: string | null;
   readonly versions: readonly string[];
+  readonly repositoryUrl: string;
   readonly availableVersions: readonly ReleaseVersionSummary[];
   readonly initialDocuments: readonly ReleaseNoteDocument[];
 }
@@ -256,6 +256,7 @@ export function ReleaseNotesDialog(props: ReleaseNotesDialogProps): ReactElement
         activeVersion: showPrompt.activeVersion,
         fromVersion: showPrompt.fromVersion,
         versions: showPrompt.versions,
+        repositoryUrl: snapshot.status?.repositoryUrl ?? "",
         availableVersions,
         initialDocuments: loadedDocs,
       };
@@ -326,7 +327,7 @@ export function ReleaseNotesDialog(props: ReleaseNotesDialogProps): ReactElement
         <div className="pstack-release-footer">
           <a
             className="pstack-release-github-link"
-            href={`${GITHUB_RELEASES_BASE}${openState.activeVersion}`}
+            href={`${openState.repositoryUrl}/releases/tag/v${openState.activeVersion}`}
             target="_blank"
             rel="noreferrer"
           >

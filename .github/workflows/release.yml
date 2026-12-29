@@ -48,7 +48,7 @@ jobs:
             echo "::error::docs/releases/${VERSION}.md or docs/releases/${VERSION}.zh.md is missing or empty on tag $GITHUB_REF_NAME"
             exit 1
           fi
-          vpx scripts/release-notes.ts --check
+          pnpm run release-notes:check
           TAG_VERSION="${GITHUB_REF_NAME#v}"
           if [ "$TAG_VERSION" != "$VERSION" ]; then
             echo "::error::Tag v$TAG_VERSION does not match package.json version $VERSION"
@@ -85,7 +85,7 @@ jobs:
       # the bilingual Release body from those archived notes.
       - name: Create or update GitHub Release
         run: |
-          vpx scripts/release-notes.ts --github-release "$RUNNER_TEMP/release-body.md"
+          pnpm run release-notes:github -- "$RUNNER_TEMP/release-body.md"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-body.md" --prerelease="$PRERELEASE"
           else

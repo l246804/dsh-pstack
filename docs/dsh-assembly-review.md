@@ -21,7 +21,7 @@
 | `pstack-skills`、`pstack-vendored-skills`、`pstack-authored-skills` | `dsh-skill-filesystem` | 三个独立 provider 与其 `dist/pstack/skills`、`dist/skills/vendored`、`dist/skills/authored` 目录有效；各自 `providerName`、默认根禁用、监听禁用成立。 |
 | `pstack-models` | `dsh-pstack/models` | `llm`、`tools` 注入与工具注册契约有效。 |
 | `pstack-role-service` | `dsh-pstack/role-service` | `llm`、`typert`、`pstackHome` 注入有效；真实 UI 可读取角色。 |
-| `pstack-release-notes` | `dsh-pstack/release-notes-service` | `typert`、`sessionPersistence`、`pstackHome` 注入有效；无配置字段；提供 `pstackReleaseNotes` Remote 供升级弹窗与发布说明标签页调用。 |
+| `pstack-release-notes` | `dsh-pstack/release-notes-service` | `typert`、`pstackHome` 注入有效；无配置字段；提供 `pstackReleaseNotes` Remote 供升级弹窗与发布说明标签页调用。 |
 | `pstack-role-catalog` | `dsh-pstack/role-catalog` | 角色工具注册和模型目录契约有效。 |
 | `pstack-subagent` | `dsh-pstack/subagent` | `provider: spawn`、`maxDepth: 2`、装载期深度能力检查与 `systemPrompt` 深度提示均与官方委派服务契约一致。 |
 | `pstack-poteto-toggle` | `dsh-pstack/poteto-toggle` | 提示、投影、sidecar 服务有效；限制覆盖 native/PTC，支持延迟注册和插件重载。 |

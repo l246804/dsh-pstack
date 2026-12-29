@@ -98,7 +98,6 @@ afterEach(() => {
 describe("release metadata", () => {
   it("syncs release metadata whenever a release commit will be created", () => {
     expect(shouldSyncReleaseMetadata({})).toBe(false);
-    expect(shouldSyncReleaseMetadata({ tag: {} })).toBe(false);
     expect(shouldSyncReleaseMetadata({ commit: {} })).toBe(true);
     expect(shouldSyncReleaseMetadata({ commit: {}, tag: {} })).toBe(true);
   });

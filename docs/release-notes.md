@@ -26,18 +26,24 @@
    - 命令行首参未指定发布目标（无参或以 `-` 开头）时，脚本自动把精确版本 `V` 追加给 `bumpp`。
    - 首参或 `--release` 指定了目标版本时，去掉前导 `v` 后必须等于 `V`；传入 `patch`、`minor`、`major`、`prompt` 等相对类型会报错退出并提示改用 `vp run release <V>`。
    - `--help`、`-h`、`--version`、`-v` 直接透传给 `bumpp`。
-2. `bump.config.ts` 的 `bumpp` `execute` 钩子在创建 release commit 和 tag 前二次校验 `docs/releases/<newVersion>.md` 与 `.zh.md` 已提交且格式、对齐合规，并把兼容表、历史归档、README 徽标与目标版本归档放进同一个 release commit 和 tag。归档正文在写作阶段已定稿提交，bumpp 不改写它们。`--no-commit` 本地演练不同步兼容表，也不强制归档门禁。
+2. `bump.config.ts` 的 `bumpp` `execute` 钩子在创建 release commit 和 tag 前二次校验 `docs/releases/<newVersion>.md` 与 `.zh.md` 已提交且格式、对齐合规，并把兼容表、历史归档、README 徽标与目标版本归档放进同一个 release commit 和 tag。归档正文在写作阶段已定稿提交，bumpp 不改写它们。
 3. tag 创建后没有任何删除文件或 `chore(release): remove released notes` 的清理提交。发版提交历史保持线性干净，归档文件永久留在 `docs/releases/`。
+
+### 本地演练
+
+执行 `vp run release <version> -- --dry-run` 做零副作用演练。它执行与正式发版相同的草稿唯一性、双语对齐、已提交和版本匹配门禁，并预演目标版本会生成的兼容表分组与 commit/tag/push 计划，**不调用 bumpp、不修改任何文件、不执行任何 git 写命令**。
+
+不要用 `bumpp --no-commit` 做本地演练。bumpp 12 的 `tag` 和 `push` 默认开启，只要其中任一为真，`normalizeOptions` 仍会生成 commit 和 tag，并在钩子执行前改写 `package.json`。
 
 ## 三个出口与插件内交互
 
 ### GitHub Release
 
-`.github/workflows/release.yml` 在 tag 上先检查 `docs/releases/<version>.md` 与 `<version>.zh.md` 存在且非空、归档全量校验通过、tag 版本与 `package.json.version` 一致。npm 发布成功后运行 `vpx scripts/release-notes.ts --github-release <临时文件>` 生成单页双语正文，再作为 `gh release create/edit --notes-file` 的正文：
+`.github/workflows/release.yml` 在 tag 上先检查 `docs/releases/<version>.md` 与 `<version>.zh.md` 存在且非空，并用 `pnpm run release-notes:check` 做归档全量校验，同时核对 tag 版本与 `package.json.version` 一致。npm 发布成功后运行 `pnpm run release-notes:github -- <临时文件>` 生成单页双语正文，再作为 `gh release create/edit --notes-file` 的正文（workflow 的 `run:` 步骤没有全局 `vpx`，统一走 `pnpm run` 以便带上 `node_modules/.bin`）：
 
-- 顶部写 `**English** · ` 加指向简体中文归档的链接（链接文字 `简体中文`，URL 为 `https://github.com/l246804/dsh-pstack` 下的 `blob/v<version>/docs/releases/<version>.zh.md` 路径，由脚本生成），随后放英文正文原文。
+- 顶部写 `**English** · ` 加指向简体中文归档的链接（链接文字 `简体中文`，URL 为 `package.json` `repository` 推导出的仓库地址下的 `blob/v<version>/docs/releases/<version>.zh.md` 路径，由脚本生成），随后放英文正文原文。
 - 末尾用 `<details><summary>简体中文</summary>` 折叠中文正文原文。
-- 脚本把正文中的仓库相对链接改写为 `https://github.com/l246804/dsh-pstack/blob/v<version>/...` 绝对链接。
+- 脚本把正文中的仓库相对链接改写为 `<仓库地址>/blob/v<version>/...` 绝对链接（保留 `#` 锚点和行号）。
 
 ### npm 包与 Host 服务
 
@@ -45,15 +51,15 @@
 
 - 启动时缓存包根 `package.json.version` 作为 `activeVersion`，运行期不重读磁盘版本号。这样在线更新先替换磁盘包而进程尚未重启（无 HMR）时，不会把磁盘新版本误当成当前运行版本提前弹窗。
 - 扫描包根 `docs/releases/` 得到版本列表和各语言可用性（`getReleaseStatus`）。
-- `readReleaseNotes` 返回正文前用 `rewriteReleaseLinksForVersion` 把相对链接改写为对应 tag 的绝对链接，因为宿主 `MarkdownText` 只渲染 http(s) 链接且忽略 HTML。
+- `readReleaseNotes` 返回正文前用 `rewriteReleaseLinksForVersion` 把相对链接改写为对应 tag 的绝对链接（仓库地址读自 `package.json` 的 `repository`），保留 `#锚点` 与 `#L10-L20` 行号。原因是宿主 `MarkdownText` 只把 http(s) 链接渲染成可点击的 `<a>`，相对链接会被当作普通文字渲染，点击不了。
 
 ### 升级自动弹窗与手动回看
 
 Client 代码位于 `src/client/release/`（装配在 `src/client/index.ts`），行为契约如下：
 
 - **触发条件**：`lastSeenReleaseVersion`（存于 `$DSH_HOME/pstack/settings.json`，跨 profile 共享）小于 `activeVersion`，且区间内至少有一个版本有归档说明。
-  - 首次安装（从未有 `lastSeenReleaseVersion` 且没有真实使用痕迹——DSH 首启自动创建的空会话事件数只有几条，因此判据为不存在 `eventCount > 8` 的会话且尚无 `models.json`）：静默把 `lastSeenReleaseVersion` 记为当前版本，不弹窗。
-  - 老用户首次升级到带弹窗的版本（有历史会话但无 `lastSeenReleaseVersion`）：只展示当前版本说明，不虚构起始版本。
+  - 首次安装（从未有 `lastSeenReleaseVersion`，且本地 `$DSH_HOME/pstack/` 下 `settings.json` 和 `models.json` 都不存在）：静默把 `lastSeenReleaseVersion` 记为当前版本，不弹窗。`settings.json` 只在修改 Poteto 全局设置时写入，`models.json` 只在保存角色配置或迁移旧角色配置时写入。两者都不存在表示本地没有留下插件设置或角色配置痕迹，按新装环境静默记基线，不弹窗打扰。
+  - 老用户首次升级到带弹窗的版本（`lastSeenReleaseVersion` 不存在，但 `settings.json` 或 `models.json` 至少有一个存在）：只展示当前版本说明，不虚构起始版本。
 - **弹窗形态与让路**：挂在 `shell.overlay` 插槽，使用宿主 `Modal`、`SegmentedTabs` 和 `MarkdownText`。有其他弹窗（包括宿主提示刷新页面的弹窗、安装进度弹窗、配置弹窗）打开时让路，等其他弹窗关闭后再弹。
 - **关闭语义**：
   - 「知道了」调用 `acknowledgeRelease` 持久写入 `settings.json` 的 `lastSeenReleaseVersion`。Host 拒绝非当前 `activeVersion` 或比已记录版本旧的回执，防止旧标签页覆盖新状态。

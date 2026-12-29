@@ -1,10 +1,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-
-import releaseConfig from "../bump.config.ts";
+import releaseConfig, { shouldSyncReleaseMetadata } from "../bump.config.ts";
 import {
   buildGithubReleaseBody,
   checkReleaseNotesArchive,
@@ -15,15 +14,20 @@ const ROOT = join(process.cwd(), ".tmp", "release-notes-script-tests");
 let seq = 0;
 
 const EN =
-  "English summary.\n\n### ✨ Added\n\n- **ui**: Add release dialog. See [ADR](../adr/0001-x.md).\n";
-const ZH = "中文摘要。\n\n### ✨ 新增\n\n- **ui**：新增发布弹窗。见 [ADR](../adr/0001-x.md)。\n";
+  "English summary.\n\n### ✨ Added\n\n- **ui**: Add release dialog. See [ADR](../adr/0001-x.md#goal).\n";
+const ZH =
+  "中文摘要。\n\n### ✨ 新增\n\n- **ui**：新增发布弹窗。见 [ADR](../adr/0001-x.md#goal)。\n";
 
 function fixture(packageVersion = "0.7.0"): string {
   const root = join(ROOT, `case-${seq++}`);
   mkdirSync(join(root, "docs", "releases"), { recursive: true });
   writeFileSync(
     join(root, "package.json"),
-    JSON.stringify({ version: packageVersion, engines: { dsh: ">=0.4.0-alpha.1" } }),
+    JSON.stringify({
+      version: packageVersion,
+      engines: { dsh: ">=0.4.0-alpha.1" },
+      repository: { type: "git", url: "git+https://github.com/custom-owner/custom-repo.git" },
+    }),
   );
   return root;
 }
@@ -64,12 +68,49 @@ describe("release notes scripts", () => {
     const body = buildGithubReleaseBody(root, "0.7.0");
     expect(
       body.startsWith(
-        "**English** · [简体中文](https://github.com/l246804/dsh-pstack/blob/v0.7.0/docs/releases/0.7.0.zh.md)",
+        "**English** · [简体中文](https://github.com/custom-owner/custom-repo/blob/v0.7.0/docs/releases/0.7.0.zh.md)",
       ),
     ).toBe(true);
-    expect(body).toContain("https://github.com/l246804/dsh-pstack/blob/v0.7.0/docs/adr/0001-x.md");
+    expect(body).toContain(
+      "https://github.com/custom-owner/custom-repo/blob/v0.7.0/docs/adr/0001-x.md#goal",
+    );
     expect(body).toContain("<details>\n<summary>简体中文</summary>\n\n中文摘要。");
     expect(body.trim().endsWith("</details>")).toBe(true);
+  });
+
+  it("runs through pnpm run scripts even when node_modules/.bin is not on PATH (GitHub runner run-step)", () => {
+    const runnerBin = join(ROOT, "runner-bin");
+    mkdirSync(runnerBin, { recursive: true });
+    execFileSync("ln", ["-sf", process.execPath, join(runnerBin, "node")]);
+    const pnpmPath = execFileSync("bash", ["-lc", "command -v pnpm"], {
+      encoding: "utf8",
+    }).trim();
+    execFileSync("ln", ["-sf", pnpmPath, join(runnerBin, "pnpm")]);
+    const check = spawnSync("pnpm", ["run", "release-notes:check"], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${runnerBin}:/usr/bin:/bin` },
+    });
+    expect(check.status, check.stderr).toBe(0);
+    expect(check.stdout).toContain("Release notes OK");
+
+    const output = join(ROOT, `runner-release-body-${seq++}.md`);
+    const gh = spawnSync("pnpm", ["run", "release-notes:github", "--", output], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${runnerBin}:/usr/bin:/bin` },
+    });
+    expect(gh.status, gh.stderr).toBe(0);
+    expect(readFileSync(output, "utf8")).toContain(
+      "https://github.com/l246804/dsh-pstack/blob/v0.7.0/",
+    );
+  });
+
+  it("skips metadata sync only when bumpp normalizes commit to undefined", () => {
+    expect(shouldSyncReleaseMetadata({ commit: { message: "chore: release" } })).toBe(true);
+    expect(shouldSyncReleaseMetadata({ commit: undefined, tag: undefined, push: false })).toBe(
+      false,
+    );
   });
 
   it("rejects invalid CLI mode combinations via parseOptions", () => {

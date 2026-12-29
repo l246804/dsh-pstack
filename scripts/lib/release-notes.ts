@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import {
   compareReleaseNotesAlignment,
+  normalizeRepositoryBaseUrl,
   rewriteReleaseLinksForVersion,
   validateReleaseNotes,
   type ParsedReleaseNotes,
@@ -13,7 +14,13 @@ import { compareVersions, isReleaseVersion } from "../../src/release-notes/polic
 import { RELEASE_NOTES_LANGUAGES } from "../../src/release-notes/format.ts";
 
 export const RELEASE_NOTES_DIR = "docs/releases";
-const REPOSITORY_URL = "https://github.com/l246804/dsh-pstack";
+
+export function repositoryUrlFromPackage(root: string): string {
+  const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+    repository?: unknown;
+  };
+  return normalizeRepositoryBaseUrl(manifest.repository);
+}
 
 function releaseNotesDirectory(root: string): string {
   return join(root, RELEASE_NOTES_DIR);
@@ -207,8 +214,7 @@ function runGit(root: string, args: string[]): GitResult {
 }
 
 /** Require both language files to be tracked in git and unchanged since HEAD. */
-export /** Require both language files to be tracked in git and unchanged since HEAD. */
-function assertReleaseNotesCommitted(root: string, version: string): void {
+export function assertReleaseNotesCommitted(root: string, version: string): void {
   for (const { id: language } of RELEASE_NOTES_LANGUAGES) {
     const path = `${RELEASE_NOTES_DIR}/${releaseNotesFileName(version, language)}`;
     if (runGit(root, ["ls-files", "--error-unmatch", "--", path]).status !== 0) {
@@ -261,8 +267,13 @@ export function assertReleaseNotesForRelease(
   }
 }
 
-function renderGithubReleaseBody(english: string, chinese: string, version: string): string {
-  const link = `${REPOSITORY_URL}/blob/v${version}/${RELEASE_NOTES_DIR}/${version}.zh.md`;
+function renderGithubReleaseBody(
+  english: string,
+  chinese: string,
+  version: string,
+  repositoryUrl: string,
+): string {
+  const link = `${repositoryUrl}/blob/v${version}/${RELEASE_NOTES_DIR}/${version}.zh.md`;
   return [
     `**English** · [简体中文](${link})`,
     "",
@@ -289,8 +300,9 @@ export function buildGithubReleaseBody(root: string, version: string): string {
     return text.trim();
   };
   return renderGithubReleaseBody(
-    rewriteReleaseLinksForVersion(read("en"), version),
-    rewriteReleaseLinksForVersion(read("zh"), version),
+    rewriteReleaseLinksForVersion(read("en"), version, repositoryUrlFromPackage(root)),
+    rewriteReleaseLinksForVersion(read("zh"), version, repositoryUrlFromPackage(root)),
     version,
+    repositoryUrlFromPackage(root),
   );
 }

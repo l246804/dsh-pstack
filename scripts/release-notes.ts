@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseOptions } from "./lib/cli.ts";
+import { parseOptions, parseOptionsWithPositionals } from "./lib/cli.ts";
 import {
   buildGithubReleaseBody,
   checkReleaseNotesArchive,
@@ -14,9 +14,67 @@ import {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const USAGE =
-  "Usage: release-notes.ts --check | --github-release <path> [--version <version>] | --pending-version";
+  "Usage: release-notes.ts --check | --github-release <path> [--version <version>] | --pending-version | --dry-run [<version>] [--commit|--no-commit] [--tag|--no-tag] [--push|--no-push]";
 
-function main(): number {
+async function runDryRun(args: readonly string[]): Promise<void> {
+  const { values, positionals } = parseOptionsWithPositionals(
+    {
+      "dry-run": { type: "boolean" },
+      release: { type: "string" },
+      commit: { type: "boolean" },
+      tag: { type: "boolean" },
+      push: { type: "boolean" },
+    },
+    [...args],
+  );
+  const target = positionals[0];
+  if (positionals.length > 1 || (target !== undefined && values.release !== undefined)) {
+    throw new Error(`Usage: ${USAGE}`);
+  }
+  const [{ loadBumpConfig }, { planReleaseDryRun }] = await Promise.all([
+    import("bumpp"),
+    import("../bump.config.ts"),
+  ]);
+  const loaded = await loadBumpConfig(
+    {
+      release: (values.release ?? target)?.replace(/^v/, "") as
+        | import("bumpp").VersionBumpOptions["release"]
+        | undefined,
+      commit: values.commit,
+      tag: values.tag,
+      push: values.push,
+    },
+    ROOT,
+  );
+  // Mirror bumpp's normalizeOptions: a commit is created if commit, tag or push is enabled.
+  const tag = loaded.tag !== undefined && loaded.tag !== false;
+  const push = Boolean(loaded.push);
+  const commit = values.commit !== false || tag || push;
+  for (const line of planReleaseDryRun({
+    root: ROOT,
+    newVersion: String(loaded.release ?? ""),
+    currentVersion: readPackageVersion(ROOT),
+    commit,
+    tag,
+    push,
+  })) {
+    console.log(line);
+  }
+}
+
+async function main(): Promise<number> {
+  if (process.argv.slice(2).includes("--dry-run")) {
+    if (
+      process.argv
+        .slice(2)
+        .some((arg) => ["--check", "--github-release", "--pending-version"].includes(arg))
+    ) {
+      console.error(USAGE);
+      return 1;
+    }
+    await runDryRun(process.argv.slice(2));
+    return 0;
+  }
   const options = parseOptions({
     check: { type: "boolean" },
     "github-release": { type: "string" },
@@ -61,10 +119,5 @@ function main(): number {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  try {
-    process.exitCode = main();
-  } catch (error) {
-    console.error(`error: ${(error as Error).message}`);
-    process.exitCode = 1;
-  }
+  process.exitCode = await main();
 }

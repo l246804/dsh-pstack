@@ -23,6 +23,8 @@ export type ReleasePrompt =
 
 export interface ReleaseStatus {
   readonly activeVersion: string;
+  /** Repository base URL from package.json `repository`, e.g. https://github.com/owner/repo. */
+  readonly repositoryUrl: string;
   readonly prompt: ReleasePrompt;
   /** Available versions (released or current), newest first. */
   readonly availableVersions: readonly ReleaseVersionSummary[];
@@ -77,6 +79,13 @@ export function parseReleaseStatus(value: unknown): ReleaseStatus {
   }
   return {
     activeVersion: parseVersion(record["activeVersion"], "status.activeVersion"),
+    repositoryUrl: (() => {
+      const value = record["repositoryUrl"];
+      if (typeof value !== "string" || !/^https?:\/\/\S+$/.test(value)) {
+        throw new WireTypeError("status.repositoryUrl", "an http(s) repository URL");
+      }
+      return value;
+    })(),
     prompt: parsePrompt(record["prompt"]),
     availableVersions: record["availableVersions"].map((item, index) => {
       const entry = parseRecord(item, `status.availableVersions[${index}]`);

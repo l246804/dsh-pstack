@@ -55,6 +55,7 @@
     "prepare": "vp config && skills sync -y -a universal --copy && skills add ./skills/authored -y -a universal --copy",
     "ci": "vp check && pnpm peers check && vp run typecheck && vp run playground:typecheck && vp test && vp run native:generate:check && vp run overrides:check && vp run skills:check && vp run metadata:check && vp run release-notes:check && vp run build",
     "release-notes:check": "vpx scripts/release-notes.ts --check",
+    "release-notes:github": "node scripts/release-notes.ts --github-release",
     "overrides:check": "vpx scripts/pstack-overrides.ts --check",
     "skills:audit": "vpx scripts/manual-skills.ts",
     "skills:check": "vpx scripts/manual-skills.ts --check",

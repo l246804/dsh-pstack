@@ -65,8 +65,18 @@ export function updateSettings(
   patch: Partial<PstackSettings>,
   path: string = settingsFilePath(),
 ): PstackSettings {
+  return updateSettingsIf(() => patch, path)!;
+}
+
+export function updateSettingsIf(
+  decide: (current: PstackSettings) => Partial<PstackSettings> | null,
+  path: string = settingsFilePath(),
+): PstackSettings | undefined {
   using _lock = lockConfigurationFile(path);
-  const next = { ...readSettings(path), ...patch };
+  const current = readSettings(path);
+  const patch = decide(current);
+  if (patch === null) return undefined;
+  const next = { ...current, ...patch };
   writeFileAtomically(path, `${JSON.stringify(next, null, 2)}\n`);
   return next;
 }

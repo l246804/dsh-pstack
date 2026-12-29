@@ -8,14 +8,17 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Context } from "@deepseek-ai/cordis";
-import type {} from "@deepseek-ai/dsh-session-persistence";
 import { TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 import type {} from "@deepseek-ai/dsh-typert-registry";
 
 import { describeError } from "./lib/errors.ts";
-import { pstackHomePaths } from "./pstack/home.ts";
-import { readSettings, settingsFilePath, updateSettings } from "./pstack/settings.ts";
-import { hasUpgradeSection, rewriteReleaseLinksForVersion } from "./release-notes/format.ts";
+import { MODELS_FILENAME } from "./pstack/home.ts";
+import { readSettings, settingsFilePath, updateSettingsIf } from "./pstack/settings.ts";
+import {
+  hasUpgradeSection,
+  normalizeRepositoryBaseUrl,
+  rewriteReleaseLinksForVersion,
+} from "./release-notes/format.ts";
 import {
   compareVersions,
   decideReleasePrompt,
@@ -44,8 +47,6 @@ interface ReleaseNotesCatalogOptions {
   readonly rootDir?: string;
   /** Settings file to read and write. Defaults to the pstack settings path. */
   readonly settingsPath?: string;
-  /** Whether DSH has prior session usage. Defaults to false. */
-  readonly hasPriorUsage?: () => Promise<boolean>;
 }
 
 /**
@@ -58,34 +59,38 @@ export class ReleaseNotesCatalog {
 
   private readonly rootDir: string;
   private readonly settingsPath: string;
-  private readonly hasPriorUsage: () => Promise<boolean>;
+  private readonly repositoryUrl: string;
 
   constructor(options: ReleaseNotesCatalogOptions | string = {}) {
     const resolved = typeof options === "string" ? { rootDir: options } : options;
     this.rootDir = resolved.rootDir ?? PACKAGE_ROOT;
     this.settingsPath = resolved.settingsPath ?? settingsFilePath();
-    this.hasPriorUsage = resolved.hasPriorUsage ?? (async () => false);
     // Cache the running version for the life of the Host: pnpm may replace the
     // package on disk while this old process is still running.
-    this.activeVersion = readActiveVersion(this.rootDir);
+    const manifest = readPackageManifest(this.rootDir);
+    if (typeof manifest.version !== "string" || !isReleaseVersion(manifest.version)) {
+      throw new Error(`dsh-pstack package.json has no valid version: ${String(manifest.version)}`);
+    }
+    this.activeVersion = manifest.version;
+    this.repositoryUrl = normalizeRepositoryBaseUrl(manifest.repository);
   }
 
   /** Whether the upgrade dialog should show, plus the archived notes index. */
-  async getReleaseStatus(): Promise<ReleaseStatus> {
+  getReleaseStatus(): ReleaseStatus {
     const availableVersions = this.listAvailableVersions();
     const lastSeenVersion = readSettings(this.settingsPath).lastSeenReleaseVersion ?? null;
     const decision = decideReleasePrompt({
       activeVersion: this.activeVersion,
       lastSeenVersion,
-      hasPriorUsage: await this.hasPriorUsageSafely(),
+      hasPriorUsage: !this.isFreshInstall(),
       availableVersions: availableVersions.map((entry) => entry.version),
     });
     if (decision.kind === "baseline") {
       // A fresh install silently records the baseline; no dialog and no client write-back.
       this.recordLastSeen(decision.version);
-      return { activeVersion: this.activeVersion, prompt: { kind: "none" }, availableVersions };
+      return this.status({ kind: "none" }, availableVersions);
     }
-    return { activeVersion: this.activeVersion, prompt: decision, availableVersions };
+    return this.status(decision, availableVersions);
   }
 
   /** Bilingual release documents in the requested order; a missing language is null. */
@@ -97,29 +102,47 @@ export class ReleaseNotesCatalog {
 
   /** Persist one acknowledgement, refusing a stale version so it cannot overwrite newer state. */
   acknowledgeRelease(request: { readonly version: string }): AcknowledgeReleaseResult {
-    const lastSeenVersion = readSettings(this.settingsPath).lastSeenReleaseVersion ?? null;
-    if (!shouldRecordAcknowledgement(request.version, this.activeVersion, lastSeenVersion)) {
-      return { recorded: false, lastSeenVersion };
-    }
-    updateSettings({ lastSeenReleaseVersion: request.version }, this.settingsPath);
-    return { recorded: true, lastSeenVersion: request.version };
+    const next = updateSettingsIf((current) => {
+      const lastSeen = current.lastSeenReleaseVersion ?? null;
+      return shouldRecordAcknowledgement(request.version, this.activeVersion, lastSeen)
+        ? { lastSeenReleaseVersion: request.version }
+        : null;
+    }, this.settingsPath);
+    const lastSeenVersion =
+      next?.lastSeenReleaseVersion ??
+      readSettings(this.settingsPath).lastSeenReleaseVersion ??
+      null;
+    return { recorded: next !== undefined, lastSeenVersion };
   }
 
-  private async hasPriorUsageSafely(): Promise<boolean> {
-    try {
-      return await this.hasPriorUsage();
-    } catch (error) {
-      console.warn(`[pstack] could not check for prior sessions: ${describeError(error)}`);
-      return false;
-    }
+  private isFreshInstall(): boolean {
+    const modelsPath = join(dirname(this.settingsPath), MODELS_FILENAME);
+    return !existsSync(this.settingsPath) && !existsSync(modelsPath);
   }
 
   private recordLastSeen(version: string): void {
     try {
-      updateSettings({ lastSeenReleaseVersion: version }, this.settingsPath);
+      updateSettingsIf((current) => {
+        const seen = current.lastSeenReleaseVersion;
+        return seen === undefined || compareVersions(version, seen) > 0
+          ? { lastSeenReleaseVersion: version }
+          : null;
+      }, this.settingsPath);
     } catch (error) {
       console.warn(`[pstack] could not record the release-notes baseline: ${describeError(error)}`);
     }
+  }
+
+  private status(
+    prompt: ReleaseStatus["prompt"],
+    availableVersions: readonly ReleaseVersionSummary[],
+  ): ReleaseStatus {
+    return {
+      activeVersion: this.activeVersion,
+      repositoryUrl: this.repositoryUrl,
+      prompt,
+      availableVersions,
+    };
   }
 
   private releasesDirectory(): string {
@@ -164,9 +187,18 @@ export class ReleaseNotesCatalog {
     const directory = this.releasesDirectory();
     return {
       version,
-      en: readReleaseFile(join(directory, `${version}.md`), version),
-      zh: readReleaseFile(join(directory, `${version}.zh.md`), version),
+      en: this.readReleaseFile(join(directory, `${version}.md`), version),
+      zh: this.readReleaseFile(join(directory, `${version}.zh.md`), version),
     };
+  }
+
+  private readReleaseFile(path: string, version: string): string | null {
+    try {
+      return rewriteReleaseLinksForVersion(readFileSync(path, "utf8"), version, this.repositoryUrl);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
+    }
   }
 }
 
@@ -184,27 +216,19 @@ function parseReleaseFileName(
   return undefined;
 }
 
-function readActiveVersion(rootDir: string): string {
-  const text = readFileSync(join(rootDir, "package.json"), "utf8");
-  const parsed = JSON.parse(text) as { version?: unknown };
-  if (typeof parsed.version !== "string" || !isReleaseVersion(parsed.version)) {
-    throw new Error(`dsh-pstack package.json has no valid version: ${String(parsed.version)}`);
-  }
-  return parsed.version;
+function readPackageManifest(rootDir: string): {
+  version?: unknown;
+  repository?: unknown;
+} {
+  return JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as {
+    version?: unknown;
+    repository?: unknown;
+  };
 }
 
 function readPlainFile(path: string): string | null {
   try {
     return readFileSync(path, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
-}
-
-function readReleaseFile(path: string, version: string): string | null {
-  try {
-    return rewriteReleaseLinksForVersion(readFileSync(path, "utf8"), version);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
@@ -226,23 +250,13 @@ declare module "@deepseek-ai/cordis" {
 
 /** Host Remote service for release-notes status, documents, and acknowledgement. */
 export class PstackReleaseNotesService extends TypertRemoteService {
-  static inject = ["typert", "sessionPersistence", "pstackHome"];
+  static inject = ["typert", "pstackHome"];
 
   private readonly catalog: ReleaseNotesCatalog;
 
   constructor(ctx: Context, options: PstackReleaseNotesServiceOptions = {}) {
     super(ctx, RELEASE_NOTES_SERVICE);
-    this.catalog = new ReleaseNotesCatalog({
-      rootDir: options.rootDir,
-      settingsPath: options.settingsPath,
-      hasPriorUsage: async () => {
-        // DSH auto-creates an empty session on first launch (a few config events
-        // only); a session the user actually worked in has many more events.
-        const sessions = await this.ctx.sessionPersistence.list();
-        if (sessions.some((session) => (session.eventCount ?? 0) > 8)) return true;
-        return existsSync(pstackHomePaths().models);
-      },
-    });
+    this.catalog = new ReleaseNotesCatalog(options);
   }
 
   /** The running package version captured once when this service was constructed. */
@@ -251,7 +265,7 @@ export class PstackReleaseNotesService extends TypertRemoteService {
   }
 
   /** Whether the upgrade dialog should show, plus the archived notes index. */
-  getReleaseStatus(): Promise<ReleaseStatus> {
+  getReleaseStatus(): ReleaseStatus {
     return this.catalog.getReleaseStatus();
   }
 

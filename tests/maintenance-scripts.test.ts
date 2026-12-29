@@ -273,6 +273,63 @@ describe("maintenance scripts", () => {
   });
 
   it.each([
+    { name: "flag space", args: ["--release", "0.2.0", "--no-push"] },
+    { name: "flag equals", args: ["--release=0.2.0", "--no-push"] },
+  ])("accepts an explicit matching --release target ($name)", ({ name, args }) => {
+    const ok = runReleaseWithFakeBumpp(
+      `release-explicit-${name.replaceAll(" ", "-")}`,
+      (root, git) => {
+        writeReleaseNotes(root, "0.2.0");
+        git("add", ".");
+        git("commit", "-qm", "prepare");
+      },
+      args,
+    );
+    expect(ok.status, ok.stderr).toBe(0);
+    expect(ok.bumppArgs).toContain("0.2.0");
+  });
+
+  it("dry-run runs the release gates and changes no files, commits, tags, or remote refs", () => {
+    const root = releaseIntegrationFixture("release-dry-run");
+    const remote = join(temporary, "remote-dry-run.git");
+    const git = initialiseGit(root);
+    writeReleaseNotes(root, "0.8.0");
+    git("add", ".");
+    git("commit", "-qm", "docs: prepare 0.8.0 notes");
+    git("init", "-q", "--bare", remote);
+    git("remote", "add", "origin", remote);
+    git("push", "-qu", "origin", "main");
+
+    const beforeHead = git("rev-parse", "HEAD");
+    const beforePackage = readFileSync(join(root, "package.json"), "utf8");
+    const beforeHistory = readFileSync(join(root, "docs", "compatibility-history.md"), "utf8");
+    const beforeStatus = git("status", "--porcelain");
+
+    const result = spawnSync("bash", [join(root, "scripts", "release.sh"), "--dry-run"], {
+      cwd: root,
+      env: {
+        ...process.env,
+        PATH: `${join(repository, "node_modules", ".bin")}:${process.env.PATH}`,
+      },
+      encoding: "utf8",
+    });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toContain("Dry run: 0.7.0 -> 0.8.0");
+    expect(result.stdout).toContain("compatibility group");
+    expect(result.stdout).toContain("tag: v0.8.0");
+    expect(result.stdout).toContain("push: yes");
+
+    expect(git("rev-parse", "HEAD")).toBe(beforeHead);
+    expect(readFileSync(join(root, "package.json"), "utf8")).toBe(beforePackage);
+    expect(readFileSync(join(root, "docs", "compatibility-history.md"), "utf8")).toBe(
+      beforeHistory,
+    );
+    expect(git("tag", "-l")).toBe("");
+    expect(git("status", "--porcelain")).toBe(beforeStatus);
+    expect(git("--git-dir", remote, "rev-parse", "refs/heads/main")).toBe(beforeHead);
+  });
+
+  it.each([
     { name: "missing draft", prepare: () => {} },
     {
       name: "Chinese draft only",

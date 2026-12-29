@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   compareReleaseNotesAlignment,
   hasUpgradeSection,
+  normalizeRepositoryBaseUrl,
   rewriteReleaseLinksForVersion,
   validateReleaseNotes,
 } from "../release-notes/format.ts";
@@ -87,10 +88,21 @@ describe("release notes format", () => {
 describe("rewriteReleaseLinksForVersion", () => {
   it("pins repository-relative links from docs/releases to the tag and keeps external links", () => {
     const text =
-      "见 [ADR](../adr/0013-share-pstack-home-across-profiles.md)、[工具](../../src/subagent.ts) 和 [站点](https://example.com/x)。";
-    expect(rewriteReleaseLinksForVersion(text, "0.8.0")).toBe(
-      "见 [ADR](https://github.com/l246804/dsh-pstack/blob/v0.8.0/docs/adr/0013-share-pstack-home-across-profiles.md)、[工具](https://github.com/l246804/dsh-pstack/blob/v0.8.0/src/subagent.ts) 和 [站点](https://example.com/x)。",
+      "见 [ADR](../adr/0013-share-pstack-home-across-profiles.md#背景)、[工具](../../src/subagent.ts?plain=1#L10-L20)、[邮件](mailto:a@b.c)、[内网](//example.com/x)、[小节](#内部) 和 [站点](https://example.com/x)。";
+    expect(rewriteReleaseLinksForVersion(text, "0.8.0", "https://example.org/fork")).toBe(
+      "见 [ADR](https://example.org/fork/blob/v0.8.0/docs/adr/0013-share-pstack-home-across-profiles.md#背景)、[工具](https://example.org/fork/blob/v0.8.0/src/subagent.ts?plain=1#L10-L20)、[邮件](mailto:a@b.c)、[内网](//example.com/x)、[小节](#内部) 和 [站点](https://example.com/x)。",
     );
+  });
+
+  it("derives repository URLs from package.json repository shapes", () => {
+    expect(
+      normalizeRepositoryBaseUrl({
+        type: "git",
+        url: "git+https://github.com/l246804/dsh-pstack.git",
+      }),
+    ).toBe("https://github.com/l246804/dsh-pstack");
+    expect(normalizeRepositoryBaseUrl("https://github.com/a/b")).toBe("https://github.com/a/b");
+    expect(() => normalizeRepositoryBaseUrl({ type: "git" })).toThrow("repository URL");
   });
 });
 
@@ -100,6 +112,8 @@ describe("release prompt policy", () => {
     expect(compareVersions("0.7.0", "0.7.0-rc.1")).toBeGreaterThan(0);
     expect(compareVersions("0.7.0", "0.7.0")).toBe(0);
     expect(compareVersions("0.7.1", "0.7.0")).toBeGreaterThan(0);
+    expect(compareVersions("0.7.0-rc-1", "0.7.0-rc-2")).toBeLessThan(0);
+    expect(compareVersions("0.7.0-rc-2", "0.7.0-rc-1")).toBeGreaterThan(0);
   });
 
   it("baselines fresh installs, shows one version for legacy users, and collects versions in range", () => {
@@ -160,12 +174,18 @@ describe("release prompt policy", () => {
   it("parses the release status wire contract", () => {
     const status = parseReleaseStatus({
       activeVersion: "0.7.1",
+      repositoryUrl: "https://github.com/l246804/dsh-pstack",
       prompt: { kind: "baseline", version: "0.7.1" },
       availableVersions: [{ version: "0.7.1", hasEn: true, hasZh: true, hasUpgrade: true }],
     });
     expect(status.prompt.kind).toBe("baseline");
     expect(() =>
-      parseReleaseStatus({ activeVersion: "bad", prompt: { kind: "none" }, availableVersions: [] }),
+      parseReleaseStatus({
+        activeVersion: "bad",
+        repositoryUrl: "https://github.com/l246804/dsh-pstack",
+        prompt: { kind: "none" },
+        availableVersions: [],
+      }),
     ).toThrow();
   });
 });

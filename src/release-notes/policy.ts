@@ -12,8 +12,13 @@ export function isReleaseVersion(version: string): boolean {
 /** SemVer comparison including prerelease precedence (0.7.0-rc.1 < 0.7.0). */
 export function compareVersions(left: string, right: string): number {
   const parse = (version: string) => {
-    const [core, prerelease] = version.split("-");
-    return { core: core!.split(".").map(Number), prerelease: prerelease?.split(".") ?? [] };
+    const dash = version.indexOf("-");
+    const core = dash === -1 ? version : version.slice(0, dash);
+    const prerelease = dash === -1 ? "" : version.slice(dash + 1);
+    return {
+      core: core.split(".").map(Number),
+      prerelease: prerelease === "" ? [] : prerelease.split("."),
+    };
   };
   const a = parse(left);
   const b = parse(right);

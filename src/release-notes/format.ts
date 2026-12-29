@@ -313,28 +313,43 @@ export function compareReleaseNotesAlignment(
   return problems;
 }
 
-/**
- * Rewrite repository-relative Markdown links inside `docs/releases/<version>.md`
- * (resolved from `docs/releases/`) into absolute GitHub blob URLs pinned to `v<version>`.
- * External `http(s)` and `mailto:` links, as well as images, are left unchanged unless
- * relative (relative images are not expected in release notes).
- */
+export function normalizeRepositoryBaseUrl(repository: unknown): string {
+  const raw =
+    typeof repository === "string"
+      ? repository
+      : typeof (repository as { url?: unknown } | null)?.url === "string"
+        ? (repository as { url: string }).url
+        : "";
+  const url = raw
+    .trim()
+    .replace(/^git\+/, "")
+    .replace(/\.git$/i, "")
+    .replace(/\/+$/, "");
+  if (!/^https?:\/\/[^/\s]+\/[^/\s]+\/[^/\s]+$/.test(url)) {
+    throw new Error(`unsupported package.json repository URL: ${String(raw)}`);
+  }
+  return url;
+}
+
 export function rewriteReleaseLinksForVersion(
   markdown: string,
   version: string,
-  repoBaseUrl = "https://github.com/l246804/dsh-pstack",
+  repoBaseUrl: string,
 ): string {
-  const base = `${repoBaseUrl.replace(/\/$/, "")}/blob/v${version}/`;
+  const base = `${repoBaseUrl.replace(/\/+$/, "")}/blob/v${version}/`;
   return markdown.replace(
     /(!?\[[^\]]*\]\()([^)\s]+)((?:\s+"[^"]*")?\))/g,
     (_all, open: string, href: string, close: string) => {
-      if (/^(?:https?:|mailto:|#)/i.test(href)) return `${open}${href}${close}`;
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href)) return `${open}${href}${close}`;
       const clean = href.replace(/^\.\//, "");
-      const target = new URL(
-        clean,
+      const suffixIndex = clean.search(/[?#]/);
+      const filePart = suffixIndex === -1 ? clean : clean.slice(0, suffixIndex);
+      const suffix = suffixIndex === -1 ? "" : clean.slice(suffixIndex);
+      const targetPath = new URL(
+        filePart,
         "https://release-notes.invalid/docs/releases/",
       ).pathname.replace(/^\//, "");
-      return `${open}${base}${target}${close}`;
+      return `${open}${base}${targetPath}${suffix}${close}`;
     },
   );
 }
