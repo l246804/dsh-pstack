@@ -8,7 +8,7 @@
 
 首次建立菜单或上游技能、引用、工作流来源变化导致 `vp run skills:check` 报错时，都走同一条流程：
 
-1. 脚本初筛：运行 `vp run skills:screen`（等价于 `vpx scripts/manual-skills.ts --screen`）查看全部随包技能的初筛倾向（`exclude` / `review`）和初筛原因。初筛只按客观规则判断：`user-invocable: false` 排除，`principle-*` 原则条款建议不进菜单；其余技能一律进入 `review`，由 `poteto-mode/` 提及位置提供线索但不代替结论。`disable-model-invocation` 不作为排除依据。初筛不读取 `manual-skills.review.json`，未识别的 Principle 标题会作为警告输出在 stderr。
+1. 脚本初筛：运行 `vp run skills:screen`（等价于 `vpx scripts/manual-skills.ts --screen`）查看全部随包技能的初筛倾向（`exclude` / `review`）和初筛原因。初筛只按客观规则判断：`user-invocable: false` 排除，`principle-*` 原则条款建议不进菜单；其余技能一律进入 `review`，由 `poteto-mode/` 提及位置提供线索但不代替结论。`disable-model-invocation` 不作为排除依据。初筛不读取 `manual-skills.review.json`，未识别的 Principle 标题会在文本模式输出到 stderr（`--json` 模式放在 `warnings` 字段）。
 2. Agent 全量建议：agent 读取全部随包技能的 `SKILL.md` 正文（含初筛 `exclude` 的项，确认硬规则与分类无误），对照初筛信号逐项给出「同意进菜单 / 排除 + 一句原因」建议，向用户汇报。新增技能重点判断是否为独立的用户操作；已有结论的条目确认原因是否仍符合当前正文。
 3. 人工复审落盘：用户确认后，把每个随包技能写进 `scripts/manual-skills.review.json` 的 `accepted` 或 `rejected`（键为技能名，值为一句定稿原因），并同步其余两个字段（见下节）：`routingDigest` 取 `vpx scripts/manual-skills.ts` 文本报告末尾的 `Routing digest`，`indirect` 按当前跨技能引用核对。删除或改名的技能从所有记录中移除。
 4. 同步菜单目录与本地化：按定稿的 `accepted` 名单更新 `src/client/skills/catalogue.ts` 的 `MANUAL_SKILLS`，使名单与 `accepted` 完全一致，`description` 保持上游原文并分配合适的 `group`。在 `src/client/locales/skills.ts` 同步各条目的 `purpose` 与中文完整 `description`，用途用一句话说明技能做什么、关键信息放在开头。已有随包描述变化时先读技能正文再核对各语言版本。
