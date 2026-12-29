@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -81,11 +81,20 @@ describe("release notes scripts", () => {
   it("runs through pnpm run scripts even when node_modules/.bin is not on PATH (GitHub runner run-step)", () => {
     const runnerBin = join(ROOT, "runner-bin");
     mkdirSync(runnerBin, { recursive: true });
-    execFileSync("ln", ["-sf", process.execPath, join(runnerBin, "node")]);
     const pnpmPath = execFileSync("bash", ["-lc", "command -v pnpm"], {
       encoding: "utf8",
     }).trim();
-    execFileSync("ln", ["-sf", pnpmPath, join(runnerBin, "pnpm")]);
+    // Wrapper scripts instead of symlinks: pnpm's shim resolves ../global relative to itself.
+    writeFileSync(
+      join(runnerBin, "node"),
+      `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} "$@"\n`,
+      { mode: 0o755 },
+    );
+    writeFileSync(
+      join(runnerBin, "pnpm"),
+      `#!/bin/sh\nexec ${JSON.stringify(realpathSync(pnpmPath))} "$@"\n`,
+      { mode: 0o755 },
+    );
     const check = spawnSync("pnpm", ["run", "release-notes:check"], {
       cwd: process.cwd(),
       encoding: "utf8",
