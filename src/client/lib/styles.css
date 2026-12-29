@@ -414,3 +414,235 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.pstack-release-modal {
+  width: min(760px, 100%);
+  height: min(720px, 100%);
+  max-height: 100%;
+}
+.pstack-release-modal-content {
+  flex: 1;
+  min-height: 0;
+  color: var(--dsw-alias-label-primary);
+}
+.pstack-release-modal-content > div:last-child {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.pstack-release-dialog-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+  overflow: hidden;
+}
+/* Release tab owns its scrolling so the version/language toolbar never scrolls or lets text behind it. */
+.pstack-release-host {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.pstack-release-host > [role="tabpanel"][hidden] {
+  display: none;
+}
+.pstack-release-host > [role="tabpanel"]:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.pstack-release-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 12px;
+}
+.pstack-release-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.pstack-release-github-link {
+  color: var(--dsw-alias-link);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.pstack-release-github-link:hover {
+  text-decoration: underline;
+}
+.pstack-release {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.pstack-release-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-settings-card-stroke);
+}
+.pstack-release-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.pstack-release-version-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.pstack-release-version-trigger {
+  height: 32px;
+  padding: 0 10px 0 12px;
+  gap: 8px;
+  color: var(--dsw-alias-label-secondary);
+}
+.pstack-release-version-title {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 650;
+  letter-spacing: -0.1px;
+  color: var(--dsw-alias-label-primary);
+}
+.pstack-release-context-hint {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.pstack-release-lang-toggle {
+  flex: none;
+}
+.pstack-release-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+.pstack-release-menu-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pstack-release-menu-migration {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--dsw-alias-status-warning, #d97706);
+}
+.pstack-release-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pstack-release-fallback,
+.pstack-release-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.pstack-release-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pstack-release-markdown .pstack-release-section + .pstack-release-section {
+  margin-top: 14px;
+}
+.pstack-release-markdown section p {
+  margin: 6px 0;
+}
+.pstack-release-heading-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pstack-release-heading-inner svg {
+  color: var(--dsw-alias-label-secondary);
+  flex: none;
+}
+.pstack-release-section-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+/* MarkdownText defaults h3 to large document spacing; release sections need
+   compact note typography inside this bounded reader. */
+.pstack-release-markdown {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pstack-release-markdown h1,
+.pstack-release-markdown h2,
+.pstack-release-markdown h3 {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.pstack-release-markdown > :first-child,
+.pstack-release-markdown h3:first-child {
+  margin-top: 0;
+}
+.pstack-release-markdown p {
+  margin: 0 0 6px;
+}
+.pstack-release-markdown ul,
+.pstack-release-markdown ol {
+  margin: 0;
+  padding-left: 18px;
+}
+.pstack-release-markdown li + li {
+  margin-top: 6px;
+}
+.pstack-release-markdown pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.pstack-release-markdown code {
+  font-family: var(--ds-font-family-code);
+  overflow-wrap: anywhere;
+}
+.pstack-release-markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (width <= 600px) {
+  .pstack-release-toolbar {
+    align-items: flex-start;
+  }
+  .pstack-release-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .pstack-release-footer-actions {
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+}

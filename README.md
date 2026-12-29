@@ -292,6 +292,15 @@ Releases are grouped by supported DSH range. Each table lists the dsh-pstack rel
 
 Older DSH baselines move to [compatibility history](./docs/compatibility-history.md).
 
+After an upgrade, the plugin also shows the new release notes in a dialog once. Read release notes for any version on [GitHub Releases](https://github.com/l246804/dsh-pstack/releases), or reopen them in the plugin under **Plugins → Installed plugins → pstack → Configure → Release notes**.
+
+<details>
+<summary>View the release notes dialog screenshot</summary>
+
+![Release notes dialog after an upgrade](./assets/release-notes-dialog.png)
+
+</details>
+
 ## 🔗 Friendly links
 
 - [LinuxDo - 新的理想型社区](https://linux.do/)

@@ -11,7 +11,7 @@
 
 ## 根补丁逐行结论
 
-根补丁 34 行的插件入口均可解析。配置通过对应插件导出的 `Config` 或本仓配置解析器核查，无配置行按默认装配检查；三组技能目录由实际安装后的插件加载验证。同结论的行按 `preset-*` 归组，`preset-*` 指 `preset-poteto-agent`、`preset-comment-sicko`、`preset-readonly` 三条同名子行。表中省略官方包的 `@deepseek-ai/` 前缀，含 `!!js` 的表达式在 schema 检查中仅作为字符串处理。
+根补丁 35 行的插件入口均可解析。配置通过对应插件导出的 `Config` 或本仓配置解析器核查，无配置行按默认装配检查；三组技能目录由实际安装后的插件加载验证。同结论的行按 `preset-*` 归组，`preset-*` 指 `preset-poteto-agent`、`preset-comment-sicko`、`preset-readonly` 三条同名子行。表中省略官方包的 `@deepseek-ai/` 前缀，含 `!!js` 的表达式在 schema 检查中仅作为字符串处理。
 
 补丁行引用的 `@deepseek-ai/dsh-persona`、`@deepseek-ai/dsh-skill-filesystem` 和 `@deepseek-ai/dsh-tool-*` 由 DSH 宿主提供。新增或替换行时按宿主包清单核对包名与入口。`pnpm peers check` 检查工作区依赖图中的 peer 缺失和版本不匹配。
 
@@ -21,6 +21,7 @@
 | `pstack-skills`、`pstack-vendored-skills`、`pstack-authored-skills` | `dsh-skill-filesystem` | 三个独立 provider 与其 `dist/pstack/skills`、`dist/skills/vendored`、`dist/skills/authored` 目录有效；各自 `providerName`、默认根禁用、监听禁用成立。 |
 | `pstack-models` | `dsh-pstack/models` | `llm`、`tools` 注入与工具注册契约有效。 |
 | `pstack-role-service` | `dsh-pstack/role-service` | `llm`、`typert`、`pstackHome` 注入有效；真实 UI 可读取角色。 |
+| `pstack-release-notes` | `dsh-pstack/release-notes-service` | `typert`、`pstackHome` 注入有效；无配置字段；提供 `pstackReleaseNotes` Remote 供升级弹窗与发布说明标签页调用。 |
 | `pstack-role-catalog` | `dsh-pstack/role-catalog` | 角色工具注册和模型目录契约有效。 |
 | `pstack-subagent` | `dsh-pstack/subagent` | `provider: spawn`、`maxDepth: 2`、装载期深度能力检查与 `systemPrompt` 深度提示均与官方委派服务契约一致。 |
 | `pstack-poteto-toggle` | `dsh-pstack/poteto-toggle` | 提示、投影、sidecar 服务有效；限制覆盖 native/PTC，支持延迟注册和插件重载。 |
@@ -38,7 +39,7 @@
 
 宿主 base/preset 组合仍提供 `tools`、`fs`、`shell`、`shellEnv`、`subprocess`、`workingDirectory`、`systemPrompt`、`jobs`、`web`、`agents`、`subagents` 等依赖。官方 Web 装配将 slots/primitives/dockkit 作为 immediate 插件在 renderer 前加载；本包 `dsh.client.inject: []` 与 Client 的 `remote`、`slots`、`locale` 依赖仍成立。依赖包归属规则不改变官方包解析，随包依赖不是插件行。
 
-本次按 `0.4.0-rc.1` 的包 `Config` 复核，上表配置字段均仍存在；`dsh-tool-fs` 的 `applyPatch` 默认跟随 `edit`，`write: false`、`edit: false` 同时阻止 `apply_patch`，`dsh-tool-fs-search` 与 `dsh-tool-todo` 的必填字段未变。根补丁无需增删行。
+按 `0.4.0-rc.1` 的包 `Config` 复核，上表官方配置字段均仍存在；`dsh-tool-fs` 的 `applyPatch` 默认跟随 `edit`，`write: false`、`edit: false` 同时阻止 `apply_patch`，`dsh-tool-fs-search` 与 `dsh-tool-todo` 的必填字段未变。
 
 ## 官方变更落点
 

@@ -292,6 +292,15 @@ dsh-pstack 的 DSH 相关包的 peer 版本固定为构建时的 DSH 基线。�
 
 更早的 DSH 基线移到[兼容历史](./docs/compatibility-history.zh.md)。
 
+升级插件后也会自动弹出一次更新说明。各版本发布说明也可在 [GitHub Releases](https://github.com/l246804/dsh-pstack/releases) 查看，或在插件内打开 **插件 → 已安装插件 → pstack 工作流 → 配置 → 发布说明** 回看。
+
+<details>
+<summary>查看升级后的发布说明弹窗截图</summary>
+
+![升级后的发布说明弹窗](./assets/release-notes-dialog.png)
+
+</details>
+
 ## 🔗 友情链接
 
 - [LinuxDo - 新的理想型社区](https://linux.do/)

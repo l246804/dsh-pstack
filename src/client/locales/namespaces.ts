@@ -6,4 +6,5 @@ export const NS = {
   roles: "pstack.roles",
   poteto: "pstack.poteto",
   skills: "pstack.skills",
+  release: "pstack.release",
 } as const;

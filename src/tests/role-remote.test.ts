@@ -33,11 +33,17 @@ describe("pstack role Remote contribution", () => {
       "pstackPotetoMaintenance/scanLegacySessions",
       "pstackPotetoMaintenance/queueLegacyRepair",
       "pstackPotetoMaintenance/consumeLegacyRepairResult",
+      "pstackReleaseNotes/getReleaseStatus",
+      "pstackReleaseNotes/readReleaseNotes",
+      "pstackReleaseNotes/acknowledgeRelease",
     ]);
     for (const descriptor of pstackHostContribution.invocations) {
-      expect(["pstackRoles", "pstackPotetoMode", "pstackPotetoMaintenance"]).toContain(
-        descriptor.service,
-      );
+      expect([
+        "pstackRoles",
+        "pstackPotetoMode",
+        "pstackPotetoMaintenance",
+        "pstackReleaseNotes",
+      ]).toContain(descriptor.service);
       expect(descriptor.invocation.kind).toBe("direct");
     }
   });

@@ -10,8 +10,12 @@ import type {} from "@deepseek-ai/dsh-client-ui-renderer/client";
 import type {} from "@deepseek-ai/dsh-client-ui-settings/client";
 import type {} from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-plugin-manager/client";
+import type {} from "@deepseek-ai/dsh-client-ui-layout/client";
+import type {} from "@deepseek-ai/dsh-client-connection/client";
+import type {} from "@deepseek-ai/dsh-plugin-manager/types";
 
 import { pstackClientRemote } from "../shared/remote.ts";
+import type { PstackReleaseNotesNamespace } from "../release-notes/remote.ts";
 import type { PstackRolesNamespace } from "../roles/role-remote.ts";
 import { type PstackPotetoMaintenanceNamespace } from "../poteto/maintenance-remote.ts";
 import { type PstackPotetoModeNamespace } from "../poteto/remote.ts";
@@ -27,6 +31,11 @@ import type { PluginManagerApi } from "./pages/RecommendedPluginsPage.tsx";
 import type { RoleSettingsApi } from "./pages/RoleSettingsPage.tsx";
 import type { PotetoSettingsApi } from "./pages/GeneralSettingsPage.tsx";
 import type { MaintenanceSettingsApi } from "./pages/MaintenanceSettingsPage.tsx";
+import {
+  createReleaseController,
+  registerReleaseNotesOverlay,
+} from "./release/ReleaseNotesDialog.tsx";
+import type { ReleaseNotesApi } from "./release/types.ts";
 
 export const stylesheets = {
   "styles.css": { text: () => css },
@@ -69,6 +78,10 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   ctx.effect(() => ctx.locale.register(NS.roles, catalogs.roles), "pstack-config.locale.roles");
   ctx.effect(() => ctx.locale.register(NS.poteto, catalogs.poteto), "pstack-config.locale.poteto");
   ctx.effect(() => ctx.locale.register(NS.skills, catalogs.skills), "pstack-skills.locale");
+  ctx.effect(
+    () => ctx.locale.register(NS.release, catalogs.release),
+    "pstack-config.locale.release",
+  );
   ctx.slots.inject("conversation.input.left", () =>
     ctx.slots.register(
       { name: "conversation.input.left", id: "pstack-skills", locale: NS.skills },
@@ -206,6 +219,56 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
 
   // `$mount` above installs the namespace, so its dependency is declared only now.
   // Injecting before the await would resolve against a namespace that does not exist yet.
+  type ReleaseRemote = PstackReleaseNotesNamespace["pstackReleaseNotes"];
+  let releaseRemote: ReleaseRemote | undefined;
+  ctx.inject(["remote:pstackReleaseNotes"], (scope: Context) => {
+    releaseRemote = (scope.remote as ClientRemote & PstackReleaseNotesNamespace).pstackReleaseNotes;
+    return () => {
+      releaseRemote = undefined;
+    };
+  });
+  const readReleaseRemote = (): ReleaseRemote => {
+    if (releaseRemote === undefined) throw new Error(commonT("notAvailable"));
+    return releaseRemote;
+  };
+  const releaseNotesApi: ReleaseNotesApi = {
+    getReleaseStatus: async () => unwrap(await readReleaseRemote().getReleaseStatus()),
+    readReleaseNotes: async (versions) =>
+      unwrap(await readReleaseRemote().readReleaseNotes({ versions })),
+    acknowledgeRelease: async (version) => {
+      unwrap(await readReleaseRemote().acknowledgeRelease({ version }));
+    },
+  };
+  const releaseLocale = {
+    subscribeLocale: (listener: () => void) => ctx.locale.subscribe(listener),
+    getActiveLocale: () => ctx.locale.getLocale().active,
+  };
+  const releaseController = createReleaseController(releaseNotesApi, (onInvalidate) => {
+    const disposePlugin = ctx.remote.$on("plugin-manager/changed", () => onInvalidate());
+    const disposeConnection = ctx.on("connection/reset", () => onInvalidate());
+    return () => {
+      disposePlugin();
+      disposeConnection();
+    };
+  });
+  ctx.effect(() => {
+    const disposeInvalidations = releaseController.bindInvalidations();
+    void releaseController.refresh();
+    return () => {
+      disposeInvalidations();
+      releaseController.dispose();
+    };
+  }, "pstack.release.controller");
+  ctx.effect(
+    () =>
+      registerReleaseNotesOverlay(ctx, {
+        controller: releaseController,
+        api: releaseNotesApi,
+        ...releaseLocale,
+      }),
+    "pstack.release.overlay",
+  );
+
   ctx.inject(["remote:pstackRoles"], (scope: Context) => {
     const pstack = (scope.remote as ClientRemote & PstackRolesNamespace).pstackRoles;
     if (pstack === undefined) return;
@@ -238,6 +301,8 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
           potetoSettingsApi,
           maintenanceApi,
           translations,
+          releaseNotesApi,
+          releaseLocale,
         ),
       ),
     );

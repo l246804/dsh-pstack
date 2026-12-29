@@ -5,8 +5,14 @@ import { REMOTE_PACKAGE, remoteInfo } from "../lib/typert-method.ts";
 import { pstackRolesRemote } from "../roles/role-remote.ts";
 import { pstackPotetoRemote } from "../poteto/remote.ts";
 import { pstackPotetoMaintenanceRemote } from "../poteto/maintenance-remote.ts";
+import { pstackReleaseNotesRemote } from "../release-notes/remote.ts";
 
-const remotes = [pstackRolesRemote, pstackPotetoRemote, pstackPotetoMaintenanceRemote];
+const remotes = [
+  pstackRolesRemote,
+  pstackPotetoRemote,
+  pstackPotetoMaintenanceRemote,
+  pstackReleaseNotesRemote,
+];
 export const pstackClientRemote: TypertRemoteInfo = remoteInfo(
   remotes.flatMap((remote) => remote.descriptors),
 );

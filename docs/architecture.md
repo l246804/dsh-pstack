@@ -10,14 +10,14 @@
 
 | 模块 | 入口与边界 |
 | --- | --- |
-| Host | `src/index.ts` 先迁移用户目录，再注册唯一 Host face。角色、开关与旧日志维护各自定义 Remote 描述符，`src/shared/remote.ts` 聚合契约，协议模块独立于 Host 实现。 |
+| Host | `src/index.ts` 先迁移用户目录，再注册唯一 Host face。角色、开关与旧日志维护各自定义 Remote 描述符，`src/shared/remote.ts` 聚合契约，协议模块独立于 Host 实现。发布说明由 `src/release-notes-service.ts` 提供 `pstackReleaseNotes` Remote，启动时缓存运行版本 `activeVersion` 与 `package.json` 仓库地址，读取 `docs/releases/` 归档、改写相对链接并按 `settings.json`/`models.json` 是否存在区分全新安装、读写 `lastSeenReleaseVersion`；纯格式、提示策略与 wire 契约在 `src/release-notes/`。 |
 | 发现 | `src/models.ts`、`src/role-catalog.ts` 分别从实时 DSH 服务和角色配置提供只读目录。目录查询在 `src/models/discovery.ts`，由工具入口和角色服务共同调用；共享模型结构在 `src/models/catalogue.ts`。 |
 | 角色 | `src/roles/role-manifest.ts` 驱动角色目录、文件解析、设置页和 `pstack_roles`。修改角色时核对上游来源和测试。角色、路由、预算规划与文件编辑分离。 |
 | 存储 | `src/pstack/home.ts` 定义路径。`src/compat/` 在服务初始化时迁移旧位置和格式，`role-values.ts` 归一化仍支持的旧值。日常只读当前文件。`src/pstack/settings.ts` 管理全局默认设置，`config-lock.ts` 为设置、角色编辑和启动迁移提供同一套文件锁。 |
 | 会话设置与工作流 | `src/poteto-toggle.ts` 负责 Remote、生命周期装配、Poteto 提示和工具限制；`src/poteto/checkpoint-lifecycle.ts` 管理检查点配置、提醒上下文、事件及待完成的 sidecar 写入。`src/pstack/subagent-model-restriction.ts` 独立管理子代理模型限制，`agent-team-settings.ts` 通过宿主配置编辑器访问 Agent Teams 默认值。Poteto 开关、子代理模型限制和检查点配置的默认值存于 `$DSH_HOME/pstack/settings.json`。这些会话设置和提醒进度按会话写入 DSH `storageDomain` 的 sidecar。支持 Poteto 的主会话缺少检查点配置时，加载时尝试补存当前默认值。写入失败时使用默认值，下次读取检查点配置时重试。 |
 | 旧日志 | 开关服务打开 sidecar 后挂载 `src/poteto/maintenance-service.ts`，等待修复再注册投影。该子服务及 `maintenance.ts` 负责维护 Remote、修复队列和日志转换，随开关服务卸载。 |
 | Preset | `src/preset.ts` 注册装配组合，`src/readonly.ts` 使用宿主只读策略。文案在 `src/client/locales/` 或 `src/presets/preset-copy.ts`。 |
-| Client | `src/client/index.ts` 通过 `plugins.detail.actions` 打开配置对话框，通过 `conversation.input.left` 提供手动技能选择器。`pages/`、`roles/` 管理配置交互和草稿，`skills/` 维护已复核的手动技能目录与插入逻辑，`components/` 组合宿主 primitives。技能命令经宿主 `InputActions` 写入草稿，角色及工作流数据走 Remote，关联插件管理使用可选宿主接口。 |
+| Client | `src/client/index.ts` 通过 `plugins.detail.actions` 打开配置对话框，通过 `conversation.input.left` 提供手动技能选择器。`pages/`、`roles/` 管理配置交互和草稿，`skills/` 维护已复核的手动技能目录与插入逻辑，`components/` 组合宿主 primitives。技能命令经宿主 `InputActions` 写入草稿，角色及工作流数据走 Remote，关联插件管理使用可选宿主接口。`src/client/release/` 提供 `shell.overlay` 升级发布说明弹窗与配置弹窗「发布说明」标签页，经 `src/client/index.ts` 装配并通过 `pstackReleaseNotes` Remote 读取与确认。 |
 
 ### 角色配置与委派
 
@@ -51,7 +51,7 @@
 
 - 日常运行 `vpx scripts/release-metadata.ts` 只同步各语言 README 徽标。DSH 显示当前 `engines.dsh` 完整范围，pstack 显示兼容表最新发布行打包的版本，允许上游 pin 先行。
 - `vp run metadata:check` 只读核对徽标与兼容表。当前范围尚无发布组时标为待发布，仍检查两个徽标。
-- 各语言 README 的兼容表和 `docs/compatibility-history*.md` 由发布钩子维护。兼容表按 DSH 范围分组，组内每个发布版本各占一行，新版本追加而不覆盖同系列旧行；根 README 只保留最新三个范围，更早的分组归档。日常维护、文档审查和基线升级不得手动修改已发布记录，也不得调用 `syncReleaseMetadata` 补写待发布行。`scripts/release.sh` 使用已确认的根 `RELEASE.md`。[发布说明指南](./release-notes.md)
+- 各语言 README 的兼容表和 `docs/compatibility-history*.md` 由发布钩子维护。兼容表按 DSH 范围分组，组内每个发布版本各占一行，新版本追加而不覆盖同系列旧行；根 README 只保留最新三个范围，更早的分组归档。日常维护、文档审查和基线升级不得手动修改已发布记录，也不得调用 `syncReleaseMetadata` 补写待发布行。发布说明在写作阶段定稿提交到 `docs/releases/<version>.md` 与 `docs/releases/<version>.zh.md`，`scripts/release.sh` 与 `bump.config.ts` 的 `execute` 钩子在升版提交前校验目标版本归档已提交且无未提交改动，并将兼容表、历史归档、徽标与目标版本归档纳入同一个 release commit 和 tag（bumpp 不改写归档正文），tag 后不再有删除归档的清理提交。`vp run release <version> -- --dry-run` 只做只读门禁与预演，不调用 bumpp 也不写文件。`scripts/release-notes.ts` 从 tag 中的归档组装 GitHub Release 双语正文。[发布说明指南](./release-notes.md) 与 [ADR-0022](./adr/0022-ship-release-notes-and-prompt-after-upgrade.md)
 
 ## Playground runner
 

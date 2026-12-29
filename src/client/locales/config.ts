@@ -8,6 +8,7 @@ const en = {
   tabRoles: "Role models",
   tabGeneral: "General",
   tabMaintenance: "Repair",
+  tabRelease: "Release notes",
   maintenanceTitle: "Legacy session repair (poteto/mode)",
   maintenanceDescription:
     "Older versions wrote the Poteto switch as a poteto/mode session event. New DSH builds reject this unknown event and refuse to load the session history. Scan, clear the checkbox on any session you want to keep untouched, then repair the rest after restarting DSH.",
@@ -45,6 +46,7 @@ const zh = {
   tabRoles: "角色模型",
   tabGeneral: "通用",
   tabMaintenance: "修复",
+  tabRelease: "发布说明",
   maintenanceTitle: "旧会话修复（poteto/mode）",
   maintenanceDescription:
     "旧版本的 Poteto 开关曾写成 poteto/mode 会话事件。新版 DSH 读到这个未知事件会拒绝加载整份会话历史。扫描后取消勾选不想修复的会话，其余会话在重启 DSH 后自动修复。",
