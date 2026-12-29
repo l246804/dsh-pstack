@@ -13,6 +13,7 @@ export interface CoverageReview {
   indirect: readonly { from: string; to: string; reason: string }[];
   excluded: Readonly<Record<string, string>>;
   described: readonly { name: string; reason: string }[];
+  manual: readonly { name: string; reason: string }[];
 }
 
 interface Mention {
@@ -208,10 +209,33 @@ export function auditManualSkills(
         );
     }
   }
+  const manualRecords = new Set<string>();
+  for (const entry of review.manual) {
+    if (manualRecords.has(entry.name)) {
+      errors.push(
+        `Manual record ${entry.name} is listed more than once; remove the duplicate from scripts/manual-skills.review.json`,
+      );
+    }
+    manualRecords.add(entry.name);
+    if (!selected.has(entry.name)) {
+      errors.push(
+        `Manual record ${entry.name} is not in src/client/skills/catalogue.ts; remove it from scripts/manual-skills.review.json`,
+      );
+    }
+    if (!entry.reason.trim()) {
+      errors.push(`${entry.name}: add a manual reason in scripts/manual-skills.review.json`);
+    }
+  }
+  for (const skill of manual) {
+    if (!manualRecords.has(skill.name)) {
+      errors.push(`${skill.name}: add a manual reason in scripts/manual-skills.review.json`);
+    }
+  }
   const rows = skills.map((skill) => {
     const workflowEvidence = workflow.get(skill.name)!;
     const exclusion = review.excluded[skill.name];
     const described = review.described.find((entry) => entry.name === skill.name)?.reason;
+    const manualReason = review.manual.find((entry) => entry.name === skill.name)?.reason;
     const destinations =
       Number(selected.has(skill.name)) +
       Number(workflowEvidence.length > 0) +
@@ -229,7 +253,7 @@ export function auditManualSkills(
         : workflowEvidence.length > 0
           ? "workflow"
           : "unreviewed";
-    return { ...skill, destination, workflowEvidence, exclusion, described };
+    return { ...skill, destination, workflowEvidence, exclusion, described, manualReason };
   });
   return { routingDigest, skills: rows, errors };
 }

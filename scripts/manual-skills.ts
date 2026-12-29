@@ -17,9 +17,14 @@ if (json) console.log(JSON.stringify(report, null, 2));
 else {
   for (const skill of report.skills) {
     const evidence = skill.workflowEvidence[0];
-    console.log(
-      `${skill.destination.padEnd(10)} /${skill.name}${skill.exclusion ? ` — ${skill.exclusion}` : evidence ? ` — ${evidence.path}:${evidence.line}` : ""}`,
-    );
+    const detail = skill.exclusion
+      ? ` — ${skill.exclusion}`
+      : evidence
+        ? ` — ${evidence.path}:${evidence.line}`
+        : "";
+    const reason =
+      skill.destination === "manual" && skill.manualReason ? ` — ${skill.manualReason}` : "";
+    console.log(`${skill.destination.padEnd(10)} /${skill.name}${detail}${reason}`);
   }
   console.log(
     `\n${report.skills.length} bundled skills; ${report.skills.filter((skill) => skill.destination === "manual").length} manual entries.`,
