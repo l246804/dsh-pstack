@@ -20,11 +20,11 @@
   "manual": [
     {
       "name": "poteto-mode",
-      "reason": "开启 pstack 工作流会话的唯一入口，disable-model-invocation: true 使工作流不会自动调起，只能由用户从菜单选择。"
+      "reason": "开启 pstack 工作流会话的入口，工作流不会把自身当作自动步骤调起，需要用户从菜单或 /poteto-mode 启动。"
     },
     {
       "name": "poteto-help",
-      "reason": "用户带着 pstack 用法问题求助的内建入口，disable-model-invocation: true，只能由用户主动发起。"
+      "reason": "用户带着 pstack 用法问题求助的内建入口，由用户主动发起，工作流不会自动调起。"
     },
     {
       "name": "setup-pstack",
