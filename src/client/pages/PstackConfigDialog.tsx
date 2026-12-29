@@ -139,7 +139,12 @@ export function PstackConfigDialog(props: PstackConfigDialogProps): ReactElement
         onChange={selectTab}
         items={[tabItem(CONFIG_TABS[0]), ...CONFIG_TABS.slice(1).map(tabItem)]}
       />
-      <main className="pstack-body pstack-scroll" inert={waitingForSave}>
+      <main
+        className={
+          tab === "release" ? "pstack-body pstack-release-host" : "pstack-body pstack-scroll"
+        }
+        inert={waitingForSave}
+      >
         {CONFIG_TABS.map(([value]) => (
           <div
             key={value}
