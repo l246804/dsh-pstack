@@ -356,7 +356,7 @@ export function ReleaseNotesContent(props: ReleaseNotesContentProps): ReactEleme
           {language === "zh" ? "English" : "中文"}
         </Button>
       </div>
-      {body}
+      <div className="pstack-release-scroll">{body}</div>
     </div>
   );
 }
