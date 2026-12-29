@@ -32,11 +32,11 @@ export const DISMISSED_SESSION_PREFIX = "dsh-pstack:release-dismissed:";
 const GITHUB_RELEASES_BASE = "https://github.com/l246804/dsh-pstack/releases/tag/v";
 const DIALOG_SELECTOR = '[role="dialog"][aria-modal="true"]';
 
-export interface ReleaseControllerSnapshot {
+interface ReleaseControllerSnapshot {
   readonly status: ReleaseStatus | undefined;
 }
 
-export interface ReleaseController {
+interface ReleaseController {
   readonly getSnapshot: () => ReleaseControllerSnapshot;
   readonly subscribe: (listener: () => void) => () => void;
   readonly refresh: () => Promise<void>;
@@ -155,7 +155,7 @@ interface OpenReleaseState {
   readonly initialDocuments: readonly ReleaseNoteDocument[];
 }
 
-export type ReleaseNotesDialogProps = PropsRuntime<"shell.overlay"> &
+type ReleaseNotesDialogProps = PropsRuntime<"shell.overlay"> &
   PropsLocale<"pstack.release"> & {
     readonly controller: ReleaseController;
     readonly api: ReleaseNotesApi;

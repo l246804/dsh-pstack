@@ -30,9 +30,9 @@ import type { ReleaseKey } from "../locales/release.ts";
 import type { Translate } from "../locales/index.ts";
 import { otherLanguage, type ReleaseNotesApi } from "./types.ts";
 
-export type ReleaseTranslate = Translate<ReleaseKey>;
+type ReleaseTranslate = Translate<ReleaseKey>;
 
-export interface ReleaseNotesContentProps {
+interface ReleaseNotesContentProps {
   readonly api: ReleaseNotesApi;
   readonly language: ReleaseNotesLanguage;
   readonly onLanguageChange: (language: ReleaseNotesLanguage) => void;

@@ -79,7 +79,7 @@ const USER_SCOPES = [
 
 const INTERNAL_SCOPES = ["playground", "native", "release", "ci", "deps", "docs", "repo"] as const;
 
-export type ReleaseScope = (typeof USER_SCOPES)[number] | "dsh" | (typeof INTERNAL_SCOPES)[number];
+type ReleaseScope = (typeof USER_SCOPES)[number] | "dsh" | (typeof INTERNAL_SCOPES)[number];
 
 const USER_SECTIONS: readonly SectionId[] = ["upgrade", "added", "changed", "fixed"];
 const INTERNAL_SECTIONS: readonly SectionId[] = ["internal"];
@@ -111,7 +111,7 @@ interface ReleaseItem {
   readonly text: string;
 }
 
-export interface ReleaseSection {
+interface ReleaseSection {
   readonly id: SectionId;
   readonly heading: string;
   readonly body: string;

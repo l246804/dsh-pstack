@@ -42,7 +42,7 @@ export function sortVersionsDesc(versions: readonly string[]): string[] {
   return [...versions].sort((left, right) => compareVersions(right, left));
 }
 
-export type ReleasePromptDecision =
+type ReleasePromptDecision =
   | { readonly kind: "none" }
   | { readonly kind: "baseline"; readonly version: string }
   | {

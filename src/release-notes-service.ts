@@ -34,12 +34,12 @@ import type {
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Most recent acknowledgement result returned by {@link ReleaseNotesCatalog.acknowledgeRelease}. */
-export interface AcknowledgeReleaseResult {
+interface AcknowledgeReleaseResult {
   readonly recorded: boolean;
   readonly lastSeenVersion: string | null;
 }
 
-export interface ReleaseNotesCatalogOptions {
+interface ReleaseNotesCatalogOptions {
   /** Package root holding `package.json` and `docs/releases/`. Defaults to this package. */
   readonly rootDir?: string;
   /** Settings file to read and write. Defaults to the pstack settings path. */

@@ -10,11 +10,12 @@ import {
   type ReleaseNotesLanguage,
 } from "../../src/release-notes/format.ts";
 import { compareVersions, isReleaseVersion } from "../../src/release-notes/policy.ts";
+import { RELEASE_NOTES_LANGUAGES } from "../../src/release-notes/format.ts";
 
 export const RELEASE_NOTES_DIR = "docs/releases";
 const REPOSITORY_URL = "https://github.com/l246804/dsh-pstack";
 
-export function releaseNotesDirectory(root: string): string {
+function releaseNotesDirectory(root: string): string {
   return join(root, RELEASE_NOTES_DIR);
 }
 
@@ -22,7 +23,7 @@ export function releaseNotesFileName(version: string, language: ReleaseNotesLang
   return `${version}${language === "zh" ? ".zh" : ""}.md`;
 }
 
-export function releaseNotesFilePath(
+function releaseNotesFilePath(
   root: string,
   version: string,
   language: ReleaseNotesLanguage,
@@ -30,7 +31,7 @@ export function releaseNotesFilePath(
   return join(root, RELEASE_NOTES_DIR, releaseNotesFileName(version, language));
 }
 
-export function parseReleaseNotesFileName(
+function parseReleaseNotesFileName(
   name: string,
 ): { readonly version: string; readonly language: ReleaseNotesLanguage } | null {
   if (!name.endsWith(".md")) return null;
@@ -88,7 +89,7 @@ interface ReleaseNotesPair {
 /** Validate one archived version: both files exist, pass per-language rules, and align. */
 function validateReleaseNotesPair(root: string, version: string): ReleaseNotesPair {
   const parsed = {} as Record<ReleaseNotesLanguage, ParsedReleaseNotes>;
-  for (const language of ["en", "zh"] as const) {
+  for (const { id: language } of RELEASE_NOTES_LANGUAGES) {
     const name = releaseNotesFileName(version, language);
     const path = releaseNotesFilePath(root, version, language);
     if (!existsSync(path)) throw new Error(`${RELEASE_NOTES_DIR}/${name} is missing`);
@@ -208,7 +209,7 @@ function runGit(root: string, args: string[]): GitResult {
 /** Require both language files to be tracked in git and unchanged since HEAD. */
 export /** Require both language files to be tracked in git and unchanged since HEAD. */
 function assertReleaseNotesCommitted(root: string, version: string): void {
-  for (const language of ["en", "zh"] as const) {
+  for (const { id: language } of RELEASE_NOTES_LANGUAGES) {
     const path = `${RELEASE_NOTES_DIR}/${releaseNotesFileName(version, language)}`;
     if (runGit(root, ["ls-files", "--error-unmatch", "--", path]).status !== 0) {
       throw new Error(`${path} is not tracked. Commit it before releasing so the tag includes it.`);

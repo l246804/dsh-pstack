@@ -6,7 +6,7 @@ import type { ReleaseNotesLanguage } from "../../release-notes/format.ts";
 import { ReleaseNotesContent, releaseCatalogT } from "./ReleaseNotesContent.tsx";
 import { resolveDefaultLanguage, type ReleaseNotesApi } from "./types.ts";
 
-export interface ReleaseNotesTabProps {
+interface ReleaseNotesTabProps {
   readonly api: ReleaseNotesApi;
   readonly subscribeLocale: (listener: () => void) => () => void;
   readonly getActiveLocale: () => string;
