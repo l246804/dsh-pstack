@@ -203,6 +203,63 @@ describe("manual skill coverage and upstream review", () => {
     );
   });
 
+  it("requires every manual entry to record a non-empty reason", () => {
+    const dropped = auditManualSkills(
+      documents,
+      { ...review, manual: review.manual.filter((entry) => entry.name !== "bro") },
+      MANUAL_SKILLS,
+    );
+    expect(dropped.errors).toContain(
+      "bro: add a manual reason in scripts/manual-skills.review.json",
+    );
+    const emptied = auditManualSkills(
+      documents,
+      {
+        ...review,
+        manual: review.manual.map((entry) =>
+          entry.name === "bro" ? { ...entry, reason: "" } : entry,
+        ),
+      },
+      MANUAL_SKILLS,
+    );
+    expect(emptied.errors).toContain(
+      "bro: add a manual reason in scripts/manual-skills.review.json",
+    );
+  });
+
+  it("rejects manual records outside the catalogue as stale", () => {
+    const stale = auditManualSkills(
+      documents,
+      { ...review, manual: [...review.manual, { name: "architect", reason: "workflow only" }] },
+      MANUAL_SKILLS,
+    );
+    expect(stale.errors).toContain(
+      "Manual record architect is not in src/client/skills/catalogue.ts; remove it from scripts/manual-skills.review.json",
+    );
+  });
+
+  it("rejects duplicate manual records", () => {
+    const duplicated = auditManualSkills(
+      documents,
+      { ...review, manual: [...review.manual, { name: "no-comments", reason: "duplicate" }] },
+      MANUAL_SKILLS,
+    );
+    expect(duplicated.errors).toContain(
+      "Manual record no-comments is listed more than once; remove the duplicate from scripts/manual-skills.review.json",
+    );
+  });
+
+  it("carries the recorded manual reason into manual report rows", () => {
+    const report = audit();
+    expect(report.skills.find((skill) => skill.name === "poteto-mode")?.manualReason).toBe(
+      review.manual.find((entry) => entry.name === "poteto-mode")?.reason,
+    );
+    expect(report.skills.find((skill) => skill.name === "no-comments")?.manualReason).toBe(
+      review.manual.find((entry) => entry.name === "no-comments")?.reason,
+    );
+    expect(report.skills.find((skill) => skill.name === "architect")?.manualReason).toBeUndefined();
+  });
+
   it("keeps indirect workflow evidence separate from the directory of commands", () => {
     const report = audit();
     expect(report.skills.find((skill) => skill.name === "typescript-best-practices")).toMatchObject(
