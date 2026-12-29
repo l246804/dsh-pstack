@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseOptions } from "./lib/cli.ts";
 import {
@@ -30,11 +29,13 @@ if (screen) {
     console.log(
       `\n${report.skills.length} bundled skills; ${excluded} exclude; ${report.skills.length - excluded} review.`,
     );
+    for (const warning of report.warnings) console.error(warning);
   }
 } else {
-  const review = JSON.parse(
-    readFileSync(new URL("./manual-skills.review.json", import.meta.url), "utf8"),
-  ) as ManualSkillsReview;
+  const { default: review }: { default: ManualSkillsReview } = await import(
+    "./manual-skills.review.json",
+    { with: { type: "json" } }
+  );
   const report = auditManualSkills(documents, review, MANUAL_SKILLS);
   if (json) console.log(JSON.stringify(report, null, 2));
   else {
@@ -46,6 +47,7 @@ if (screen) {
     console.log(
       `\n${report.skills.length} bundled skills; ${report.skills.filter((skill) => skill.menuDecision === "accepted").length} accepted; ${report.skills.filter((skill) => skill.menuDecision === "rejected").length} rejected.`,
     );
+    console.log(`Routing digest: ${report.routingDigest}`);
     for (const error of report.errors) console.error(error);
   }
   if (check && report.errors.length > 0) process.exitCode = 1;

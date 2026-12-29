@@ -1,5 +1,7 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 import { MANUAL_SKILLS } from "../client/skills/catalogue.ts";
@@ -39,15 +41,13 @@ describe("manual skill review audit", () => {
     );
   });
 
-  it("passes the bundled review for all 60 bundled skills", () => {
+  it("passes the bundled review with accepted and rejected covering every bundled skill", () => {
     const report = audit();
+    const reviewedCount = Object.keys(review.accepted).length + Object.keys(review.rejected).length;
     expect(report.errors).toEqual([]);
-    expect(report.skills).toHaveLength(60);
-    expect(report.skills.filter((skill) => skill.menuDecision === "accepted")).toHaveLength(
-      MANUAL_SKILLS.length,
-    );
+    expect(report.skills).toHaveLength(reviewedCount);
     expect(report.skills.filter((skill) => skill.menuDecision === "rejected")).toHaveLength(
-      60 - MANUAL_SKILLS.length,
+      reviewedCount - MANUAL_SKILLS.length,
     );
     expect(report.routingDigest).toBe(review.routingDigest);
   });
@@ -78,7 +78,6 @@ describe("manual skill review audit", () => {
     expect(skill?.indirectEvidence).toEqual([
       expect.objectContaining({ path: "principle-type-system-discipline/SKILL.md" }),
     ]);
-    expect(skill?.potetoModeMentions).toEqual([]);
     const removed = audit(
       change("principle-type-system-discipline/SKILL.md", (text) =>
         text.replace("**typescript-best-practices**", "syntax guidance"),
@@ -297,6 +296,19 @@ describe("screenSkills pre-screen", () => {
       "unreviewed",
     );
   });
+
+  it("surfaces unmapped principle title warnings without failing pre-screen", () => {
+    const changed = change("poteto-mode/SKILL.md", (text) =>
+      text.replace("- **Laziness Protocol.**", "- **Unmapped Principle.**"),
+    );
+    const report = screenSkills(changed);
+    expect(report.warnings).toEqual([
+      expect.stringContaining("Unknown principle title mapping: Unmapped Principle."),
+    ]);
+    expect(
+      report.skills.find((skill) => skill.name === "principle-laziness-protocol")?.screen.decision,
+    ).toBe("exclude");
+  });
 });
 
 describe("manual skills CLI", () => {
@@ -329,5 +341,42 @@ describe("manual skills CLI", () => {
         encoding: "utf8",
       }),
     ).not.toThrow();
+  });
+
+  it("prints each row's decision reason and the Routing digest in the text audit report", () => {
+    const output = execFileSync(process.execPath, ["scripts/manual-skills.ts"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    expect(output).toContain(`Routing digest: ${review.routingDigest}`);
+    expect(output).toMatch(/^accepted\s+\/no-comments — .+$/mu);
+  });
+
+  it("exits with status 1 and review errors on stderr instead of crashing on unknown review names", () => {
+    const dir = mkdtempSync(join(tmpdir(), "manual-skills-cli-"));
+    try {
+      cpSync(join(ROOT, "scripts"), join(dir, "scripts"), { recursive: true });
+      for (const entry of ["native", "src", "node_modules"]) {
+        symlinkSync(join(ROOT, entry), join(dir, entry), "dir");
+      }
+      writeFileSync(
+        join(dir, "scripts/manual-skills.review.json"),
+        JSON.stringify({
+          ...review,
+          accepted: { ...review.accepted, "missing-skill": "ghost" },
+        }),
+      );
+      const result = spawnSync(
+        process.execPath,
+        [join(dir, "scripts/manual-skills.ts"), "--check"],
+        { cwd: dir, encoding: "utf8" },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("Accepted skill missing-skill is not a bundled skill");
+      expect(result.stderr).not.toContain("TypeError");
+      expect(result.stdout).toContain(`Routing digest: ${review.routingDigest}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

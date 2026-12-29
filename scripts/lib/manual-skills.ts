@@ -38,6 +38,7 @@ export interface ScreenedSkill {
 
 export interface ScreenReport {
   skills: ScreenedSkill[];
+  warnings: string[];
 }
 
 export interface ManualEntry {
@@ -219,7 +220,7 @@ function screenDecision(
 /** Pre-screen bundled skills from objective facts without reading any review record. */
 export function screenSkills(documents: readonly SkillDocument[]): ScreenReport {
   const skills = parseSkillSources(documents);
-  const { mentions } = collectSkillMentions(documents, skills);
+  const { mentions, errors: warnings } = collectSkillMentions(documents, skills);
   return {
     skills: skills.map((skill) => {
       const potetoModeMentions = (mentions.get(skill.name) ?? []).filter((ref) =>
@@ -227,6 +228,7 @@ export function screenSkills(documents: readonly SkillDocument[]): ScreenReport 
       );
       return { ...skill, potetoModeMentions, screen: screenDecision(skill, potetoModeMentions) };
     }),
+    warnings,
   };
 }
 
@@ -249,7 +251,7 @@ export function auditManualSkills(
   );
   if (routingDigest !== review.routingDigest) {
     errors.push(
-      "Workflow sources changed. Review routing and menu decisions before updating routingDigest in scripts/manual-skills.review.json; inspect the JSON report for current evidence.",
+      "Workflow sources changed. Review routing and menu decisions before updating routingDigest in scripts/manual-skills.review.json; use the Routing digest line printed at the end of the audit report.",
     );
   }
 
