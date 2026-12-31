@@ -2,7 +2,7 @@
   "gaps": [
     {
       "id": "subagent-model-routing",
-      "description": "为委派子代理选择与父级不同的模型路由，按调用传参或按角色配置行驱动。上游为每个角色规定模型与推理档，评审与竞赛流程依赖多席位模型多样性与跨厂商评判，历史挖掘依赖快而便宜的模型；标准模式未配置的会话里，子代理显式模型选择被限制为父级当前路由，选择其他路由被运行时拒绝，路由发现也只列出父级路由。",
+      "description": "为委派子代理选择与父级不同的模型路由，按调用传参或按角色配置行驱动。上游为每个角色规定模型与推理档，评审与竞赛流程依赖多席位模型多样性与跨厂商评判，历史挖掘依赖快而便宜的模型；DSH 默认配置下，子代理显式模型选择被限制为父级当前路由，选择其他路由被运行时拒绝，路由发现也只列出父级路由。",
       "sources": [
         "dsh.md",
         "dsh-evidence.md",
@@ -34,23 +34,23 @@
         "pstack/docs/guide/04-design.md",
         "pstack/docs/guide/07-overnight.md"
       ],
-      "evidence": "dsh.md Models 行已写清工具开关与宿主授权门两侧，并写明默认继承父级路由；授权门本身在 Host 设置，模型侧没有开关它的入口。运行时核验（分层）：dsh-web-app/presets/{standard,cordis,ptc}.patch.yml 对 tool-subagent 设 modelSelection/modelDiscovery: true，dsh-tool-subagent/src/index.ts 据此在工具 schema 展开 provider/model/reasoning_effort；授权门在 Host 设置 subagent-model-selection-settings：model-selection-settings.ts 自述 \"Host-owned opt-in setting\"，enabled 默认 false、allowedModels 默认 []（\"the shipped composition defaults it off\"），每次委派经 allowedRoutes() 读实时设置，未开启时 model-selection.ts 的 assertAllowedModelSelection 把显式选择限制为父级路由并报错，list-models.ts 同样只列父级路由。结果可达性核验：模型路由属宿主所有。设置关闭时，模型侧能换路由的入口只有 Host 设置页：dsh-web-app/cordis.patch.yml 挂 subagent-model-selection-settings（当前 name 为 `@deepseek-ai/dsh-tool-subagent/model-selection-settings`）与 ui-settings-subagent（Plugins → Subagent），由用户在 run 之外开启一次，agent 侧没有开关它的入口。因此本缺口仍成立：按角色逐次委派并指定路由，标准模式下没有对应动作。角色文件是普通 JSON，调用方可按 dsh.md 的模型映射读取。将读到的路由作为委派参数时，仍受同一宿主授权限制。上游依据示例：poteto-mode/SKILL.md L90 \"an explicit model per role, Project workers included\"；show-me-your-work L69 \"spawn a subagent on another vendor's model than the one that did the work\"。",
+      "evidence": "dsh.md Models 行已写清工具开关与宿主授权门两侧，并写明默认继承父级路由；授权门本身在 Host 设置，模型侧没有开关它的入口。运行时核验（分层）：dsh-web-app/presets/{standard,ptc}.patch.yml 对 tool-subagent 设 modelSelection/modelDiscovery: true，dsh-tool-subagent/src/index.ts 据此在工具 schema 展开 provider/model/reasoning_effort；授权门在 Host 设置 subagent-model-selection-settings：model-selection-settings.ts 自述 \"Host-owned opt-in setting\"，enabled 默认 false、allowedModels 默认 []（\"the shipped composition defaults it off\"），每次委派经 allowedRoutes() 读实时设置，未开启时 model-selection.ts 的 assertAllowedModelSelection 把显式选择限制为父级路由并报错，list-models.ts 同样只列父级路由。结果可达性核验：模型路由属宿主所有。设置关闭时，模型侧能换路由的入口只有 Host 设置页：dsh-web-app/cordis.patch.yml 挂 subagent-model-selection-settings（当前 name 为 `@deepseek-ai/dsh-tool-subagent/model-selection-settings`）与 ui-settings-subagent（Plugins → Subagent），由用户在 run 之外开启一次，agent 侧没有开关它的入口。因此本缺口仍成立：按角色逐次委派并指定路由，DSH 默认配置下没有对应动作。角色文件是普通 JSON，调用方可按 dsh.md 的模型映射读取。将读到的路由作为委派参数时，仍受同一宿主授权限制。上游依据示例：poteto-mode/SKILL.md L90 \"an explicit model per role, Project workers included\"；show-me-your-work L69 \"spawn a subagent on another vendor's model than the one that did the work\"。",
       "status": "confirmed"
     },
     {
       "id": "subagent-interrupt",
-      "description": "中断或取消一个正在运行的子代理。上游 Pause safely 手册要求在安全边界取消全部嵌套子代理后再暂停；标准模式的委派工具组把中断功能关闭，会话内没有系统级中断，只有自愿停手。",
+      "description": "中断或取消一个正在运行的子代理。上游 Pause safely 手册要求在安全边界取消全部嵌套子代理后再暂停；`ptc` 与 `standard` 预设的委派工具组把中断功能关闭，会话内没有系统级中断，只有自愿停手。",
       "sources": [
         "dsh.md",
         "dsh-evidence.md",
         "pstack/skills/poteto-mode/playbooks/pause-safely.md"
       ],
-      "evidence": "dsh-evidence.md resume 行：内置 preset 把 `tool-subagent-control` 的 `config.interrupt` 设为 `false`，模型拿不到 `interrupt_agent`。运行时核验：`dsh-tool-subagent-control` 的 `Config.interrupt` 默认 `true`，`dsh-base/cordis.patch.yml` 与 `dsh-web-app/presets/{standard,cordis,ptc}.patch.yml` 都显式设为 `false`；关闭时工具不注册，服务层 `ctx.subagents.interrupt` 仍在，`interrupt` 不是可实时修改的设置项，也没有设置页。结果可达性核验：子代理运行于宿主进程内，内建工具与 agent 自行构建的手段都无法定向停止某一个子代理；客户端会话 API（`dsh-api-session-controller/src/client/sessions/session.ts` 的 `cancel()`）对子代理地址调用 `subagents.interruptByUser`，由人类在会话输入区点击 Stop（`dsh-client-ui-conversation`）触发，那是人在用，不是模型在 pause 流程里可调用的。上游依据：pause-safely.md L5 \"Start nothing new, and cancel any nested subagents.\"",
+      "evidence": "dsh-evidence.md resume 行：内置 preset 把 `tool-subagent-control` 的 `config.interrupt` 设为 `false`，模型拿不到 `interrupt_agent`。运行时核验：`dsh-tool-subagent-control` 的 `Config.interrupt` 默认 `true`，`dsh-base/cordis.patch.yml` 与 `dsh-web-app/presets/{standard,ptc}.patch.yml` 都显式设为 `false`；关闭时工具不注册，服务层 `ctx.subagents.interrupt` 仍在，`interrupt` 不是可实时修改的设置项，也没有设置页。结果可达性核验：子代理运行于宿主进程内，内建工具与 agent 自行构建的手段都无法定向停止某一个子代理；客户端会话 API（`dsh-api-session-controller/src/client/sessions/session.ts` 的 `cancel()`）对子代理地址调用 `subagents.interruptByUser`，由人类在会话输入区点击 Stop（`dsh-client-ui-conversation`）触发，那是人在用，不是模型在 pause 流程里可调用的。上游依据：pause-safely.md L5 \"Start nothing new, and cancel any nested subagents.\"",
       "status": "confirmed"
     },
     {
       "id": "subagent-readonly-sandbox",
-      "description": "委派一个由运行时强制只读的子代理：不可写文件、不可驱动应用。上游把只读评审者、跨厂商评判、feature 调查者作为评审与维护流程的默认参与者，并要求其围栏由结构保证而非自觉遵守；标准模式的子代理没有沙箱参数，写入限制只有会话级三档预设，具备写权限的会话里任何子代理都能写文件、驱动应用，提示词约束与事后 git status 补查都不能阻止运行中的越权副作用。",
+      "description": "委派一个由运行时强制只读的子代理：不可写文件、不可驱动应用。上游把只读评审者、跨厂商评判、feature 调查者作为评审与维护流程的默认参与者，并要求其围栏由结构保证而非自觉遵守；`ptc` 与 `standard` 预设的子代理没有沙箱参数，写入限制只有会话级三档预设，具备写权限的会话里任何子代理都能写文件、驱动应用，提示词约束与事后 git status 补查都不能阻止运行中的越权副作用。",
       "sources": [
         "dsh.md",
         "dsh-evidence.md",
@@ -64,12 +64,12 @@
         "pstack/docs/guide/05-build-and-clean.md",
         "pstack/docs/guide/06-verify-and-ship.md"
       ],
-      "evidence": "dsh-evidence.md readonly 行：`tool-subagent` 无 sandbox 参数，写入限制由会话级 `dsh-sandbox-policy` 与 `permission-presets` 决定；dsh.md readonly 行只给出提示词约束 + 会话权限 + 事后 `git status` 的近似路径。运行时核验：standard preset 的 `tool-subagent` 配置无沙箱字段；`dsh-base/cordis.patch.yml` 的 permission-presets 仅会话级 `read-only`/`workspace-write`/`danger-full-access` 三档；`dsh-tool-subagent/src/preset-selection.ts` 的 `agent_preset` 参数仅在部署配置显式给出 `allowedAgentPresets` 白名单时开放，standard 预设未配置，传入即报 \"agent_preset selection is disabled for this tool instance\"，子代理只能继承父级预设；`dsh-subagent/src/child-agent.ts` 的 `captureDelegatedPolicyOverrides` 只捕获父会话显式给出的 sandbox 覆盖，并把子代理 approval 钉成 `never`，结构上无法把子代理收紧到比父会话更严。结果可达性核验：会话级模式无法在同一个会话内混合可写主线程与只读子代理；提示词纪律不产生结构性围栏，也无法阻止子代理驱动应用产生的不可回滚副作用。上游依据示例：maintain-verification-skill L31 \"One read-only subagent per feature file... Children never drive the app and never edit files\"；comment-sicko L30 \"I never write application code.\"、L32 \"Report only.\"。",
+      "evidence": "dsh-evidence.md readonly 行：`tool-subagent` 无 sandbox 参数，写入限制由会话级 `dsh-sandbox-policy` 与 `permission-presets` 决定；dsh.md readonly 行只给出提示词约束 + 会话权限 + 事后 `git status` 的近似路径。运行时核验：`ptc` 与 `standard` 预设的 `tool-subagent` 配置无沙箱字段；`dsh-base/cordis.patch.yml` 的 permission-presets 仅会话级 `read-only`/`workspace-write`/`danger-full-access` 三档；`dsh-tool-subagent/src/preset-selection.ts` 的 `agent_preset` 参数仅在部署配置显式给出 `allowedAgentPresets` 白名单时开放，内置预设未配置，传入即报 \"agent_preset selection is disabled for this tool instance\"，子代理只能继承父级预设；`dsh-subagent/src/child-agent.ts` 的 `captureDelegatedPolicyOverrides` 只捕获父会话显式给出的 sandbox 覆盖，并把子代理 approval 钉成 `never`，结构上无法把子代理收紧到比父会话更严。结果可达性核验：会话级模式无法在同一个会话内混合可写主线程与只读子代理；提示词纪律不产生结构性围栏，也无法阻止子代理驱动应用产生的不可回滚副作用。上游依据示例：maintain-verification-skill L31 \"One read-only subagent per feature file... Children never drive the app and never edit files\"；comment-sicko L30 \"I never write application code.\"、L32 \"Report only.\"。",
       "status": "confirmed"
     },
     {
       "id": "inline-video-playback",
-      "description": "在回复中内嵌并直接播放视频，包括 /ketchup 汇总里的产物视频与 /ketchup-video 生成的成片。上游要求把截图和视频内嵌展示，而不只是链接；视频成片本身就是该技能的主要交付形态。DSH 标准客户端只把图片和 SVG 内嵌渲染，音频与视频显示为文件卡片，不能内联播放；agent 可以用 ffmpeg 等工具渲染 mp4，但无法改变客户端呈现形态。",
+      "description": "在回复中内嵌并直接播放视频，包括 /ketchup 汇总里的产物视频与 /ketchup-video 生成的成片。上游要求把截图和视频内嵌展示，而不只是链接；视频成片本身就是该技能的主要交付形态。DSH Web 客户端只把图片和 SVG 内嵌渲染，音频与视频显示为文件卡片，不能内联播放；agent 可以用 ffmpeg 等工具渲染 mp4，但无法改变客户端呈现形态。",
       "sources": [
         "pstack/skills/ketchup/SKILL.md",
         "pstack/skills/ketchup-video/SKILL.md",

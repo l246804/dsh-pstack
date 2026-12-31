@@ -39,19 +39,19 @@ describe("poteto projection snapshot", () => {
     const definition = definitionFor(true);
     const state = definition.init({ ...header, agentPreset }, inheritedEventCount);
     expect(definition.wire.view(state)).toEqual({ supported: false, enabled: false });
-    const standard = definition.apply(state, selectPreset("standard", 0));
-    expect(definition.wire.view(standard)).toEqual({ supported: true, enabled: true });
+    const ptc = definition.apply(state, selectPreset("ptc", 0));
+    expect(definition.wire.view(ptc)).toEqual({ supported: true, enabled: true });
   });
 
   it.each([true, false])("restores the %s selection after leaving Chat", (selected) => {
     const definition = definitionFor(selected);
-    const start = definition.init({ ...header, agentPreset: "standard" }, inheritedEventCount);
+    const start = definition.init({ ...header, agentPreset: "ptc" }, inheritedEventCount);
     const first = definition.wire.view(start);
     expect(first).toEqual({ supported: true, enabled: selected });
     const chat = definition.apply(start, selectPreset("chat", 0));
     expect(definition.wire.view(chat)).toEqual({ supported: false, enabled: false });
     expect(definition.apply(chat, selectPreset("minimal", 1))).toBe(chat);
-    const restored = definition.apply(chat, selectPreset("standard", 2));
+    const restored = definition.apply(chat, selectPreset("ptc", 2));
     expect(definition.wire.view(restored)).toBe(first);
   });
 

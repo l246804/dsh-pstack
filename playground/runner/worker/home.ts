@@ -188,7 +188,6 @@ export function writeHomePatch(
       id: "workspace-controller",
       config: { documentsDirectory: CONTAINER_LAYOUT.documents },
     },
-    { id: "agent-preset-registry", config: { default: "standard" } },
     ...(agentTeamsDefault === undefined
       ? []
       : [{ id: "agent-team", config: { defaultEnabled: agentTeamsDefault } }]),

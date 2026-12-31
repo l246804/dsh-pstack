@@ -26,10 +26,9 @@ describe.each(["minimal", "chat"])("Poteto under the %s preset", (agentPreset) =
 });
 
 describe("poteto preset gate", () => {
-  it("allows the presets that carry skills and the standard prompt", () => {
-    expect(potetoSupportsPreset("standard")).toBe(true);
+  it("allows presets other than chat and minimal", () => {
     expect(potetoSupportsPreset("ptc")).toBe(true);
-    expect(potetoSupportsPreset("cordis")).toBe(true);
+    expect(potetoSupportsPreset("custom")).toBe(true);
   });
 
   it("allows a session with no composed preset id", () => {
@@ -39,32 +38,32 @@ describe("poteto preset gate", () => {
 
 describe("resolvePotetoEnabled", () => {
   it("honors an explicit per-session selection over the default", () => {
-    expect(
-      resolvePotetoEnabled({ agentPreset: "standard", selected: false, byDefault: true }),
-    ).toBe(false);
-    expect(
-      resolvePotetoEnabled({ agentPreset: "standard", selected: true, byDefault: false }),
-    ).toBe(true);
+    expect(resolvePotetoEnabled({ agentPreset: "ptc", selected: false, byDefault: true })).toBe(
+      false,
+    );
+    expect(resolvePotetoEnabled({ agentPreset: "ptc", selected: true, byDefault: false })).toBe(
+      true,
+    );
   });
 
   it("falls back to the global default when the session has no saved selection", () => {
+    expect(resolvePotetoEnabled({ agentPreset: "ptc", selected: undefined, byDefault: true })).toBe(
+      true,
+    );
     expect(
-      resolvePotetoEnabled({ agentPreset: "standard", selected: undefined, byDefault: true }),
-    ).toBe(true);
-    expect(
-      resolvePotetoEnabled({ agentPreset: "standard", selected: undefined, byDefault: false }),
+      resolvePotetoEnabled({ agentPreset: "ptc", selected: undefined, byDefault: false }),
     ).toBe(false);
   });
 });
 
 describe("shouldSeedPotetoDefault", () => {
   it("seeds a selection for a capable session that has none, whatever the default", () => {
-    expect(shouldSeedPotetoDefault({ agentPreset: "standard", selected: undefined })).toBe(true);
+    expect(shouldSeedPotetoDefault({ agentPreset: "ptc", selected: undefined })).toBe(true);
   });
 
   it("does not overwrite an explicit selection", () => {
-    expect(shouldSeedPotetoDefault({ agentPreset: "standard", selected: false })).toBe(false);
-    expect(shouldSeedPotetoDefault({ agentPreset: "standard", selected: true })).toBe(false);
+    expect(shouldSeedPotetoDefault({ agentPreset: "ptc", selected: false })).toBe(false);
+    expect(shouldSeedPotetoDefault({ agentPreset: "ptc", selected: true })).toBe(false);
   });
 });
 

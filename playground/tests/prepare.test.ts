@@ -249,7 +249,7 @@ it("prepares each scenario in its own container and resets only the selected evi
   expect(existsSync(join(a.home, rule))).toBe(true);
 });
 
-it("seeds the model, agent preset, team selection and checkpoint settings before use", async () => {
+it("seeds the model, team selection and checkpoint settings before use", async () => {
   const [{ worker: a }, { worker: b }] = await prepare([
     "agent-teams-session-scope",
     "poteto-checkpoint-reminder",
@@ -263,7 +263,6 @@ it("seeds the model, agent preset, team selection and checkpoint settings before
         config: { provider: "test", model: "model", reasoningEffort: "low" },
       }),
       { id: "workspace-controller", config: { documentsDirectory: "/dsh/documents" } },
-      { id: "agent-preset-registry", config: { default: "standard" } },
       { id: "agent-team", config: { defaultEnabled: false } },
     ]),
   );

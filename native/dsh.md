@@ -40,7 +40,7 @@ Use the calling interface DSH provides for each mapped tool:
 | --- | --- |
 | `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | With model selection available, pass separate `provider`, `model`, and optional `reasoning_effort`, dropping `-fast`. DSH checks the host allowlist and permits only the parent route when the host setting is off. Discover ids with `list_subagent_models` when available, and omit the route arguments as described below when discovery or selection is unavailable. |
 | A `gemini-*` or other non-Claude slug | Pick the closest advertised route. If none matches, report that and omit the route arguments. |
-| `auto` or `inherit-parent` | Omit `provider`, `model`, and `reasoning_effort`. With the standard spawn tool, the child uses the host's configured default child route when present and otherwise inherits the parent's route. |
+| `auto` or `inherit-parent` | Omit `provider`, `model`, and `reasoning_effort`. With the built-in spawn tool, the child uses the host's configured default child route when present and otherwise inherits the parent's route. |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | Use `$DSH_HOME/pstack/models.json` for saved role choices. The caller reads this JSON before delegation when it exists and omits the route arguments for an unconfigured role. |
 | A role value `<model> <effort>`, such as `opus high` | When the tool supports model selection, pass the route as separate `provider`, `model`, and optional `reasoning_effort` arguments. |
 

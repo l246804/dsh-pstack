@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generate the native pstack tree: native/upstream (the pinned released tree)
-// + native/dsh.md (the DSH standard-mode answers) -> native/pstack.
+// + native/dsh.md (the DSH adapter answers) -> native/pstack.
 // Run `vp run native:fetch` first when the pin moves.
 
 import {

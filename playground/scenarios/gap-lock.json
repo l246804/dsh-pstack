@@ -1,8 +1,8 @@
 {
   "gaps": {
-    "inline-video-playback": "0910d71e00144fddea9cded24b7cc79a8a08ae1d7a0f8690df6e951a18f93d7d",
-    "subagent-interrupt": "44e766bd948e9ae5ca3d57879c0589cce33974b402a126c8d925df90c1305753",
-    "subagent-model-routing": "1bf3734c0a17161d1f4b3b00df69f6733e6aa85831fe61f68c6bb08a51acc3c8",
-    "subagent-readonly-sandbox": "628576b0dadb9e8d740357c882f1d867b412dc3adacd71806c4e6e163cc9f9a6"
+    "inline-video-playback": "462abaa5f6b50e25174d2ae138430826a3b2258a9e41fe6e8091c757dbde87ce",
+    "subagent-interrupt": "9968c116116527859649a9a360e303acffaaa4b3abb82dd9d0f580f2205ff336",
+    "subagent-model-routing": "8b9a9bd72310df655c183e800a069d1efd04b7f3c521c374635e4262c256ab40",
+    "subagent-readonly-sandbox": "808bae3cddede5d7c9488230be38233078400c580c4b44d805b12221b157bc75"
   }
 }

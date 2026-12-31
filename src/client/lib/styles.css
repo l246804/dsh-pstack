@@ -9,8 +9,8 @@
   max-width: min(760px, calc(100vw - 24px));
   max-height: min(480px, calc(50dvh - 24px));
 }
-/* DSH 0.2.3-alpha.3 input-trigger MenuView keeps section titles in the
-   scroll flow, with 5px/8px/2px padding. MenuGroup has no presentation prop. */
+/* Input-trigger MenuView keeps section titles in the scroll flow, with
+   5px/8px/2px padding. MenuGroup has no presentation prop. */
 .pstack-skill-menu [data-menu-group-heading] {
   position: static;
   min-height: 23px;

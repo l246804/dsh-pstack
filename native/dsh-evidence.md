@@ -2,16 +2,16 @@
 
 本文件记录 `dsh.md` 每个替换项背后的 DSH 事实和可复查位置，不记录移植实现、插件建议、角色设计或推测结论。
 
-核查运行时为 DSH `0.4.0-rc.1`。下列包路径均相对该运行时安装目录的 `node_modules/`，表内省略官方包的 `@deepseek-ai/` 前缀，符号名用于定位源码。工具名称也可表示 PTC 的 SDK 绑定。`dsh-tool-registry-ptc` 的 `PtcToolRegistry.getAll` 暴露 `run_code`，`bindings` 与 `renderSdk` 提供程序内可调用项。
+核查运行时为 DSH `0.4.1-alpha.1`。下列包路径均相对该运行时安装目录的 `node_modules/`，表内省略官方包的 `@deepseek-ai/` 前缀，符号名用于定位源码。工具名称也可表示 PTC 的 SDK 绑定。`dsh-tool-registry-ptc` 的 `PtcToolRegistry.getAll` 暴露 `run_code`，`bindings` 与 `renderSdk` 提供程序内可调用项。
 
 ## Tools
 
 | dsh.md 行 | DSH 证据 |
 | --- | --- |
 | `Task` | `dsh-tool-subagent` 的 `src/index.ts` `apply`：工具默认名 `subagent`，参数 `description`/`name`/`prompt` 及启用模型选择时的可选 `provider`/`model`/`reasoning_effort`（`agent_preset` 仅在配置白名单时出现），无 `cwd`，立即返回名称；`subagent_fork` 由 `toolName` 另注册；`dsh-tool-subagent-control` 提供 `send_message`/`interrupt_agent`/`list_agents`/`wait_agent` |
-| `AskQuestion` | `dsh-tool-ask-user` 的 `src/index.ts` `apply` 与 `src/timed.ts`：`questions`（`id`/`question`/`header`/`options`/`multi_select`）与答案的 `selected`/`custom`、timed 模式的 `pending`；`dsh-user-questions/src/index.ts` 的 `UserQuestionService` 以 `DELEGATED_CALLER` 拒绝 live child；`dsh-base` 不挂该工具，Web standard/cordis/ptc preset 才挂 |
+| `AskQuestion` | `dsh-tool-ask-user` 的 `src/index.ts` `apply` 与 `src/timed.ts`：`questions`（`id`/`question`/`header`/`options`/`multi_select`）与答案的 `selected`/`custom`、timed 模式的 `pending`；`dsh-user-questions/src/index.ts` 的 `UserQuestionService` 以 `DELEGATED_CALLER` 拒绝 live child；`dsh-base` 不挂该工具（只挂 `dsh-user-questions` 服务），Web `standard`/`ptc` preset 才挂（`dsh-sdk-app` 在宿主平面挂） |
 | Open a todolist | `dsh-tool-todo` 的 `src/index.ts` `apply` 与 `STATUSES`：`todo_write` 整表替换，状态仅 `pending`/`in_progress`/`completed`，无 `skipped` |
-| Run another pstack skill | `dsh-tool-skill/src/index.ts` 的 `apply`、`invokedSkillNames`、`isModelInvocable`；`dsh-skill-filesystem/src/index.ts` 的 `parseSkillFile`/`parseInvocationPolicy` 解析 `disable-model-invocation`/`modelInvocable`/`userInvocable`，`/name` 用户手势直接注入 |
+| Run another pstack skill | `dsh-tool-skill/src/index.ts` 的 `apply`、`invokedSkillNames`；`dsh-skill/src/index.ts` 的 `isModelInvocable` 门控模型调用；`dsh-skill-filesystem/src/index.ts` 的 `parseSkillFile`/`parseInvocationPolicy` 解析 `disable-model-invocation`/`user-invocable` 得到 `modelInvocable`/`userInvocable`，旧键 `disableModelInvocation`/`modelInvocable`/`userInvocable` 出现即报错；`/name` 用户手势直接注入 |
 | `Grep`, `Glob` | `dsh-tool-fs-search` 的 `src/glob.ts` 与 `src/grep.ts`：注册 `glob`、`grep`，`grep` 用 ripgrep 正则 |
 
 ## Subagent fields
@@ -34,9 +34,9 @@
 
 | dsh.md 行 | DSH 证据 |
 | --- | --- |
-| `claude-<family>-<version>-<effort>[-fast]` | `dsh-tool-subagent` 的 `Config.modelSelection`/`modelDiscovery` 与参数 `provider`/`model`/`reasoning_effort`；`list_subagent_models` 仅在 `modelDiscovery: true` 时注册（`dsh-base/cordis.patch.yml` 的 `tool-subagent` 未设该键，`dsh-web-app/presets/{standard,cordis,ptc}.patch.yml` 显式启用）；授权路由每次调用读 Host 设置（`src/model-selection-settings.ts` 的 `SubagentModelSelectionConfig.allowedRoutes()`），未开启时 `src/model-selection.ts` 的 `assertAllowedModelSelection` 只允许父级路由；`reasoning_effort` 必须与 `provider`/`model` 同时给 |
+| `claude-<family>-<version>-<effort>[-fast]` | `dsh-tool-subagent` 的 `Config.modelSelection`/`modelDiscovery` 与参数 `provider`/`model`/`reasoning_effort`；`list_subagent_models` 仅在 `modelDiscovery: true` 时注册（`dsh-base/cordis.patch.yml` 的 `tool-subagent` 未设该键，`dsh-web-app/presets/{standard,ptc}.patch.yml` 显式启用，`dsh-sdk-preset/presets/{standard,ptc}.patch.yml` 同；`chat`/`minimal` 不启用）；授权路由每次调用读 Host 设置（`src/model-selection-settings.ts` 的 `SubagentModelSelectionConfig.allowedRoutes()`），未开启时 `src/model-selection.ts` 的 `assertAllowedModelSelection` 只允许父级路由；`reasoning_effort` 必须与 `provider`/`model` 同时给 |
 | `gemini-*` 等非 Claude slug | `list_subagent_models` 公布宿主授权的路由与可用档位，先从中找匹配项，否则按下行省略路由参数 |
-| `auto` / `inherit-parent` | `dsh-tool-subagent/src/index.ts` 的 `settingsDefaultRoute` 在省略路由参数、工具启用模型选择且工具与 provider 均无路由默认值时，读取 `SubagentModelSelectionConfig.defaultRoute()`（`src/model-selection-settings.ts` 的 `defaultModel` 配置）；标准 spawn 工具由此采用宿主默认子代理路由，未配置时回退父级。宿主授权开关 `allowedRoutes()` 只管显式选择，与该默认值独立。 |
+| `auto` / `inherit-parent` | `dsh-tool-subagent/src/index.ts` 的 `settingsDefaultRoute` 在省略路由参数、工具启用模型选择且工具与 provider 均无路由默认值时，读取 `SubagentModelSelectionConfig.defaultRoute()`（`src/model-selection-settings.ts` 的 `defaultModel` 配置）；内建 spawn 工具由此采用宿主默认子代理路由，未配置时回退父级。宿主授权开关 `allowedRoutes()` 只管显式选择，与该默认值独立。 |
 | `pstack-models.mdc` / `~/.cursor/rules/pstack-models.mdc` | `dsh-agent-instructions/src/config.ts` 的 `DEFAULT_INSTRUCTION_FILE_CANDIDATES` 与 `DEFAULT_LOCAL_INSTRUCTION_FILE_CANDIDATES` 定义 AGENTS 链；`dsh-base` 无 `.mdc` rules 目录，也不读 `$DSH_HOME/pstack/models.json` |
 | 角色值 `<model> <effort>` | `dsh-tool-subagent` 的 `provider`、`model`、`reasoning_effort` 三个独立参数 |
 
@@ -45,7 +45,7 @@
 | dsh.md 行 | DSH 证据 |
 | --- | --- |
 | DSH 家目录默认值 | `dsh-home-paths/src/index.ts` 的 `resolveDshHome` 将 `$DSH_HOME` 默认设为 `~/.dsh`。 |
-| 模型发现与可用推理强度 | `dsh-tool-subagent` 的 `list_subagent_models` 受 `modelDiscovery` 控制。`dsh-base` 不注册，Web standard/cordis/ptc preset 注册。 |
+| 模型发现与可用推理强度 | `dsh-tool-subagent` 的 `list_subagent_models` 受 `modelDiscovery` 控制。`dsh-base` 不注册，Web `standard`/`ptc` preset 与 `dsh-sdk-preset` 对应 preset 注册；`chat`/`minimal` 不启用。 |
 | 更新和回读已有角色文件 | 原生会话可以用文件工具读取和更新普通 JSON 文件，再回读核对。模型路由仍由原生委派工具及宿主设置决定，见上方 Models。 |
 
 ## Paths

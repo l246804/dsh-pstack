@@ -41,6 +41,7 @@ export default class LocalizedAgentPreset {
     name: z.string(),
     description: z.string(),
     order: z.number(),
+    availability: z.union([z.const("legacy"), z.const("hidden")]),
     plugins: z.array(z.any()).required(),
   });
 

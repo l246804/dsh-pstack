@@ -58,7 +58,7 @@ async function profile() {
       tables,
       create: async (id: string) => {
         const agent = {
-          session: { id, header: { agentPreset: "standard" } },
+          session: { id, header: { agentPreset: "ptc" } },
           ctx: { tools: { restrict: () => () => {} } },
         } as unknown as Agent;
         agents.set(id, agent);

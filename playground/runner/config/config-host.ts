@@ -201,7 +201,7 @@ export function fromHost(
       }
       if ("models" in config && config.models !== undefined) {
         throw new Error(
-          "host DeepSeek account route still configures models; DSH 0.2.3-alpha.2 no longer accepts account models, use modelOverrides instead",
+          "host DeepSeek account route configures models; use modelOverrides instead",
         );
       }
       const reasoning =
