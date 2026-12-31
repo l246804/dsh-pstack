@@ -377,8 +377,6 @@
 .pstack-poteto-badge {
   gap: 4px;
 }
-/* Visually hidden state marker: its presence highlights the model selector's
-   effort caption through the rules below. */
 .pstack-poteto-indicator {
   position: absolute;
   width: 1px;
@@ -409,9 +407,7 @@ div:has(> [data-slot="conversation.input.right"] .pstack-poteto-indicator)
   margin-right: 4px;
   vertical-align: -3px;
   background-color: currentColor;
-  --pstack-sparkle: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIxIj48cGF0aCB2ZWN0b3ItZWZmZWN0PSJub24tc2NhbGluZy1zdHJva2UiIGQ9Ik01Ljg3NSAzQzUuODc1IDYuMzMzMzMgNy41NDE2NyA4IDEwLjg3NSA4QzcuNTQxNjcgOCA1Ljg3NSA5LjY2NjY3IDUuODc1IDEzQzUuODc1IDkuNjY2NjcgNC4yMDgzMyA4IDAuODc1IDhDNC4yMDgzMyA4IDUuODc1IDYuMzMzMzMgNS44NzUgM1oiLz48cGF0aCB2ZWN0b3ItZWZmZWN0PSJub24tc2NhbGluZy1zdHJva2UiIGQ9Ik0xMi4zNzUgMS41NTgyM0MxMi4zNzUgMy4zOTE1NiAxMy4yOTE3IDQuMzA4MjMgMTUuMTI1IDQuMzA4MjNDMTMuMjkxNyA0LjMwODIzIDEyLjM3NSA1LjIyNDg5IDEyLjM3NSA3LjA1ODIzQzEyLjM3NSA1LjIyNDg5IDExLjQ1ODMgNC4zMDgyMyA5LjYyNSA0LjMwODIzQzExLjQ1ODMgNC4zMDgyMyAxMi4zNzUgMy4zOTE1NiAxMi4zNzUgMS41NTgyM1oiLz48cGF0aCB2ZWN0b3ItZWZmZWN0PSJub24tc2NhbGluZy1zdHJva2UiIGQ9Ik0xMi4zNzUgMTAuNDQxOEMxMi4zNzUgMTEuNzc1MSAxMy4wNDE3IDEyLjQ0MTggMTQuMzc1IDEyLjQ0MThDMTMuMDQxNyAxMi40NDE4IDEyLjM3NSAxMy4xMDg0IDEyLjM3NSAxNC40NDE4QzEyLjM3NSAxMy4xMDg0IDExLjcwODMgMTIuNDQxOCAxMC4zNzUgMTIuNDQxOEMxMS43MDgzIDEyLjQ0MTggMTIuMzc1IDExLjc3NTEgMTIuMzc1IDEwLjQ0MThaIi8+PC9zdmc+");
-  /* Masks the DSH sparkle regular artwork: 1px non-scaling stroke, matching the
-     agent-team icon weight. */
+  --pstack-sparkle: __PSTACK_SPARKLE_MASK__;
   -webkit-mask: var(--pstack-sparkle) center / contain no-repeat;
   mask: var(--pstack-sparkle) center / contain no-repeat;
 }

@@ -1,5 +1,6 @@
 /** Browser entry for dsh-pstack: the bundle configuration page and conversation controls. */
 
+import { ICON_SYMBOLS } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { Context } from "@deepseek-ai/cordis";
 import type { ClientRemote, RemoteResult } from "@deepseek-ai/dsh-api-remotes/client";
 import type {} from "@deepseek-ai/dsh-client-locale/client";
@@ -38,8 +39,14 @@ import {
 } from "./release/ReleaseNotesDialog.tsx";
 import type { ReleaseNotesApi } from "./release/types.ts";
 
+// The mask reads alpha only; black makes the stroke opaque without a CSS color context.
+const sparkleMask = `url("data:image/svg+xml,${encodeURIComponent(
+  ICON_SYMBOLS["dsw-icon-sparkle-regular"].replaceAll("currentColor", "black"),
+)}")`;
+const cssText = css.replace("__PSTACK_SPARKLE_MASK__", () => sparkleMask);
+
 export const stylesheets = {
-  "styles.css": { text: () => css },
+  "styles.css": { text: () => cssText },
 };
 
 /** Browser services this plugin needs. `remote:pluginManager` stays optional, so roles load without it. */
