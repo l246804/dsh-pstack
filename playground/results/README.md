@@ -16,6 +16,6 @@
 | [检查点上下文阈值](./poteto-checkpoint-pressure/result.md) | 不适用 | 回归 | 未运行 |
 | [Cursor 旧规则与实际委派](./pstack-legacy-cursor-rule/result.md) | 不适用 | 回归 | 未运行 |
 | [设置技能写入与回读](./setup-pstack-write/result.md) | 不适用 | 回归 | 待判定（权限预检通过，待实测写入与回读） |
-| [设置页签面板关联](./settings-tab-panels/result.md) | 不适用 | 回归 | 待复核（配置已从弹窗改为详情页「设置」页签内联展示） |
+| [设置页签面板关联](./settings-tab-panels/result.md) | 不适用 | 回归 | 待复核（判据已更新为设置页签内联配置与五个内层页签） |
 
 待审批：无。
