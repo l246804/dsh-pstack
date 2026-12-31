@@ -18,6 +18,7 @@ import * as pstackSettings from "../../src/pstack/settings.ts";
 import { PotetoModeService } from "../../src/poteto-toggle.ts";
 import type { CheckpointState } from "../../src/poteto/checkpoint.ts";
 import type { PotetoCheckpointSettings } from "../../src/poteto/checkpoint-settings.ts";
+import { DEFAULT_POTETO_CHECKPOINT_PROMPT } from "../../src/poteto/checkpoint-prompt.ts";
 import type { PotetoMaintenanceService } from "../../src/poteto/maintenance-service.ts";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -154,6 +155,13 @@ describe("Poteto service lifecycle", () => {
             ),
           );
       };
+      const reminderText = async (): Promise<string> => {
+        const assembly = await hostCtx.get("systemPrompt")!.assemble({ agent, scope: agent });
+        return assembly.contexts
+          .filter(({ name }) => name === "pstack:poteto-checkpoint")
+          .map(({ text }) => text)
+          .join("");
+      };
       const checkReminder = async (turn: number): Promise<boolean> => {
         lastTurn = turn;
         await agentEvents(hostCtx, agent).waterfall(
@@ -167,10 +175,7 @@ describe("Poteto service lifecycle", () => {
           },
           async () => ({ kind: "enter", messages: [] }),
         );
-        const assembly = await hostCtx.get("systemPrompt")!.assemble({ agent, scope: agent });
-        return assembly.contexts.some(
-          ({ name, text }) => name === "pstack:poteto-checkpoint" && text.length > 0,
-        );
+        return (await reminderText()).length > 0;
       };
       expect(visible()).toEqual(["subagent", "list_subagent_models", "other"]);
       expect(await prompt()).toBe("");
@@ -215,10 +220,13 @@ describe("Poteto service lifecycle", () => {
         if (reload === 0) {
           expect(await checkReminder(compactedAt + 9)).toBe(false);
           expect(await checkReminder(compactedAt + 10)).toBe(true);
+          expect(await reminderText()).toBe(DEFAULT_POTETO_CHECKPOINT_PROMPT);
           await reloadPoteto();
           expect(await checkReminder(compactedAt + 11)).toBe(false);
           expect(await checkReminder(compactedAt + 19)).toBe(false);
+          hostCtx.get("pstackPotetoMode")!.setCheckpointPrompt("Custom checkpoint reminder.");
           expect(await checkReminder(compactedAt + 20)).toBe(true);
+          expect(await reminderText()).toBe("Custom checkpoint reminder.");
         } else {
           emitSessionEvent({
             type: "assistant/attempt",

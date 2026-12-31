@@ -13,6 +13,10 @@ import {
   loadCheckpointSettings,
 } from "../poteto/checkpoint-settings.ts";
 import {
+  DEFAULT_POTETO_CHECKPOINT_PROMPT,
+  POTETO_CHECKPOINT_PROMPT_MAXIMUM,
+} from "../poteto/checkpoint-prompt.ts";
+import {
   EMPTY_SETTINGS,
   readSettings,
   settingsFilePath,
@@ -57,12 +61,42 @@ describe("pstack settings file", () => {
       expect(readSettings(path)).toEqual({
         potetoDefault: true,
         potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+        potetoCheckpointPrompt: DEFAULT_POTETO_CHECKPOINT_PROMPT,
         restrictSubagentModels: true,
       });
       expect(readFileSync(path, "utf8")).toBe(
-        '{\n  "potetoDefault": true,\n  "potetoCheckpoint": {\n    "contextPercent": 50,\n    "triggerTurns": 10,\n    "repeatTurns": 10\n  },\n  "restrictSubagentModels": true\n}\n',
+        `{\n  "potetoDefault": true,\n  "potetoCheckpoint": {\n    "contextPercent": 50,\n    "triggerTurns": 10,\n    "repeatTurns": 10\n  },\n  "potetoCheckpointPrompt": ${JSON.stringify(DEFAULT_POTETO_CHECKPOINT_PROMPT)},\n  "restrictSubagentModels": true\n}\n`,
       );
       expect(readdirSync(dir).sort()).toEqual(["settings.json", "settings.json.lock"]);
+    });
+  });
+
+  it("returns the default checkpoint prompt for a settings file without the field", () => {
+    inTempFile((path) => {
+      writeFileSync(path, JSON.stringify({ potetoDefault: true }));
+      expect(readSettings(path).potetoCheckpointPrompt).toBe(DEFAULT_POTETO_CHECKPOINT_PROMPT);
+    });
+  });
+
+  it("falls back to the default checkpoint prompt for a blank or oversized stored value", () => {
+    inTempFile((path) => {
+      for (const potetoCheckpointPrompt of [
+        "   ",
+        "x".repeat(POTETO_CHECKPOINT_PROMPT_MAXIMUM + 1),
+        42,
+      ]) {
+        writeFileSync(path, JSON.stringify({ potetoCheckpointPrompt }));
+        expect(readSettings(path).potetoCheckpointPrompt).toBe(DEFAULT_POTETO_CHECKPOINT_PROMPT);
+      }
+    });
+  });
+
+  it("keeps a saved checkpoint prompt across writes", () => {
+    inTempFile((path) => {
+      updateSettings({ potetoCheckpointPrompt: "Re-read the workflow." }, path);
+      expect(readSettings(path).potetoCheckpointPrompt).toBe("Re-read the workflow.");
+      updateSettings({ potetoDefault: true }, path);
+      expect(readSettings(path).potetoCheckpointPrompt).toBe("Re-read the workflow.");
     });
   });
 

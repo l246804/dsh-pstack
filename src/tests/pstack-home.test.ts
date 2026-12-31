@@ -57,6 +57,7 @@ describe("migratePstackHome", () => {
     expect(readSettings(pstackHomePaths(home).settings)).toEqual({
       potetoDefault: true,
       potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+      potetoCheckpointPrompt: EMPTY_SETTINGS.potetoCheckpointPrompt,
       restrictSubagentModels: false,
     });
     expect(existsSync(join(home, "pstack-models.json"))).toBe(false);

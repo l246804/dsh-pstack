@@ -20,6 +20,7 @@ import { config } from "../client/locales/config.ts";
 import { plugins } from "../client/locales/plugins.ts";
 import { poteto } from "../client/locales/poteto.ts";
 import { roles } from "../client/locales/roles.ts";
+import { DEFAULT_POTETO_CHECKPOINT_PROMPT } from "../poteto/checkpoint-prompt.ts";
 import type { PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type {} from "@deepseek-ai/dsh-client-ui-layout/client";
 import type { ReleaseNoteDocument, ReleaseStatus } from "../release-notes/wire.ts";
@@ -699,6 +700,8 @@ describe("PstackConfigPage release notes tab", () => {
             writeSubagentModelRestriction: async () => null,
             readCheckpoint: async () => ({}),
             writeCheckpoint: async () => null,
+            readCheckpointPrompt: async () => DEFAULT_POTETO_CHECKPOINT_PROMPT,
+            writeCheckpointPrompt: async () => null,
           } as unknown as PstackBundleConfigProps["potetoApi"]
         }
         maintenanceApi={

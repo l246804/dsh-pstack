@@ -3,6 +3,7 @@ import type { TypertClientRemote } from "@deepseek-ai/dsh-typert-protocol";
 
 import { pstackRolesRemote } from "../roles/role-remote.ts";
 import { pstackPotetoRemote } from "../poteto/remote.ts";
+import { POTETO_CHECKPOINT_PROMPT_MAXIMUM } from "../poteto/checkpoint-prompt.ts";
 
 import { pstackHostContribution } from "../shared/remote.ts";
 
@@ -30,6 +31,8 @@ describe("pstack role Remote contribution", () => {
       "pstackPotetoMode/setSubagentModelRestrictionDefault",
       "pstackPotetoMode/getCheckpointSettings",
       "pstackPotetoMode/setCheckpointSettings",
+      "pstackPotetoMode/getCheckpointPrompt",
+      "pstackPotetoMode/setCheckpointPrompt",
       "pstackPotetoMaintenance/scanLegacySessions",
       "pstackPotetoMaintenance/queueLegacyRepair",
       "pstackPotetoMaintenance/consumeLegacyRepairResult",
@@ -83,6 +86,25 @@ describe("pstack role Remote contribution", () => {
           settings: { contextPercent: 101, triggerTurns: 10, repeatTurns: 10 },
         }),
     ).toThrow("contextPercent");
+  });
+
+  it("rejects blank or oversized checkpoint prompt writes before invocation", () => {
+    const setPrompt = pstackPotetoRemote.methods["pstackPotetoMode/setCheckpointPrompt"];
+    if (setPrompt === undefined) throw new Error("checkpoint prompt method missing");
+    const parse = (prompt: unknown) => setPrompt.input().create().parse({ prompt });
+    expect(parse("  Keep the workflow.  ")).toEqual({ prompt: "Keep the workflow." });
+    expect(() => parse("   ")).toThrow("prompt");
+    expect(() => parse("x".repeat(POTETO_CHECKPOINT_PROMPT_MAXIMUM + 1))).toThrow("prompt");
+    expect(() => parse(42)).toThrow("prompt");
+
+    const getPrompt = pstackPotetoRemote.methods["pstackPotetoMode/getCheckpointPrompt"];
+    if (getPrompt === undefined || getPrompt.result.mode !== "strict") {
+      throw new Error("checkpoint prompt read codec missing");
+    }
+    expect(getPrompt.result.create().parse({ prompt: "Keep the workflow." })).toEqual({
+      prompt: "Keep the workflow.",
+    });
+    expect(() => getPrompt.result.create().parse({ prompt: " " })).toThrow("prompt");
   });
 
   it("rejects a malformed save request before invocation", () => {

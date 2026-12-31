@@ -12,12 +12,17 @@ import {
   SettingRow,
   Input,
 } from "../components/ui.tsx";
+import { IconSave, IconUndo } from "../components/icons.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
 import {
   CHECKPOINT_FIELD_MAXIMUM,
   DEFAULT_POTETO_CHECKPOINT_SETTINGS,
   type PotetoCheckpointSettings,
 } from "../../poteto/checkpoint-settings.ts";
+import {
+  DEFAULT_POTETO_CHECKPOINT_PROMPT,
+  POTETO_CHECKPOINT_PROMPT_MAXIMUM,
+} from "../../poteto/checkpoint-prompt.ts";
 
 export interface PotetoSettingsApi {
   readDefault(): Promise<boolean>;
@@ -28,10 +33,12 @@ export interface PotetoSettingsApi {
   writeSubagentModelRestriction(enabled: boolean): Promise<string | null>;
   readCheckpoint(): Promise<PotetoCheckpointSettings>;
   writeCheckpoint(settings: PotetoCheckpointSettings): Promise<string | null>;
+  readCheckpointPrompt(): Promise<string>;
+  writeCheckpointPrompt(prompt: string): Promise<string | null>;
 }
 
 type SessionSwitch = "poteto" | "agentTeam" | "restrictSubagentModels";
-type SettingKey = SessionSwitch | "checkpoint";
+type SettingKey = SessionSwitch | "checkpoint" | "checkpointPrompt";
 type FieldKey = keyof PotetoCheckpointSettings;
 type ErrorKey = SettingKey | FieldKey;
 type CheckpointDraft = Record<FieldKey, string>;
@@ -87,7 +94,9 @@ export function GeneralSettingsView(props: {
   const [draft, setDraft] = useState<CheckpointDraft>(() =>
     draftOf(DEFAULT_POTETO_CHECKPOINT_SETTINGS),
   );
+  const [promptDraft, setPromptDraft] = useState(DEFAULT_POTETO_CHECKPOINT_PROMPT);
   const saved = useRef(DEFAULT_POTETO_CHECKPOINT_SETTINGS);
+  const savedPrompt = useRef(DEFAULT_POTETO_CHECKPOINT_PROMPT);
   const writes = useRef(new Map<SettingKey, Promise<boolean>>());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -102,12 +111,15 @@ export function GeneralSettingsView(props: {
       api.readAgentTeamDefault(),
       api.readSubagentModelRestriction(),
       api.readCheckpoint(),
+      api.readCheckpointPrompt(),
     ]).then(
-      ([poteto, agentTeam, restrictSubagentModels, checkpoint]) => {
+      ([poteto, agentTeam, restrictSubagentModels, checkpoint, prompt]) => {
         if (live) {
           setSessionSwitches({ poteto, agentTeam, restrictSubagentModels });
           setDraft(draftOf(checkpoint));
           saved.current = checkpoint;
+          setPromptDraft(prompt);
+          savedPrompt.current = prompt;
           setLoading(false);
         }
       },
@@ -183,6 +195,11 @@ export function GeneralSettingsView(props: {
     setError(undefined);
   };
 
+  const editPrompt = (value: string): void => {
+    setPromptDraft(value);
+    setError(undefined);
+  };
+
   const saveCheckpoint = (): void => {
     if (saving || writes.current.has("checkpoint")) return;
     const next = { ...DEFAULT_POTETO_CHECKPOINT_SETTINGS };
@@ -204,6 +221,45 @@ export function GeneralSettingsView(props: {
       () => {
         saved.current = next;
         setDraft(draftOf(next));
+      },
+    );
+  };
+
+  const savePrompt = (): void => {
+    if (saving || writes.current.has("checkpointPrompt")) return;
+    const prompt = promptDraft.trim();
+    if (prompt === "" || prompt.length > POTETO_CHECKPOINT_PROMPT_MAXIMUM) {
+      setError({
+        key: "checkpointPrompt",
+        message: t("checkpointPromptInvalid", { max: POTETO_CHECKPOINT_PROMPT_MAXIMUM }),
+      });
+      return;
+    }
+    if (prompt === savedPrompt.current) {
+      setPromptDraft(prompt);
+      return;
+    }
+    persist(
+      "checkpointPrompt",
+      () => api.writeCheckpointPrompt(prompt),
+      () => {
+        savedPrompt.current = prompt;
+        setPromptDraft(prompt);
+      },
+    );
+  };
+
+  const restorePrompt = (): void => {
+    if (saving || writes.current.has("checkpointPrompt")) return;
+    setPromptDraft(DEFAULT_POTETO_CHECKPOINT_PROMPT);
+    setError(undefined);
+    if (savedPrompt.current === DEFAULT_POTETO_CHECKPOINT_PROMPT) return;
+    persist(
+      "checkpointPrompt",
+      () => api.writeCheckpointPrompt(DEFAULT_POTETO_CHECKPOINT_PROMPT),
+      () => {
+        savedPrompt.current = DEFAULT_POTETO_CHECKPOINT_PROMPT;
+        setPromptDraft(DEFAULT_POTETO_CHECKPOINT_PROMPT);
       },
     );
   };
@@ -282,6 +338,45 @@ export function GeneralSettingsView(props: {
             {error.message}
           </Notice>
         ) : null}
+      </SettingGroup>
+      <SettingGroup title={t("checkpointPromptTitle")}>
+        <SettingRow
+          stacked
+          title={t("checkpointPromptLabel")}
+          description={t("checkpointPromptDescription")}
+          error={error?.key === "checkpointPrompt" ? error.message : undefined}
+        >
+          <div className="pstack-prompt-field">
+            <textarea
+              className="pstack-prompt-input"
+              rows={4}
+              value={promptDraft}
+              disabled={saving}
+              aria-label={t("checkpointPromptLabel")}
+              onChange={(event) => editPrompt(event.target.value)}
+            />
+            <div className="pstack-row pstack-actions">
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<IconUndo size={13} />}
+                disabled={saving}
+                onClick={restorePrompt}
+              >
+                {t("checkpointPromptRestore")}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<IconSave size={13} />}
+                disabled={saving}
+                onClick={savePrompt}
+              >
+                {translations.common("save")}
+              </Button>
+            </div>
+          </div>
+        </SettingRow>
       </SettingGroup>
     </div>
   );

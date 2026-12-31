@@ -9,11 +9,17 @@ import {
   normalizePotetoCheckpointSettings,
   type PotetoCheckpointSettings,
 } from "../poteto/checkpoint-settings.ts";
+import {
+  DEFAULT_POTETO_CHECKPOINT_PROMPT,
+  normalizePotetoCheckpointPrompt,
+} from "../poteto/checkpoint-prompt.ts";
 
 /** The whole settings document. */
 export interface PstackSettings {
   readonly potetoDefault: boolean;
   readonly potetoCheckpoint: PotetoCheckpointSettings;
+  /** Reminder text injected when a Poteto checkpoint fires. */
+  readonly potetoCheckpointPrompt: string;
   readonly restrictSubagentModels: boolean;
   /** Newest release version whose notes the user has already seen. */
   readonly lastSeenReleaseVersion?: string;
@@ -23,6 +29,7 @@ export interface PstackSettings {
 export const EMPTY_SETTINGS: PstackSettings = {
   potetoDefault: false,
   potetoCheckpoint: DEFAULT_POTETO_CHECKPOINT_SETTINGS,
+  potetoCheckpointPrompt: DEFAULT_POTETO_CHECKPOINT_PROMPT,
   restrictSubagentModels: false,
 };
 
@@ -50,6 +57,7 @@ export function readSettings(path: string = settingsFilePath()): PstackSettings 
     return {
       potetoDefault: parsed["potetoDefault"] === true,
       potetoCheckpoint: normalizePotetoCheckpointSettings(parsed["potetoCheckpoint"]),
+      potetoCheckpointPrompt: normalizePotetoCheckpointPrompt(parsed["potetoCheckpointPrompt"]),
       restrictSubagentModels: parsed["restrictSubagentModels"] === true,
       ...(typeof lastSeenReleaseVersion === "string" && isReleaseVersion(lastSeenReleaseVersion)
         ? { lastSeenReleaseVersion }

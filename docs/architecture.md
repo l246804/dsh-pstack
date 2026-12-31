@@ -14,7 +14,7 @@
 | 发现 | `src/models.ts`、`src/role-catalog.ts` 分别从实时 DSH 服务和角色配置提供只读目录。目录查询在 `src/models/discovery.ts`，由工具入口和角色服务共同调用；共享模型结构在 `src/models/catalogue.ts`。 |
 | 角色 | `src/roles/role-manifest.ts` 驱动角色目录、文件解析、设置页和 `pstack_roles`。修改角色时核对上游来源和测试。角色、路由、预算规划与文件编辑分离。 |
 | 存储 | `src/pstack/home.ts` 定义路径。`src/compat/` 在服务初始化时迁移旧位置和格式，`role-values.ts` 归一化仍支持的旧值。日常只读当前文件。`src/pstack/settings.ts` 管理全局默认设置，`config-lock.ts` 为设置、角色编辑和启动迁移提供同一套文件锁。 |
-| 会话设置与工作流 | `src/poteto-toggle.ts` 负责 Remote、生命周期装配、Poteto 提示和工具限制；`src/poteto/checkpoint-lifecycle.ts` 管理检查点配置、提醒上下文、事件及待完成的 sidecar 写入。`src/pstack/subagent-model-restriction.ts` 独立管理子代理模型限制，`agent-team-settings.ts` 通过宿主配置编辑器访问 Agent Teams 默认值。Poteto 开关、子代理模型限制和检查点配置的默认值存于 `$DSH_HOME/pstack/settings.json`。这些会话设置和提醒进度按会话写入 DSH `storageDomain` 的 sidecar。支持 Poteto 的主会话缺少检查点配置时，加载时尝试补存当前默认值。写入失败时使用默认值，下次读取检查点配置时重试。 |
+| 会话设置与工作流 | `src/poteto-toggle.ts` 负责 Remote、生命周期装配、Poteto 提示和工具限制；`src/poteto/checkpoint-lifecycle.ts` 管理检查点配置、提醒上下文、事件及待完成的 sidecar 写入；`src/poteto/checkpoint-prompt.ts` 定义提醒文案的默认值与校验。`src/pstack/subagent-model-restriction.ts` 独立管理子代理模型限制，`agent-team-settings.ts` 通过宿主配置编辑器访问 Agent Teams 默认值。Poteto 开关、子代理模型限制、检查点配置和检查点提醒文案的默认值存于 `$DSH_HOME/pstack/settings.json`。这些会话设置和提醒进度按会话写入 DSH `storageDomain` 的 sidecar。支持 Poteto 的主会话缺少检查点配置时，加载时尝试补存当前默认值。写入失败时使用默认值，下次读取检查点配置时重试。 |
 | 旧日志 | 开关服务打开 sidecar 后挂载 `src/poteto/maintenance-service.ts`，等待修复再注册投影。该子服务及 `maintenance.ts` 负责维护 Remote、修复队列和日志转换，随开关服务卸载。 |
 | Preset | `src/preset.ts` 注册装配组合，`src/readonly.ts` 使用宿主只读策略。文案在 `src/client/locales/` 或 `src/presets/preset-copy.ts`。 |
 | Client | `src/client/index.ts` 通过 `plugins.bundle.config`（key `dsh-pstack`）在插件详情页「设置」页签内联渲染配置页 `PstackConfigPage`，通过 `conversation.input.left` 提供手动技能选择器，通过 `conversation.input.right` 在模型选择器的推理等级前标识已开启的 Poteto 工作流。`pages/`、`roles/` 管理配置交互和草稿，`skills/` 维护已复核的手动技能目录与插入逻辑，`components/` 组合宿主 primitives。技能命令经宿主 `InputActions` 写入草稿，角色及工作流数据走 Remote，关联插件管理使用可选宿主接口。`src/client/release/` 提供 `shell.overlay` 升级发布说明弹窗与配置页「发布说明」标签页，经 `src/client/index.ts` 装配并通过 `pstackReleaseNotes` Remote 读取与确认。 |
@@ -27,7 +27,7 @@
 
 `settings.json` 和 `models.json` 各自在 `$DSH_HOME/pstack/` 全局只有一份，所有 profile 共用；边界见 [ADR-0013](./adr/0013-share-pstack-home-across-profiles.md)。设置读取和会话首次取默认值直接读取当前文件，不保留 profile 内缓存；已保存的会话设置继续使用 sidecar 中的快照。支持 Poteto 的主会话在创建或恢复时缺少开关记录，会尝试补存当前默认值。服务初始化时已存在的支持 Poteto 的会话只补检查点配置并核对工具限制；所有尚未保存开关记录的支持 Poteto 的会话继续使用当前默认值，并在下一步执行前重新核对工具限制。
 
-设置文件缺失或 JSON 损坏时使用默认值；其他 I/O 错误继续抛出，启动时也会检查。需要读取全局默认值的调用会报告读取失败，已有 mode 和 checkpoint 快照的会话在提示组装和 pre-step 中直接使用快照。
+设置文件缺失或 JSON 损坏时使用默认值；其他 I/O 错误继续抛出，启动时也会检查。需要读取全局默认值的调用会报告读取失败，已有 mode 和 checkpoint 快照的会话在提示组装和 pre-step 中直接使用快照；只有实际注入检查点提醒时才读取当前全局提醒文案。
 
 设置更新、角色单行/批量保存、预算更新及启动迁移按目标文件使用同一套 SQLite 写锁（`<文件>.lock`，等待上限 2 秒）。锁覆盖同步的读取、修改和原子替换，异步模型查询在取锁前完成。锁随作用域退出或进程结束释放；JSON 仍是配置存储，锁文件不保存配置。
 

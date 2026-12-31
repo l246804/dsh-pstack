@@ -353,6 +353,36 @@
   font-size: 14px;
   line-height: 22px;
 }
+/* The public Input has no multi-line variant; a native textarea keeps the
+   settings field styling for the checkpoint reminder text. */
+.pstack-setting-item-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.pstack-prompt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pstack-prompt-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  padding: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  resize: vertical;
+}
+.pstack-prompt-input:focus-visible {
+  border-color: var(--dsw-alias-state-business-primary);
+  outline: none;
+}
 .pstack-poteto-row {
   display: flex;
   align-items: center;

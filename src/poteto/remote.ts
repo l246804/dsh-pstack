@@ -13,6 +13,7 @@ import {
   parsePotetoCheckpointSettings,
   type PotetoCheckpointSettings,
 } from "./checkpoint-settings.ts";
+import { parsePotetoCheckpointPrompt } from "./checkpoint-prompt.ts";
 
 /** npm package owning these methods. */
 export { REMOTE_PACKAGE };
@@ -36,6 +37,9 @@ const enabled = parameter("enabled", "PstackPotetoModeEnabled", booleanValue);
 const status = codec("PstackPotetoModeStatus", modeStatus);
 const restrictionStatus = codec("PstackSubagentModelRestrictionStatus", modeStatus);
 const checkpoint = codec("PstackPotetoCheckpointSettings", parsePotetoCheckpointSettings);
+const checkpointPrompt = codec("PstackPotetoCheckpointPrompt", (value: unknown) => ({
+  prompt: parsePotetoCheckpointPrompt((value as { prompt?: unknown } | null)?.prompt),
+}));
 
 const method = directMethods(POTETO_SERVICE);
 
@@ -60,6 +64,13 @@ export const pstackPotetoRemote = remoteInfo([
     [parameter("settings", "PstackPotetoCheckpointSettings", parsePotetoCheckpointSettings)],
     true,
   ),
+  method("getCheckpointPrompt", checkpointPrompt),
+  method(
+    "setCheckpointPrompt",
+    checkpointPrompt,
+    [parameter("prompt", "PstackPotetoCheckpointPromptText", parsePotetoCheckpointPrompt)],
+    true,
+  ),
 ]);
 
 type ModeResult = Promise<RemoteResult<{ enabled: boolean }>>;
@@ -79,5 +90,10 @@ export interface PstackPotetoModeNamespace {
       settings: PotetoCheckpointSettings,
       signal?: AbortSignal,
     ): Promise<RemoteResult<PotetoCheckpointSettings>>;
+    getCheckpointPrompt(): Promise<RemoteResult<{ readonly prompt: string }>>;
+    setCheckpointPrompt(
+      prompt: string,
+      signal?: AbortSignal,
+    ): Promise<RemoteResult<{ readonly prompt: string }>>;
   };
 }

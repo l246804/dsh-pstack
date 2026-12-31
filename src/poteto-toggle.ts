@@ -16,6 +16,7 @@ import {
   parsePotetoCheckpointSettings,
   type PotetoCheckpointSettings,
 } from "./poteto/checkpoint-settings.ts";
+import { parsePotetoCheckpointPrompt, POTETO_SECTION_OPENING } from "./poteto/checkpoint-prompt.ts";
 import { PotetoCheckpoints } from "./poteto/checkpoint-lifecycle.ts";
 import { AgentTeamSettings } from "./pstack/agent-team-settings.ts";
 import { SubagentModelRestriction } from "./pstack/subagent-model-restriction.ts";
@@ -46,9 +47,6 @@ declare module "@deepseek-ai/cordis" {
 
 const SECTION_NAME = "pstack:poteto-workflow";
 const SECTION_ORDER = 0;
-const SECTION_OPENING = "Poteto workflow is active for this session.";
-// A one-turn interval can share one snapshot across turns when DSH deduplicates identical context.
-const CHECKPOINT_TEXT = `Poteto workflow checkpoint. In the system prompt, find the section beginning “${SECTION_OPENING}” Re-read its opening instructions and the full poteto-mode skill that follows. Apply all relevant rules and required steps before continuing the current request.`;
 /** Keep single-child delegation and discovery on the pstack path during Poteto (ADR-0019). */
 const POTETO_RESTRICTED_NATIVE_TOOLS = [
   "subagent",
@@ -110,10 +108,10 @@ export class PotetoModeService extends TypertRemoteService {
       this.ctx,
       domain,
       (agent) => this.workflowAppliesTo(agent),
-      CHECKPOINT_TEXT,
+      () => this.settings.potetoCheckpointPrompt,
     );
     this.sectionText = [
-      `${SECTION_OPENING} Before acting on every user request, follow the poteto-mode skill below, including all non-negotiables. Do not rely on earlier summaries. Do not skip any required step or rule it names.`,
+      `${POTETO_SECTION_OPENING} Before acting on every user request, follow the poteto-mode skill below, including all non-negotiables. Do not rely on earlier summaries. Do not skip any required step or rule it names.`,
       "",
       renderSkillContent(skill),
     ].join("\n");
@@ -269,6 +267,17 @@ export class PotetoModeService extends TypertRemoteService {
     const normalized = parsePotetoCheckpointSettings(settings);
     updateSettings({ potetoCheckpoint: normalized });
     return normalized;
+  }
+
+  getCheckpointPrompt(): { readonly prompt: string } {
+    return { prompt: this.settings.potetoCheckpointPrompt };
+  }
+
+  setCheckpointPrompt(prompt: string, signal?: AbortSignal): { readonly prompt: string } {
+    signal?.throwIfAborted();
+    const normalized = parsePotetoCheckpointPrompt(prompt);
+    updateSettings({ potetoCheckpointPrompt: normalized });
+    return { prompt: normalized };
   }
 
   getAgentTeamDefault(): { enabled: boolean } {

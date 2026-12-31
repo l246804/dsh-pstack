@@ -84,10 +84,12 @@ it("shares one settings file across live profiles while retaining each session's
       const checkpoint = { contextPercent: 65, triggerTurns: 5, repeatTurns: 3 };
       web.service.setDefault(true);
       web.service.setCheckpointSettings(checkpoint);
+      web.service.setCheckpointPrompt("Keep the workflow.");
       web.service.setSubagentModelRestrictionDefault(true);
 
       expect(desktop.service.getDefault()).toEqual({ enabled: true });
       expect(desktop.service.getCheckpointSettings()).toEqual(checkpoint);
+      expect(desktop.service.getCheckpointPrompt()).toEqual({ prompt: "Keep the workflow." });
       expect(desktop.service.getSubagentModelRestrictionDefault()).toEqual({ enabled: true });
       const created = await desktop.create("created-after-web-write");
       expect(desktop.service.status(created.session.id)).toEqual({ enabled: true });
@@ -106,6 +108,7 @@ it("shares one settings file across live profiles while retaining each session's
         potetoDefault: false,
         restrictSubagentModels: true,
         potetoCheckpoint: checkpoint,
+        potetoCheckpointPrompt: "Keep the workflow.",
       });
       expect(desktop.service.status(created.session.id)).toEqual({ enabled: true });
       const next = await web.create("created-after-desktop-write");

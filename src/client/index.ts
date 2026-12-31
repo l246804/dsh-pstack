@@ -140,6 +140,9 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       writePoteto((remote) => remote.setSubagentModelRestrictionDefault(enabled)),
     readCheckpoint: () => readPoteto((remote) => remote.getCheckpointSettings()),
     writeCheckpoint: (settings) => writePoteto((remote) => remote.setCheckpointSettings(settings)),
+    readCheckpointPrompt: async () =>
+      (await readPoteto((remote) => remote.getCheckpointPrompt())).prompt,
+    writeCheckpointPrompt: (prompt) => writePoteto((remote) => remote.setCheckpointPrompt(prompt)),
   };
 
   const maintenanceApi: MaintenanceSettingsApi = {

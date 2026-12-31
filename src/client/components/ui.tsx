@@ -151,15 +151,21 @@ export function SettingRow({
   title,
   description,
   error,
+  stacked = false,
   children,
 }: {
   title: string;
   description: string;
   error?: string;
+  stacked?: boolean;
   children: ReactNode;
 }): ReactElement {
   return (
-    <div className="pstack-setting-item">
+    <div
+      className={
+        stacked ? "pstack-setting-item pstack-setting-item-stacked" : "pstack-setting-item"
+      }
+    >
       <div className="pstack-setting-copy">
         <div>{title}</div>
         <p className="pstack-description">{description}</p>

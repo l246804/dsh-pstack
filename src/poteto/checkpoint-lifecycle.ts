@@ -33,7 +33,7 @@ export class PotetoCheckpoints {
     private readonly ctx: Context,
     domain: Domain<typeof potetoDomainSpec>,
     private readonly workflowAppliesTo: (agent: Agent) => boolean,
-    reminderText: string,
+    private readonly readReminderText: () => string,
   ) {
     this.checkpointTable = domain.table("poteto_checkpoints");
     this.checkpointStateTable = domain.table("poteto_checkpoint_states");
@@ -47,7 +47,9 @@ export class PotetoCheckpoints {
           text: ({ agent }) => {
             if (agent === undefined || !this.workflowAppliesTo(agent)) return "";
             const state = this.readCheckpointState(agent.session.id);
-            return state !== undefined && state.remindTurn === state.turn ? reminderText : "";
+            return state !== undefined && state.remindTurn === state.turn
+              ? this.readReminderText()
+              : "";
           },
         }),
       "pstack.poteto-toggle.checkpoint-context()",
