@@ -179,7 +179,7 @@ These skills add authoring, project-maintenance, and evidence-gathering workflow
 | `control-ui` | Drive a local Web, IDE, or Electron interface and capture visual or accessibility evidence. |
 | `control-cli` | Drive an interactive CLI or TUI and capture terminal transcripts or performance evidence. |
 | `domain-modeling` | Clarify domain terms, update the glossary, and record the reasoning behind architectural decisions. |
-| `setup-project-docs` | Set up the architecture guide and instructions for finding the project's glossary and decisions. |
+| `setup-project-docs` | Set up the architecture guide and instructions for finding the project's glossary and decisions, and copy the bundled `domain-modeling` skill into the project. |
 | `docs-drift` | Audit maintained documentation and repair approved drift, redundancy, and unsupported claims. |
 
 ## 🔌 Optional DSH plugins

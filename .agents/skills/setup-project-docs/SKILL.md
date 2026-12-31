@@ -1,6 +1,6 @@
 ---
 name: setup-project-docs
-description: Set up a project's architecture guide and the instructions for reading its glossary and architecture decisions.
+description: Set up a project's architecture guide and domain reading instructions, and copy the bundled domain-modeling skill into the project.
 disable-model-invocation: true
 ---
 
@@ -28,3 +28,9 @@ Create or update the project documentation section in the root `AGENTS.md`. The 
 ```
 
 Write the agreed documents and check that the root pointers resolve. Leave glossary entries and ADRs until project work settles a term or decision. Tell the user where to edit the architecture guide and the domain reading instructions.
+
+## Sync the `domain-modeling` skill
+
+Install the bundled `domain-modeling` skill into the project so teammates without the pstack plugin can load it. Locate the bundled copy in the pstack skills tree that contains this skill.
+
+On every run, replace the project's `domain-modeling` skill with the bundled copy so plugin updates reach the project: replace any existing project copy as a whole, otherwise install it at `.agents/skills/domain-modeling/`. Leave other project skills untouched. Confirm the project copy matches the bundled skill and report where it landed.

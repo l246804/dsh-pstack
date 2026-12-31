@@ -179,7 +179,7 @@
 | `control-ui` | 操作本地 Web、IDE 或 Electron 界面，采集视觉或可访问性证据。 |
 | `control-cli` | 操作交互式 CLI 或 TUI，采集终端操作记录或性能证据。 |
 | `domain-modeling` | 厘清领域术语，更新术语表，记录架构决策背后的取舍。 |
-| `setup-project-docs` | 建立架构文档和查阅项目术语表、决策记录的指引。 |
+| `setup-project-docs` | 建立架构文档和查阅项目术语表、决策记录的指引，并把随包的 `domain-modeling` 技能复制进项目。 |
 | `docs-drift` | 巡检持续维护的文档，修复获批的漂移、冗余和无依据表述。 |
 
 ## 🔌 可选 DSH 插件

@@ -23,7 +23,7 @@
       "via": "."
     },
     "setup-project-docs": {
-      "computedHash": "8c8f898cd500063ff3a071632d3da6be0cd08cea228184cb280347307bd633ba",
+      "computedHash": "cee8909bf10143ea50dc70903d841f646c1a21686ec717cd2e98bcb73b7644c3",
       "installMode": "copy",
       "source": "./skills/authored",
       "sourceType": "local"

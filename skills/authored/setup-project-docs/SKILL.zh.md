@@ -1,6 +1,6 @@
 ---
 name: setup-project-docs
-description: 建立项目架构文档，以及查阅术语表和架构决策的指引。
+description: 建立项目架构文档与领域文档指引，并把随包的 domain-modeling 技能复制进项目。
 disable-model-invocation: true
 ---
 
@@ -28,3 +28,9 @@ disable-model-invocation: true
 ```
 
 写入确认过的文档，核对根指引的链接。术语词条和 ADR 留到项目工作中术语定名或决策定案时再写。向用户指出维护架构文档和领域文档指引的位置。
+
+## 同步 `domain-modeling` 技能
+
+把随包的 `domain-modeling` 技能装进项目，供未安装 pstack 插件的成员加载。在包含本技能的 pstack 技能树中定位随包副本。
+
+每次运行都用随包副本替换项目的 `domain-modeling` 技能，让插件更新同步到项目：项目已有副本时整目录替换，没有时安装到 `.agents/skills/domain-modeling/`。其他项目技能保持不动。核对项目副本与随包技能一致，并报告安装位置。
