@@ -1,4 +1,4 @@
-/** Related official plugins for the pstack plugin configuration dialog. */
+/** Related official plugins on the pstack bundle settings page. */
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import type { BundleInfo, ChangeResult } from "@deepseek-ai/dsh-api-remotes/client";

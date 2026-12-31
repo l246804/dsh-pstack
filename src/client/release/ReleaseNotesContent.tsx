@@ -1,4 +1,4 @@
-/** Single-version release-notes reader shared by the upgrade dialog and the config tab. */
+/** Single-version release-notes reader shared by the upgrade dialog and the settings page. */
 
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import {
@@ -356,7 +356,7 @@ export function ReleaseNotesContent(props: ReleaseNotesContentProps): ReactEleme
           {language === "zh" ? "English" : "中文"}
         </Button>
       </div>
-      <div className="pstack-release-scroll">{body}</div>
+      <div className="pstack-release-body">{body}</div>
     </div>
   );
 }

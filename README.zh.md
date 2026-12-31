@@ -93,12 +93,12 @@
 
 ## 🎛️ 配置
 
-打开 **插件 → 已安装插件 → pstack 工作流 → 配置**。
+打开 **插件 → 已安装插件 → pstack 工作流 → 设置** 页签，配置直接显示在该页签内。
 
 <details>
-<summary>查看配置入口</summary>
+<summary>查看配置页与通用设置</summary>
 
-![配置入口](./assets/plugin-configure.png)
+![设置页签中的通用配置](./assets/plugin-general.png)
 
 </details>
 
@@ -109,7 +109,7 @@
 | **Poteto 工作流** | 每轮把 `poteto-mode` 规则保留在系统提示里，单次委派与模型发现使用 pstack 的工具。除内置的极简模式和聊天模式外，其他预设均可用。 |
 | **智能体团队协作** | 让 `pstack_subagent` 启动团队成员，可在团队任务板上跟踪共享工作。 |
 
-两个开关相互独立，可以同时开启。在模型与推理等级菜单里设置**当前会话**的开关；在配置弹窗的 **通用** 标签页设置**新会话**的默认值。
+两个开关相互独立，可以同时开启。在模型与推理等级菜单里设置**当前会话**的开关；在配置页的 **通用** 标签页设置**新会话**的默认值。
 
 **通用**页还可以设置**限制 pstack 子代理显式选择的模型**，默认关闭。新会话开启后，`pstack_subagent` 显式指定的 `provider` 和 `model` 必须是在当前**角色模型**中配置过的一组。省略两项即可继承父代理的模型。已有会话沿用保存的开关值。
 
@@ -121,10 +121,6 @@
 **当前会话**
 
 ![会话工作流开关](./assets/session-workflow-switches.png)
-
-**通用设置示例**
-
-![通用设置中的工作流开关与 Poteto 检查点设置](./assets/plugin-general.png)
 
 **快捷键**
 
@@ -188,7 +184,7 @@
 
 ## 🔌 可选 DSH 插件
 
-在 **配置 → 推荐插件** 中按需启用。**全部启用** 只作用于 **推荐** 组：工作树与 PR、历史会话。
+在 **插件 → 已安装插件 → pstack 工作流 → 设置 → 推荐插件** 中按需启用。**全部启用** 只作用于 **推荐** 组：工作树与 PR、历史会话。
 
 <details>
 <summary>查看推荐插件设置</summary>
@@ -241,9 +237,9 @@
 <details>
 <summary><strong>升级后旧会话无法加载</strong></summary>
 
-如果错误提到 `poteto/mode` 事件，打开 **配置 → 修复 → 扫描并修复**。扫描会话、选择受影响项并确认加入修复队列，然后重启 DSH 完成修复。
+如果错误提到 `poteto/mode` 事件，打开 **插件 → 已安装插件 → pstack 工作流 → 设置 → 修复 → 扫描并修复**。扫描会话、选择受影响项并确认加入修复队列，然后重启 DSH 完成修复。
 
-![修复栏](./assets/plugin-repair.png)
+![修复标签页](./assets/plugin-repair.png)
 
 </details>
 
@@ -292,12 +288,18 @@ dsh-pstack 的 DSH 相关包的 peer 版本固定为构建时的 DSH 基线。�
 
 更早的 DSH 基线移到[兼容历史](./docs/compatibility-history.zh.md)。
 
-升级插件后也会自动弹出一次更新说明。各版本发布说明也可在 [GitHub Releases](https://github.com/l246804/dsh-pstack/releases) 查看，或在插件内打开 **插件 → 已安装插件 → pstack 工作流 → 配置 → 发布说明** 回看。
+升级插件后也会自动弹出一次更新说明。各版本发布说明也可在 [GitHub Releases](https://github.com/l246804/dsh-pstack/releases) 查看，或在插件内打开 **插件 → 已安装插件 → pstack 工作流 → 设置 → 发布说明** 回看。
 
 <details>
-<summary>查看升级后的发布说明弹窗截图</summary>
+<summary>查看发布说明截图</summary>
+
+**升级后自动弹出**
 
 ![升级后的发布说明弹窗](./assets/release-notes-dialog.png)
+
+**设置页签中的发布说明标签页**
+
+![设置中的发布说明标签页](./assets/plugin-release-notes.png)
 
 </details>
 

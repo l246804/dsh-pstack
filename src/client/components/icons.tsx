@@ -37,7 +37,6 @@ export {
   IconRefreshOutlineRegular as IconRefresh,
   IconSaveOutlineRegular as IconSave,
   IconSearchOutlineRegular as IconSearch,
-  IconSettingsOutlineRegular as IconSettings,
   IconTerminalOutlineRegular as IconTerminal,
   IconTrashOutlineRegular as IconTrash,
   IconWarningTriangleOutlineRegular as IconAlert,

@@ -322,7 +322,6 @@ export function ReleaseNotesDialog(props: ReleaseNotesDialogProps): ReactElement
       closeLabel={t("close")}
       onClose={closeLater}
       className="pstack-release-modal"
-      contentClassName="pstack-release-modal-content"
       footer={
         <div className="pstack-release-footer">
           <a
@@ -349,23 +348,21 @@ export function ReleaseNotesDialog(props: ReleaseNotesDialogProps): ReactElement
         </div>
       }
     >
-      <div className="pstack-release-dialog-body">
-        {ackError !== null ? (
-          <Notice tone="error">{t("ackFailed", { message: ackError })}</Notice>
-        ) : null}
-        <ReleaseNotesContent
-          api={api}
-          language={language}
-          onLanguageChange={setOverrideLanguage}
-          t={t}
-          activeVersion={openState.activeVersion}
-          availableVersions={snapshot.status?.availableVersions ?? openState.availableVersions}
-          initialVersion={openState.activeVersion}
-          initialDocuments={openState.initialDocuments}
-          skippedVersions={openState.versions.filter((v) => v !== openState.activeVersion)}
-          contextHint={contextHint}
-        />
-      </div>
+      {ackError !== null ? (
+        <Notice tone="error">{t("ackFailed", { message: ackError })}</Notice>
+      ) : null}
+      <ReleaseNotesContent
+        api={api}
+        language={language}
+        onLanguageChange={setOverrideLanguage}
+        t={t}
+        activeVersion={openState.activeVersion}
+        availableVersions={snapshot.status?.availableVersions ?? openState.availableVersions}
+        initialVersion={openState.activeVersion}
+        initialDocuments={openState.initialDocuments}
+        skippedVersions={openState.versions.filter((v) => v !== openState.activeVersion)}
+        contextHint={contextHint}
+      />
     </Modal>
   );
 }

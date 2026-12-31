@@ -1,13 +1,6 @@
-/** Role model configuration page for the pstack plugin dialog. */
+/** Role model configuration page for the pstack bundle settings page. */
 
-import {
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ReactElement,
-  type Ref,
-} from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Tag, type TagTone } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 import type { CatalogueResult } from "../../models/catalogue.ts";
@@ -38,11 +31,6 @@ import { routeIsIncomplete, routeIsInvalid } from "../roles/role-selectors.tsx";
 import { showToast } from "../lib/toast.ts";
 import { Notice, Loading, Button, IconButton, Spinner } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
-import {
-  resolveRoleSaveClose,
-  type SettingsCloseHandle,
-  type SettingsCloseOutcome,
-} from "./settings-close.ts";
 
 export interface RoleSettingsApi {
   status(): Promise<RoleFileSnapshot>;
@@ -55,9 +43,8 @@ export interface RoleSettingsApi {
 export function RoleSettingsView(props: {
   api: RoleSettingsApi;
   translations: PstackTranslations;
-  ref: Ref<SettingsCloseHandle>;
 }): ReactElement {
-  const { api, translations, ref } = props;
+  const { api, translations } = props;
   const t = translations.roles;
   const common = translations.common;
   const [snapshot, setSnapshot] = useState<RoleFileSnapshot | undefined>();
@@ -68,7 +55,6 @@ export function RoleSettingsView(props: {
   const [savingAll, setSavingAll] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const abortRef = useRef<AbortController | undefined>(undefined);
-  const pendingSave = useRef<Promise<SettingsCloseOutcome> | undefined>(undefined);
 
   const discard = useDiscardConfirm(translations);
 
@@ -110,9 +96,6 @@ export function RoleSettingsView(props: {
   const draftFor = (role: RoleView) => drafts[role.key] ?? draftOf(role);
   const dirtyRoles = snapshot?.roles.filter((role) => isDirty(draftFor(role), role)) ?? [];
   const dirtyFlag = dirtyRoles.length > 0;
-  useImperativeHandle(ref, () => ({
-    prepareToClose: () => pendingSave.current ?? (dirtyFlag ? "discard" : "close"),
-  }));
 
   if (loading && snapshot === undefined) {
     return <Loading>{t("rolesLoading")}</Loading>;
@@ -210,20 +193,10 @@ export function RoleSettingsView(props: {
     return { saved, failed: results.length - saved };
   };
 
-  const startSave = (keys: readonly string[]): Promise<{ saved: number; failed: number }> => {
-    const remainingDrafts = dirtyRoles.some(({ key }) => !keys.includes(key));
-    const saving = saveRoles(keys);
-    pendingSave.current = saving.then(({ failed }) => {
-      pendingSave.current = undefined;
-      return resolveRoleSaveClose({ failed, remainingDrafts });
-    });
-    return saving;
-  };
-
   const saveAll = async (): Promise<void> => {
     if (!dirtyFlag || savingAll || anyBusy || routeProblem) return;
     setSavingAll(true);
-    const { saved, failed } = await startSave(dirtyRoles.map((role) => role.key));
+    const { saved, failed } = await saveRoles(dirtyRoles.map((role) => role.key));
     setSavingAll(false);
     showToast(
       failed === 0
@@ -348,7 +321,7 @@ export function RoleSettingsView(props: {
           </ul>
         </Notice>
       )}
-      <div className="pstack-stack">
+      <div className="pstack-role-list">
         {snapshot.roles.map((role) => (
           <RoleCard
             key={role.key}
@@ -359,7 +332,7 @@ export function RoleSettingsView(props: {
             disabled={editingDisabled}
             onRoutesChange={(routes) => updateRoutes(role.key, routes)}
             onClear={() => editRole(role.key, (draft) => clearDraft(draft, role.configured))}
-            onSave={() => void startSave([role.key])}
+            onSave={() => void saveRoles([role.key])}
             onReset={() => editRole(role.key, resetDraft)}
           />
         ))}

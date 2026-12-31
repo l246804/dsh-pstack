@@ -30,7 +30,7 @@ vp run playground:stop -- --variant adapted --environment base
 
 省略 `--scenario` 停止该组合全部 worker。再次准备已有场景须先完成取证，再给准备命令加 `--reset`，只清空本次所选场景的 home、会话和工作区。中断准备后也按此重建。
 
-修改设置保存、关闭或页签切换时，按 [通用设置](../scenarios/settings-close-save.ts)、[角色草稿](../scenarios/role-draft-close.ts) 和 [设置页签面板关联](../scenarios/settings-tab-panels.ts) 在场景 worker 中复核；需要长期回归时由用户加入场景集合。
+修改插件设置页或页签切换时，按 [设置页签面板关联](../scenarios/settings-tab-panels.ts) 在场景 worker 中复核；需要长期回归时由用户加入场景集合。
 
 ## 临时 UI 检查与手动预览
 

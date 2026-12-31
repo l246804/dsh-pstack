@@ -10,9 +10,9 @@ import {
 } from "../client/release/ReleaseNotesDialog.tsx";
 import type { ReleaseNotesApi } from "../client/release/types.ts";
 import {
-  PstackConfigDialog,
-  type PstackConfigDialogProps,
-} from "../client/pages/PstackConfigDialog.tsx";
+  PstackConfigPage,
+  type PstackBundleConfigProps,
+} from "../client/pages/PstackConfigPage.tsx";
 import { NS } from "../client/locales/namespaces.ts";
 import { release } from "../client/locales/release.ts";
 import { common } from "../client/locales/common.ts";
@@ -647,33 +647,34 @@ describe("release notes upgrade dialog", () => {
   });
 });
 
-describe("PstackConfigDialog release notes tab", () => {
-  function makeTranslations(): PstackConfigDialogProps["translations"] {
+describe("PstackConfigPage release notes tab", () => {
+  function makeTranslations(): PstackBundleConfigProps["translations"] {
     return {
       common: ((key: string, vars?: Record<string, string | number>) => {
         const template = (common.zh as Record<string, string>)[key] ?? key;
         return vars === undefined
           ? template
           : template.replace(/\{(\w+)\}/g, (m, n: string) => (n in vars ? String(vars[n]) : m));
-      }) as PstackConfigDialogProps["translations"]["common"],
+      }) as PstackBundleConfigProps["translations"]["common"],
       config: ((key: string, vars?: Record<string, string | number>) => {
         const template = (config.zh as Record<string, string>)[key] ?? key;
         return vars === undefined
           ? template
           : template.replace(/\{(\w+)\}/g, (m, n: string) => (n in vars ? String(vars[n]) : m));
-      }) as PstackConfigDialogProps["translations"]["config"],
+      }) as PstackBundleConfigProps["translations"]["config"],
       plugins: (key: keyof typeof plugins.zh) => plugins.zh[key],
       roles: (key: keyof typeof roles.zh) => roles.zh[key],
       poteto: (key: keyof typeof poteto.zh) => poteto.zh[key],
     };
   }
 
-  it("renders the 发布说明 tab identically to the dialog (single version, icon switcher, language button)", async () => {
+  it("renders the 发布说明 tab inline without a dialog (single version, icon switcher, language button)", async () => {
     const { api, getReleaseStatus } = createMockApi();
     const localeSource = makeLocaleSource("zh");
 
     await mountIntoContainer(
-      <PstackConfigDialog
+      <PstackConfigPage
+        {...({} as unknown as PropsRuntime<"plugins.bundle.config">)}
         roleApi={
           {
             status: async () => ({ roles: [], path: "", exists: false, raw: "" }),
@@ -681,13 +682,13 @@ describe("PstackConfigDialog release notes tab", () => {
             save: async () => ({ ok: true }),
             saveMany: async () => [],
             budget: async () => ({ ok: true }),
-          } as unknown as PstackConfigDialogProps["roleApi"]
+          } as unknown as PstackBundleConfigProps["roleApi"]
         }
         pluginApi={
           {
             listBundles: async () => [],
             setBundleEnabled: async () => ({ ok: true }),
-          } as unknown as PstackConfigDialogProps["pluginApi"]
+          } as unknown as PstackBundleConfigProps["pluginApi"]
         }
         potetoApi={
           {
@@ -699,21 +700,22 @@ describe("PstackConfigDialog release notes tab", () => {
             writeSubagentModelRestriction: async () => null,
             readCheckpoint: async () => ({}),
             writeCheckpoint: async () => null,
-          } as unknown as PstackConfigDialogProps["potetoApi"]
+          } as unknown as PstackBundleConfigProps["potetoApi"]
         }
         maintenanceApi={
           {
             scan: async () => ({ sessions: [] }),
             queue: async () => ({ queued: 0 }),
-          } as unknown as PstackConfigDialogProps["maintenanceApi"]
+          } as unknown as PstackBundleConfigProps["maintenanceApi"]
         }
         releaseNotes={api}
         releaseLocale={localeSource}
         translations={makeTranslations()}
-        onClose={() => {}}
       />,
     );
     await flush();
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
 
     // Lazy: tab content is not fetched while the user is on General.
     expect(getReleaseStatus).not.toHaveBeenCalled();

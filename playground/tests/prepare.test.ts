@@ -145,7 +145,7 @@ it("isolates scenario permissions, profile files and installation paths within a
     linkSync(storeFile, join(profileDirectory(source), "plugin.js"));
   });
   const setup = behaviorScenario("setup-pstack-write");
-  const normal = behaviorScenario("settings-close-save");
+  const normal = behaviorScenario("poteto-session-scope");
   const jobs = await prepare([setup.id, normal.id]);
   expect(listWorkers()).toHaveLength(2);
   for (const { worker } of jobs) {
@@ -192,8 +192,8 @@ it("isolates scenario permissions, profile files and installation paths within a
 
 it("packs once per batch without sharing a destination across parallel batches", async () => {
   await Promise.all([
-    prepare(["settings-close-save", "settings-tab-panels"]),
-    prepare(["role-draft-close"]),
+    prepare(["poteto-session-scope", "settings-tab-panels"]),
+    prepare(["agent-teams-session-scope"]),
   ]);
   const destinations = vi.mocked(packPlugin).mock.calls.map(([destination]) => destination);
   expect(destinations).toHaveLength(2);
@@ -202,14 +202,14 @@ it("packs once per batch without sharing a destination across parallel batches",
 
 it("reserves the entire batch before installing the first profile", async () => {
   const shared = "settings-tab-panels";
-  const other = "role-draft-close";
+  const other = "agent-teams-session-scope";
   let overlap: Promise<unknown> | undefined;
   vi.mocked(ensureWebProfile).mockImplementationOnce((source) => {
     overlap = expect(prepare([other, shared])).rejects.toThrow(/settings-tab-panels.*busy/);
     mkdirSync(profileDirectory(source), { recursive: true });
     writeFileSync(profilePatchFile(source), "[]");
   });
-  await prepare(["settings-close-save", shared]);
+  await prepare(["poteto-session-scope", shared]);
   await overlap;
   expect(startWeb).toHaveBeenCalledTimes(2);
   expect(existsSync(workerPaths(other, "base", "adapted").root)).toBe(false);
@@ -342,10 +342,10 @@ it("stops earlier workers if a later start fails", async () => {
   vi.mocked(startWeb)
     .mockResolvedValueOnce({ url: "http://localhost", port: 8080 })
     .mockRejectedValueOnce(new Error("start failed"));
-  await expect(prepare(["settings-close-save", "role-draft-close"])).rejects.toThrow(
+  await expect(prepare(["poteto-session-scope", "agent-teams-session-scope"])).rejects.toThrow(
     "start failed",
   );
-  expect(stopWeb).toHaveBeenCalledWith(expect.objectContaining({ id: "settings-close-save" }));
+  expect(stopWeb).toHaveBeenCalledWith(expect.objectContaining({ id: "poteto-session-scope" }));
 });
 
 it("continues rollback and reports the launch failure alongside cleanup errors", async () => {
@@ -359,14 +359,14 @@ it("continues rollback and reports the launch failure alongside cleanup errors",
     throw stopError;
   });
   await expect(
-    prepare(["settings-close-save", "role-draft-close", "settings-tab-panels"]),
+    prepare(["poteto-session-scope", "agent-teams-session-scope", "settings-tab-panels"]),
   ).rejects.toMatchObject({
-    message: expect.stringMatching(/start failed.*settings-close-save.*stop failed/s),
+    message: expect.stringMatching(/start failed.*poteto-session-scope.*stop failed/s),
     errors: [launchError, stopError],
   });
   expect(vi.mocked(stopWeb).mock.calls.map(([worker]) => worker.id)).toEqual([
-    "settings-close-save",
-    "role-draft-close",
+    "poteto-session-scope",
+    "agent-teams-session-scope",
   ]);
 });
 
@@ -407,6 +407,6 @@ it("prevents home overwrites, path escapes and spillover after partial deploymen
   expect(() =>
     materializeWorkspace(worker, { assets: { "linked/file": { source, root: "home" } } }),
   ).toThrow(/symlink/);
-  const [{ worker: next }] = await prepare(["settings-close-save"]);
+  const [{ worker: next }] = await prepare(["poteto-session-scope"]);
   expect(existsSync(join(next.home, rule))).toBe(false);
 });

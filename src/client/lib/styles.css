@@ -39,43 +39,58 @@
   text-align: right;
 }
 
-.pstack-config-modal,
+.pstack-role-list,
+.pstack-budget-list,
+.pstack-maintenance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(560px, 60dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pstack-budget-list,
+.pstack-maintenance-list {
+  max-height: min(480px, 55dvh);
+}
 .pstack-budget-panel,
 .pstack-maintenance-panel {
   width: min(800px, 100%);
-  height: 700px;
-  max-height: 100%;
 }
-.pstack-config-modal {
-  height: 800px;
+.pstack-budget-body,
+.pstack-maintenance-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
-.pstack-modal-content,
-.pstack-modal-content > div:last-child,
-.pstack-scroll,
-.pstack-fill {
-  flex: 1;
-  min-height: 0;
+
+.pstack-config-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-.pstack-modal-content,
-.pstack-poteto-row {
+.pstack-config-page,
+.pstack-budget-body,
+.pstack-maintenance-body,
+.pstack-release {
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
   line-height: 20px;
 }
-/* Modal has no body-class prop. Allow its body to shrink around our scroll area. */
-.pstack-modal-content > div:last-child,
-.pstack-fill {
-  overflow: hidden;
-}
-.pstack-modal-content :where(p, h4, h5) {
+.pstack-config-page :where(h4, h5, p),
+.pstack-budget-body :where(h4, h5, p),
+.pstack-maintenance-body :where(h4, h5, p) {
   margin: 0;
 }
-.pstack-scroll {
-  overflow-y: auto;
+.pstack-config-page code,
+.pstack-budget-body code,
+.pstack-maintenance-body code,
+.pstack-release code {
+  font-family: var(--ds-font-family-code);
+  overflow-wrap: anywhere;
 }
-.pstack-body {
-  padding-top: 16px;
-}
+
 .pstack-section,
 .pstack-stack,
 .pstack-list,
@@ -154,10 +169,6 @@
 .pstack-caption {
   font-size: 11px;
   line-height: 16px;
-}
-.pstack-modal-content code {
-  font-family: var(--ds-font-family-code);
-  overflow-wrap: anywhere;
 }
 .pstack-card {
   padding: 12px 16px;
@@ -283,21 +294,18 @@
 .pstack-setting-item {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 16px;
   padding: 16px 0;
 }
 .pstack-setting-item + .pstack-setting-item {
-  border-top: 0.5px solid var(--dsw-alias-border-l4);
-}
-.pstack-setting-item:first-child {
-  padding-top: 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
 }
 .pstack-setting-item > :last-child {
   flex: none;
 }
 .pstack-setting-groups {
   gap: 28px;
-  padding: 8px 0;
+  padding: 8px 0 0;
 }
 .pstack-setting-group {
   gap: 10px;
@@ -311,28 +319,14 @@
 .pstack-setting-card {
   padding-block: 0;
 }
-.pstack-setting-card > .pstack-setting-item {
-  gap: 8px;
-  padding: 16px 0;
-}
-.pstack-setting-card > .pstack-setting-item + .pstack-setting-item {
-  border-color: var(--dsw-alias-border-l2);
-}
-.pstack-setting-card > .pstack-setting-item > .pstack-copy {
+.pstack-setting-copy {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-right: 48px;
+  min-width: 0;
   font-size: 14px;
   line-height: 22px;
-}
-@media (width <= 767px) {
-  html:not([data-windows-titlebar]):not([data-platform="darwin"])
-    .pstack-setting-card
-    > .pstack-setting-item
-    > .pstack-copy {
-    padding-right: 16px;
-  }
 }
 .pstack-number-field {
   display: inline-flex;
@@ -368,17 +362,20 @@
   min-height: 34px;
   padding: 0 8px;
   border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
 }
-.pstack-field,
-.pstack-poteto-label,
-.pstack-poteto-badge-wrap,
-.pstack-poteto-badge {
+.pstack-field {
   gap: 4px;
 }
-.pstack-poteto-label,
-.pstack-poteto-badge-wrap {
+.pstack-poteto-label {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
+}
+.pstack-poteto-badge {
+  gap: 4px;
 }
 .pstack-poteto-info {
   position: relative;
@@ -413,46 +410,35 @@
   .pstack-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .pstack-setting-item {
+    align-items: flex-start;
+  }
 }
 
 .pstack-release-modal {
   width: min(760px, 100%);
-  height: min(720px, 100%);
-  max-height: 100%;
 }
-.pstack-release-modal-content {
-  flex: 1;
-  min-height: 0;
-  color: var(--dsw-alias-label-primary);
-}
-.pstack-release-modal-content > div:last-child {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-.pstack-release-dialog-body {
+.pstack-release {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  gap: 8px;
-  overflow: hidden;
+  min-width: 0;
 }
-/* Release tab owns its scrolling so the version/language toolbar never scrolls or lets text behind it. */
-.pstack-release-host {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-.pstack-release-host > [role="tabpanel"][hidden] {
-  display: none;
-}
-.pstack-release-host > [role="tabpanel"]:not([hidden]) {
+.pstack-release-toolbar {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-settings-card-stroke);
+}
+.pstack-release-body {
+  max-height: min(560px, 65dvh);
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .pstack-release-footer {
   display: flex;
@@ -476,32 +462,6 @@
 }
 .pstack-release-github-link:hover {
   text-decoration: underline;
-}
-.pstack-release {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-.pstack-release-toolbar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 0.5px solid var(--dsw-alias-settings-card-stroke);
-}
-.pstack-release-scroll {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
 }
 .pstack-release-version-bar {
   display: flex;

@@ -165,7 +165,6 @@ export function MaintenanceSettingsView(props: {
             setOpen(false);
           }}
           className="pstack-maintenance-panel"
-          contentClassName="pstack-modal-content"
           footer={
             <>
               <span className="pstack-copy pstack-description">
@@ -184,7 +183,7 @@ export function MaintenanceSettingsView(props: {
             </>
           }
         >
-          <div className="pstack-scroll">
+          <div className="pstack-maintenance-body">
             {error === undefined ? null : (
               <p className="pstack-description" role="alert">
                 {error}
@@ -205,7 +204,7 @@ export function MaintenanceSettingsView(props: {
             ) : sessions === undefined ? null : sessions.length === 0 ? (
               <p className="pstack-description">{t("maintenanceScanEmpty")}</p>
             ) : (
-              <div className="pstack-section">
+              <div className="pstack-maintenance-list">
                 {groups.map((group) => (
                   <div className="pstack-stack" key={group.workspace}>
                     <header className="pstack-section-head">

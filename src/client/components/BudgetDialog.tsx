@@ -147,9 +147,8 @@ export function BudgetDialog(props: BudgetDialogProps): ReactElement | null {
       closeLabel={translations.common("close")}
       onClose={requestClose}
       className="pstack-budget-panel"
-      contentClassName="pstack-modal-content"
     >
-      <div className="pstack-section pstack-fill">
+      <div className="pstack-budget-body">
         <div className="pstack-grid pstack-budget-controls">
           <SelectField
             label={t("budgetScope")}
@@ -212,37 +211,29 @@ export function BudgetDialog(props: BudgetDialogProps): ReactElement | null {
           ) : null}
         </div>
         {plan.error === undefined ? null : <Notice tone="error">{plan.error}</Notice>}
-        <div className="pstack-stack pstack-scroll">
-          {visibleRows.length === 0 ? null : (
-            <>
-              <h5 className="pstack-heading">{t("budgetPreview")}</h5>
-              {visibleRows.map((row) => (
-                <article
-                  className="pstack-card pstack-stack"
-                  data-status={row.status}
-                  key={row.key}
-                >
-                  <header className="pstack-section-head">
-                    <span className="pstack-heading">{roleLabel(row.key, t)}</span>
-                    <Tag tone={statusTone(row.status)}>{statusText(row, t)}</Tag>
-                  </header>
-                  <div className="pstack-grid">
-                    {[
-                      { label: t("budgetCurrentRoute"), routes: row.previous },
-                      { label: t("budgetTargetRoute"), routes: row.routes },
-                    ].map(({ label, routes }) => (
-                      <div className="pstack-stack" key={label}>
-                        <span className="pstack-caption">{label}</span>
-                        <div className="pstack-row">{routeTokens(routes, t)}</div>
-                      </div>
-                    ))}
+        {visibleRows.length > 0 ? <h5 className="pstack-heading">{t("budgetPreview")}</h5> : null}
+        <div className="pstack-budget-list">
+          {visibleRows.map((row) => (
+            <article className="pstack-card pstack-stack" data-status={row.status} key={row.key}>
+              <header className="pstack-section-head">
+                <span className="pstack-heading">{roleLabel(row.key, t)}</span>
+                <Tag tone={statusTone(row.status)}>{statusText(row, t)}</Tag>
+              </header>
+              <div className="pstack-grid">
+                {[
+                  { label: t("budgetCurrentRoute"), routes: row.previous },
+                  { label: t("budgetTargetRoute"), routes: row.routes },
+                ].map(({ label, routes }) => (
+                  <div className="pstack-stack" key={label}>
+                    <span className="pstack-caption">{label}</span>
+                    <div className="pstack-row">{routeTokens(routes, t)}</div>
                   </div>
-                </article>
-              ))}
-            </>
-          )}
-          {error === undefined ? null : <Notice tone="error">{error}</Notice>}
+                ))}
+              </div>
+            </article>
+          ))}
         </div>
+        {error === undefined ? null : <Notice tone="error">{error}</Notice>}
       </div>
     </Modal>
   );

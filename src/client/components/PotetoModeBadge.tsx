@@ -19,7 +19,7 @@ export function PotetoModeBadge(props: BadgeProps): ReactElement | null {
 
   if (!mode) return null;
   return (
-    <span title={t("enabledLabel")} className="pstack-poteto-badge-wrap">
+    <span title={t("enabledLabel")}>
       <Tag tone="quiet" className="pstack-poteto-badge">
         <IconSparkleRegular size={11} aria-hidden="true" />
         {t("label")}

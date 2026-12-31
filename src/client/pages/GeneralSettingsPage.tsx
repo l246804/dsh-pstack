@@ -1,13 +1,6 @@
-/** General pstack settings shown in the configuration dialog. */
+/** General pstack settings shown in the bundle settings page. */
 
-import {
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ReactElement,
-  type Ref,
-} from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { describeError } from "../../lib/errors.ts";
 import {
@@ -20,11 +13,6 @@ import {
   Input,
 } from "../components/ui.tsx";
 import type { PstackTranslations } from "../locales/index.ts";
-import {
-  resolveGeneralClose,
-  type SettingsCloseHandle,
-  type SettingsCloseOutcome,
-} from "./settings-close.ts";
 import {
   CHECKPOINT_FIELD_MAXIMUM,
   DEFAULT_POTETO_CHECKPOINT_SETTINGS,
@@ -88,9 +76,8 @@ function revealCheckpointError(element: HTMLDivElement | null): void {
 export function GeneralSettingsView(props: {
   api: PotetoSettingsApi;
   translations: PstackTranslations;
-  ref: Ref<SettingsCloseHandle>;
 }): ReactElement {
-  const { api, translations, ref } = props;
+  const { api, translations } = props;
   const t = translations.poteto;
   const [sessionSwitches, setSessionSwitches] = useState<Record<SessionSwitch, boolean>>({
     poteto: false,
@@ -101,7 +88,6 @@ export function GeneralSettingsView(props: {
     draftOf(DEFAULT_POTETO_CHECKPOINT_SETTINGS),
   );
   const saved = useRef(DEFAULT_POTETO_CHECKPOINT_SETTINGS);
-  const focusedCheckpointInput = useRef<HTMLInputElement | null>(null);
   const writes = useRef(new Map<SettingKey, Promise<boolean>>());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -141,24 +127,6 @@ export function GeneralSettingsView(props: {
     setLoadError(undefined);
     setReloadToken((token) => token + 1);
   };
-
-  useImperativeHandle(ref, () => ({
-    prepareToClose() {
-      focusedCheckpointInput.current?.blur();
-      const finish = (results: readonly boolean[]): SettingsCloseOutcome => {
-        const dirty = checkpointFields.some(({ key }) => {
-          const value = parseDraftValue(draft[key], 1, CHECKPOINT_FIELD_MAXIMUM[key]);
-          return value !== saved.current[key];
-        });
-        return resolveGeneralClose({
-          pendingFailed: results.includes(false),
-          dirty,
-        });
-      };
-      const pending = [...writes.current.values()];
-      return pending.length === 0 ? finish([]) : Promise.all(pending).then(finish);
-    },
-  }));
 
   const persist = (
     key: SettingKey,
@@ -301,13 +269,7 @@ export function GeneralSettingsView(props: {
                 disabled={saving}
                 aria-label={t(label)}
                 onChange={(event) => editDraft(key, event.target.value)}
-                onFocus={(event) => {
-                  focusedCheckpointInput.current = event.currentTarget;
-                }}
-                onBlur={() => {
-                  focusedCheckpointInput.current = null;
-                  saveCheckpoint();
-                }}
+                onBlur={saveCheckpoint}
               />
               <span className="pstack-number-suffix">
                 {key === "contextPercent" ? "%" : t("checkpointTurnUnit")}

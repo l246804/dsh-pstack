@@ -97,6 +97,7 @@ export function SelectField({
       <Menu
         open={open}
         portal
+        maxVisibleRows={8}
         minWidthFromAnchor
         autoFocus
         selectedId={value}
@@ -159,7 +160,7 @@ export function SettingRow({
 }): ReactElement {
   return (
     <div className="pstack-setting-item">
-      <div className="pstack-copy">
+      <div className="pstack-setting-copy">
         <div>{title}</div>
         <p className="pstack-description">{description}</p>
         {error === undefined ? null : (

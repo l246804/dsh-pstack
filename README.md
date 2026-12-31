@@ -93,12 +93,12 @@ Use **PStack skills** to find and invoke manual skills.
 
 ## 🎛️ Configuration
 
-Open **Plugins → Installed plugins → pstack → Configure**.
+Open **Plugins → Installed plugins → pstack → Settings**. The configuration is shown inline in this tab.
 
 <details>
-<summary>View the configuration entry</summary>
+<summary>View the configuration page and General tab</summary>
 
-![Configure entry](./assets/plugin-configure.png)
+![General settings in the Settings tab](./assets/plugin-general.png)
 
 </details>
 
@@ -109,7 +109,7 @@ Open **Plugins → Installed plugins → pstack → Configure**.
 | **Poteto workflow** | Keeps the `poteto-mode` rules in the system prompt on every turn and routes individual delegation and model discovery through pstack's tools. Available under any preset except the built-in Minimal and Chat presets. |
 | **Agent Teams** | Makes `pstack_subagent` start teammates that can track shared work on the Team board. |
 
-The switches are independent and can be enabled together. Change them for the **current Session** in the model and reasoning menu. Set defaults for **new Sessions** on the configuration dialog's **General** tab.
+The switches are independent and can be enabled together. Change them for the **current Session** in the model and reasoning menu. Set defaults for **new Sessions** on the configuration page's **General** tab.
 
 The **General** tab also offers **Restrict explicit pstack subagent models**, which defaults to off. When enabled for a new session, `pstack_subagent` accepts explicit `provider` and `model` pairs from the current **Role models** configuration. Omit both fields to inherit the parent's model. Existing sessions keep their saved switch value.
 
@@ -121,10 +121,6 @@ When Poteto is enabled, checkpoints remind the model to follow the workflow at t
 **Current Session**
 
 ![Session workflow switches](./assets/session-workflow-switches.png)
-
-**General settings example**
-
-![General settings with workflow switches and Poteto checkpoint settings](./assets/plugin-general.png)
 
 **Keyboard shortcut**
 
@@ -188,7 +184,7 @@ These skills add authoring, project-maintenance, and evidence-gathering workflow
 
 ## 🔌 Optional DSH plugins
 
-Enable these capabilities as needed in **Configure → Recommended plugins**. **Enable all** applies only to the **Recommended** group: worktrees/PRs and Session history.
+Enable these capabilities as needed in **Plugins → Installed plugins → pstack → Settings → Recommended plugins**. **Enable all** applies only to the **Recommended** group: worktrees/PRs and Session history.
 
 <details>
 <summary>View recommended plugin settings</summary>
@@ -241,7 +237,7 @@ Retry the step. If it repeats, file a model behavior report with the command or 
 <details>
 <summary><strong>An older Session fails to load after upgrading</strong></summary>
 
-If the error mentions a `poteto/mode` event, open **Configure → Repair → Scan and repair**, scan Sessions, select the affected ones, confirm the repair queue, and restart DSH.
+If the error mentions a `poteto/mode` event, open **Plugins → Installed plugins → pstack → Settings → Repair → Scan and repair**, scan Sessions, select the affected ones, confirm the repair queue, and restart DSH.
 
 ![Repair tab](./assets/plugin-repair.png)
 
@@ -292,12 +288,18 @@ Releases are grouped by supported DSH range. Each table lists the dsh-pstack rel
 
 Older DSH baselines move to [compatibility history](./docs/compatibility-history.md).
 
-After an upgrade, the plugin also shows the new release notes in a dialog once. Read release notes for any version on [GitHub Releases](https://github.com/l246804/dsh-pstack/releases), or reopen them in the plugin under **Plugins → Installed plugins → pstack → Configure → Release notes**.
+After an upgrade, the plugin also shows the new release notes in a dialog once. Read release notes for any version on [GitHub Releases](https://github.com/l246804/dsh-pstack/releases), or reopen them in the plugin under **Plugins → Installed plugins → pstack → Settings → Release notes**.
 
 <details>
-<summary>View the release notes dialog screenshot</summary>
+<summary>View the release notes screenshots</summary>
+
+**Upgrade dialog**
 
 ![Release notes dialog after an upgrade](./assets/release-notes-dialog.png)
+
+**Release notes tab in Settings**
+
+![Release notes tab in Settings](./assets/plugin-release-notes.png)
 
 </details>
 

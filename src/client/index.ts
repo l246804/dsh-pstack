@@ -1,4 +1,4 @@
-/** Browser entry for dsh-pstack: the plugin-detail configuration action. */
+/** Browser entry for dsh-pstack: the bundle configuration page and conversation controls. */
 
 import type { Context } from "@deepseek-ai/cordis";
 import type { ClientRemote, RemoteResult } from "@deepseek-ai/dsh-api-remotes/client";
@@ -19,7 +19,7 @@ import type { PstackReleaseNotesNamespace } from "../release-notes/remote.ts";
 import type { PstackRolesNamespace } from "../roles/role-remote.ts";
 import { type PstackPotetoMaintenanceNamespace } from "../poteto/maintenance-remote.ts";
 import { type PstackPotetoModeNamespace } from "../poteto/remote.ts";
-import { createPstackConfigAction } from "./pages/PstackConfigDialog.tsx";
+import { PstackConfigPage } from "./pages/PstackConfigPage.tsx";
 import { PotetoModeToggle } from "./components/PotetoModeToggle.tsx";
 import { publishPotetoMode } from "./lib/poteto-mode.ts";
 import css from "./lib/styles.css?inline";
@@ -91,9 +91,6 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const commonT = ctx.locale.bind(NS.common);
   const pluginsT = ctx.locale.bind(NS.plugins);
 
-  // Observe the plugin-manager namespace without gating the role action on it.
-  // If it arrives later, the next listBundles call sees it; if it never arrives,
-  // only the recommendation tab reports the problem.
   let pluginManager: ClientRemote["pluginManager"] | undefined;
   ctx.inject(["remote:pluginManager"], (scope: Context) => {
     pluginManager = scope.remote.pluginManager;
@@ -287,23 +284,23 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       roles: ctx.locale.bind(NS.roles),
       poteto: ctx.locale.bind(NS.poteto),
     };
-    scope.slots.inject("plugins.detail.actions", () =>
+    const configPageProps = {
+      roleApi,
+      pluginApi,
+      potetoApi: potetoSettingsApi,
+      maintenanceApi,
+      translations,
+      releaseNotes: releaseNotesApi,
+      releaseLocale,
+    };
+    scope.slots.inject("plugins.bundle.config", () =>
       scope.slots.register(
         {
-          name: "plugins.detail.actions",
-          id: "pstack",
-          order: 20,
-          label: () => translations.config("configureAction"),
+          name: "plugins.bundle.config",
+          key: "dsh-pstack",
+          inject: () => configPageProps,
         },
-        createPstackConfigAction(
-          roleApi,
-          pluginApi,
-          potetoSettingsApi,
-          maintenanceApi,
-          translations,
-          releaseNotesApi,
-          releaseLocale,
-        ),
+        PstackConfigPage,
       ),
     );
   });
