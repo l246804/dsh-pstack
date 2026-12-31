@@ -348,21 +348,23 @@ export function ReleaseNotesDialog(props: ReleaseNotesDialogProps): ReactElement
         </div>
       }
     >
-      {ackError !== null ? (
-        <Notice tone="error">{t("ackFailed", { message: ackError })}</Notice>
-      ) : null}
-      <ReleaseNotesContent
-        api={api}
-        language={language}
-        onLanguageChange={setOverrideLanguage}
-        t={t}
-        activeVersion={openState.activeVersion}
-        availableVersions={snapshot.status?.availableVersions ?? openState.availableVersions}
-        initialVersion={openState.activeVersion}
-        initialDocuments={openState.initialDocuments}
-        skippedVersions={openState.versions.filter((v) => v !== openState.activeVersion)}
-        contextHint={contextHint}
-      />
+      <div className="pstack-stack">
+        {ackError !== null ? (
+          <Notice tone="error">{t("ackFailed", { message: ackError })}</Notice>
+        ) : null}
+        <ReleaseNotesContent
+          api={api}
+          language={language}
+          onLanguageChange={setOverrideLanguage}
+          t={t}
+          activeVersion={openState.activeVersion}
+          availableVersions={snapshot.status?.availableVersions ?? openState.availableVersions}
+          initialVersion={openState.activeVersion}
+          initialDocuments={openState.initialDocuments}
+          skippedVersions={openState.versions.filter((v) => v !== openState.activeVersion)}
+          contextHint={contextHint}
+        />
+      </div>
     </Modal>
   );
 }
