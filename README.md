@@ -96,7 +96,7 @@ Use **PStack skills** to find and invoke manual skills.
 Open **Plugins → Installed plugins → pstack → Settings**. The configuration is shown inline in this tab.
 
 <details>
-<summary>View the configuration page and General tab</summary>
+<summary>View the Settings tab and General settings</summary>
 
 ![General settings in the Settings tab](./assets/plugin-general.png)
 
@@ -109,7 +109,7 @@ Open **Plugins → Installed plugins → pstack → Settings**. The configuratio
 | **Poteto workflow** | Keeps the `poteto-mode` rules in the system prompt on every turn and routes individual delegation and model discovery through pstack's tools. Available under any preset except the built-in Minimal and Chat presets. |
 | **Agent Teams** | Makes `pstack_subagent` start teammates that can track shared work on the Team board. |
 
-The switches are independent and can be enabled together. Change them for the **current Session** in the model and reasoning menu. Set defaults for **new Sessions** on the configuration page's **General** tab.
+The switches are independent and can be enabled together. Change them for the **current Session** in the model and reasoning menu. Set defaults for **new Sessions** in the plugin's **Settings → General** tab.
 
 The **General** tab also offers **Restrict explicit pstack subagent models**, which defaults to off. When enabled for a new session, `pstack_subagent` accepts explicit `provider` and `model` pairs from the current **Role models** configuration. Omit both fields to inherit the parent's model. Existing sessions keep their saved switch value.
 

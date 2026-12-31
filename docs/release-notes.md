@@ -64,7 +64,7 @@ Client 代码位于 `src/client/release/`（装配在 `src/client/index.ts`）�
 - **关闭语义**：
   - 「知道了」调用 `acknowledgeRelease` 持久写入 `settings.json` 的 `lastSeenReleaseVersion`。Host 拒绝非当前 `activeVersion` 或比已记录版本旧的回执，防止旧标签页覆盖新状态。
   - 「稍后再看」、X、Esc、点击遮罩只写入当前标签页的 `sessionStorage`，不写 `settings.json`。因此刷新当前页面不再弹，重开标签页或重启浏览器后仍会再提示，直到点「知道了」。
-- **单版本与切换布局**：升级弹窗与配置页「发布说明」标签页共用同一个单版本阅读器，顶部只有一行工具条：
+- **单版本与切换布局**：升级弹窗与插件「设置」页签的「发布说明」标签页共用同一个单版本阅读器，顶部只有一行工具条：
   - 弹窗主标题固定为「发布说明」/ `Release notes`，不带版本号。
   - 工具条左侧是宿主 `Button variant="outline"` 包裹的版本按钮（内部 16px 加粗版本号 `v0.7.1` + 右侧下拉箭头，与设置弹窗下拉按钮同款描边圆角，点击弹出宿主 `Menu` 列出所有已归档版本，当前版本带标签）。升级自动弹窗且当前显示的就是刚升级到的版本时，按钮后紧跟浅灰小字 `自 vX 更新`（不单独占一行；切到历史版本时隐藏）。`fromVersion` 为空（老用户首次升级到此功能）时显示 `当前版本` / `Current release`。
   - 工具条右侧是一个 outline 小按钮：中文正文显示 `English`，英文正文显示 `中文`；点击只切换本组件的正文语言，不修改 DSH 全局语言偏好。缺所选语言正文时回退另一语言并提示一行小字。工具栏与正文滚动区分离：只有工具栏下方的正文容器（`.pstack-release-body`）滚动，工具栏不会随正文滚动也不会让文字穿透。正文容器统一设 `max-height: min(560px, 65dvh)`，外层（内联标签页或升级弹窗）随内容自然撑开，工具栏和弹窗底部按钮都不在正文滚动区内，长文切换时不会跳动。升级弹窗底部左侧放指向该版本 GitHub Release 的 `GitHub Releases` 链接（使用宿主 `--dsw-alias-link` 链接色）。
@@ -110,7 +110,7 @@ Scope 词表与允许小节（对应 `SCOPE_ALLOWED_SECTIONS`）：
 | `models` | 同上 | `pstack_models` 模型目录发现、可用提供方/模型/推理档位列表 |
 | `subagent` | 同上 | `pstack_subagent`、`pstack_interrupt` 工具契约、子代理调度、委派深度与委派工具 schema |
 | `presets` | 同上 | Agent 预设可用性与行为、推荐/可选插件列表与启用管理 |
-| `ui` | 同上 | 配置页、设置面板、确认框、按钮图标/文案折叠/宽度/焦点等界面交互表现 |
+| `ui` | 同上 | 设置页签、设置面板、确认框、按钮图标/文案折叠/宽度/焦点等界面交互表现 |
 | `config` | 同上 | 全局配置文件目录与迁移、跨进程写锁、设置文件读写与缓存一致性 |
 | `dsh` | 仅 `upgrade` | DSH、Node.js、上游 pstack 运行要求基线变化；先升级提示写在这里 |
 | `playground` | 仅 `internal` | 验证场 runner、场景 worker、权限预设、容器与取证脚本 |
