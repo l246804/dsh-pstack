@@ -24,6 +24,7 @@ import { PotetoModeToggle } from "./components/PotetoModeToggle.tsx";
 import { publishPotetoMode } from "./lib/poteto-mode.ts";
 import css from "./lib/styles.css?inline";
 import { PotetoModeBadge } from "./components/PotetoModeBadge.tsx";
+import { PotetoModeIndicator } from "./components/PotetoModeIndicator.tsx";
 import { ManualSkillPicker } from "./components/ManualSkillPicker.tsx";
 import { showToast } from "./lib/toast.ts";
 import { NS, catalogs } from "./locales/index.ts";
@@ -343,6 +344,17 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
         inject: (sessionId: string) => injectProps(sessionId),
       },
       PotetoModeToggle,
+    ),
+  );
+  ctx.slots.inject("conversation.input.right", () =>
+    ctx.slots.register(
+      {
+        name: "conversation.input.right",
+        id: "pstack-poteto-indicator",
+        locale: NS.poteto,
+        inject: (sessionId: string) => injectProps(sessionId),
+      },
+      PotetoModeIndicator,
     ),
   );
   ctx.slots.inject("conversation.session.header.actions", () =>

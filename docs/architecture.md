@@ -17,7 +17,7 @@
 | 会话设置与工作流 | `src/poteto-toggle.ts` 负责 Remote、生命周期装配、Poteto 提示和工具限制；`src/poteto/checkpoint-lifecycle.ts` 管理检查点配置、提醒上下文、事件及待完成的 sidecar 写入。`src/pstack/subagent-model-restriction.ts` 独立管理子代理模型限制，`agent-team-settings.ts` 通过宿主配置编辑器访问 Agent Teams 默认值。Poteto 开关、子代理模型限制和检查点配置的默认值存于 `$DSH_HOME/pstack/settings.json`。这些会话设置和提醒进度按会话写入 DSH `storageDomain` 的 sidecar。支持 Poteto 的主会话缺少检查点配置时，加载时尝试补存当前默认值。写入失败时使用默认值，下次读取检查点配置时重试。 |
 | 旧日志 | 开关服务打开 sidecar 后挂载 `src/poteto/maintenance-service.ts`，等待修复再注册投影。该子服务及 `maintenance.ts` 负责维护 Remote、修复队列和日志转换，随开关服务卸载。 |
 | Preset | `src/preset.ts` 注册装配组合，`src/readonly.ts` 使用宿主只读策略。文案在 `src/client/locales/` 或 `src/presets/preset-copy.ts`。 |
-| Client | `src/client/index.ts` 通过 `plugins.bundle.config`（key `dsh-pstack`）在插件详情页「设置」页签内联渲染配置页 `PstackConfigPage`，通过 `conversation.input.left` 提供手动技能选择器。`pages/`、`roles/` 管理配置交互和草稿，`skills/` 维护已复核的手动技能目录与插入逻辑，`components/` 组合宿主 primitives。技能命令经宿主 `InputActions` 写入草稿，角色及工作流数据走 Remote，关联插件管理使用可选宿主接口。`src/client/release/` 提供 `shell.overlay` 升级发布说明弹窗与配置页「发布说明」标签页，经 `src/client/index.ts` 装配并通过 `pstackReleaseNotes` Remote 读取与确认。 |
+| Client | `src/client/index.ts` 通过 `plugins.bundle.config`（key `dsh-pstack`）在插件详情页「设置」页签内联渲染配置页 `PstackConfigPage`，通过 `conversation.input.left` 提供手动技能选择器，通过 `conversation.input.right` 在模型选择器的推理等级前标识已开启的 Poteto 工作流。`pages/`、`roles/` 管理配置交互和草稿，`skills/` 维护已复核的手动技能目录与插入逻辑，`components/` 组合宿主 primitives。技能命令经宿主 `InputActions` 写入草稿，角色及工作流数据走 Remote，关联插件管理使用可选宿主接口。`src/client/release/` 提供 `shell.overlay` 升级发布说明弹窗与配置页「发布说明」标签页，经 `src/client/index.ts` 装配并通过 `pstackReleaseNotes` Remote 读取与确认。 |
 
 ### 角色配置与委派
 
