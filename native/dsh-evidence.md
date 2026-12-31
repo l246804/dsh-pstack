@@ -55,7 +55,7 @@
 | `.cursor/skills/`, `~/.cursor/skills/` | `dsh-skill-filesystem/src/index.ts` 的 `FileSystemSkillProvider.roots` 扫描 `.dsh/skills`、`.agents/skills`；`dsh-home-paths` 的 `resolveDshHome`/`resolveAgentsHome`（默认 `~/.agents`） |
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `dsh-app-boot/src/profile.ts` 的 `PROFILES_DIR`/`PROFILE_PATCH_FILENAME`；`dsh-package-manifest/src/types.ts` 的 `DshPackageManifest`/`DshManifest` |
 | `.cursor/rules/*.mdc`, always-applied rules | `dsh-agent-instructions` 的 `AGENTS.md`/`AGENTS.local.md`/`CLAUDE.md`/`CLAUDE.local.md` 链与 `$DSH_HOME/AGENTS.md`、`$DSH_AGENTS_HOME/AGENTS.md`（`files.ts` 的 `executionHostHomeFiles` 与 `render.ts` 的 `USER_GLOBAL_DIRECTORIES`） |
-| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | 生成器的本地复制目标，不涉及运行时下载 |
+| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `dsh-skill-filesystem/src/index.ts` 的 `get`/`directoryBase` 把 `resourceBase` 设为技能文件所在目录（`discover.ts` 的目录条目 `directory`）；`dsh-skill/src/index.ts` 的 `renderSkillContent` 输出 `<skill_content>`，其中的 `<skill_resources>` 段由 `renderResourceHint` 给出 `Base directory for this skill: <path>` 并要求相对路径按该目录解析，随后才是 `<skill_instructions>` 段。生成器的本地复制目标，不涉及运行时下载 |
 | `~/.cursor/projects/<slug>/agent-transcripts/` | `dsh-session-persistence-jsonl` 的 `src/format.ts` `projectDir`/`sessionDir`/`logPath`：根目录默认为 `$DSH_HOME/sessions`（`dsh-base/cordis.patch.yml` 的 `dshHomePath('sessions')`），项目目录为规范化 cwd 的 `--<normalized-cwd>--`（无 cwd 为 `_no-cwd`），当前 `SESSION_FORMAT_VERSION=4`，默认 zstd 生成 `session.v4.jsonl.zstd`；可选 `dsh-experimental-session-search` 经 `dsh-tool-session-query` 提供 `session_search` 等工具 |
 
 ## Cursor-only features

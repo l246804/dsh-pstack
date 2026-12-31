@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Type System Discipline
 
-In DeepSeek Harness, read [the DSH adapter](../../docs/harness/dsh.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to DeepSeek Harness.
+In DeepSeek Harness, read [the DSH adapter](../../docs/harness/dsh.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to DeepSeek Harness. Resolve the adapter link relative to the directory containing this skill's `SKILL.md`.
 
 Make the compiler reject impossible states, mismatched primitives, and unhandled variants.
 

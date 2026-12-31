@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Technical writing
 
-In DeepSeek Harness, read [the DSH adapter](../../docs/harness/dsh.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to DeepSeek Harness.
+In DeepSeek Harness, read [the DSH adapter](../../docs/harness/dsh.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to DeepSeek Harness. Resolve the adapter link relative to the directory containing this skill's `SKILL.md`.
 
 Write so a tired engineer understands on the first read.
 

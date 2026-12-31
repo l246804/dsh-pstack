@@ -1,6 +1,6 @@
 # pstack in DeepSeek Harness
 
-pstack skills use Cursor names. In DeepSeek Harness, map each Cursor name from the skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`.
+pstack skills use Cursor names. In DeepSeek Harness, map each Cursor name from the skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/` in the installed `dsh-pstack` package.
 
 Use the calling interface DSH provides for each mapped tool:
 
@@ -59,7 +59,7 @@ Use the calling interface DSH provides for each mapped tool:
 | `.cursor/skills/`, `~/.cursor/skills/` | Project skills live in `.dsh/skills/` or `.agents/skills/`; user skills live in `$DSH_HOME/skills/` or `$DSH_AGENTS_HOME/skills/`. |
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | A profile is `$DSH_HOME/profiles/<name>/`, holding `cordis.patch.yml`; a plugin manifest is the `dsh` section of its `package.json`. |
 | `.cursor/rules/*.mdc`, always-applied rules | General rules use the `AGENTS.md` chain; DeepSeek Harness never reads `.mdc`. Project `AGENTS.md`/`AGENTS.local.md` (`CLAUDE.md` accepted), `$DSH_HOME/AGENTS.md`, and `$DSH_AGENTS_HOME/AGENTS.md`. |
-| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when the file exists. Read the local copy and never fetch it; give the user the URL when needed. |
+| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when the package ships it. Read the local copy and give the user the public URL when needed. Resolve relative paths in a skill from the directory containing that skill's `SKILL.md`. |
 | Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `$DSH_HOME/sessions/<project-key>/<session-id>/`, one log per session. Optional session search adds model-facing search tools. |
 
 ## Cursor-only features

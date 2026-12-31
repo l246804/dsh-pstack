@@ -5,7 +5,7 @@ description: Configure pstack role models in DeepSeek Harness. Use for /setup-ps
 
 # Setup pstack
 
-1. Call `pstack_models` for available routes and `pstack_roles` for role names and shapes. If discovery is unavailable, ask the user for their available routes. Use the [DSH adapter](../../docs/harness/dsh.md) to resolve how to call these tools and ask for confirmation.
+1. Call `pstack_models` for available routes and `pstack_roles` for role names and shapes. If discovery is unavailable, ask the user for their available routes. Use the [DSH adapter](../../docs/harness/dsh.md) to resolve how to call these tools and ask for confirmation. Resolve the adapter link relative to the directory containing this skill's `SKILL.md`.
 2. Read the existing role configuration at `$DSH_HOME/pstack/models.json`. DSH home defaults to `~/.dsh` when `DSH_HOME` is unset or blank. Start with the saved choices, or with roles inheriting the parent route on first setup.
 3. Show the proposed changes and ask the user to confirm. Use advertised efforts for individual routes and preserve untouched roles and the saved `budget`. A role accepts one route or an ordered list according to its shape. For shared budget presets, direct the user to **Adjust budget** under **Role models** in the plugin configuration.
 4. Save the complete confirmed document to `$DSH_HOME/pstack/models.json`, creating the directory if needed. Use version 2 JSON, with an optional `budget` string and a `roles` object mapping role names to arrays. The example shows an explicit route and an inherit entry using placeholder route values.
