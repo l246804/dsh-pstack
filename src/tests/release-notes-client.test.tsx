@@ -127,7 +127,6 @@ vi.mock("@deepseek-ai/dsh-client-ui-primitives/client", async () => {
     IconSkillOutlineRegular: noop,
     IconSparkleRegular: noop,
     IconWarningTriangleOutlineRegular: noop,
-    focusWithoutRing: (element: HTMLElement | null) => element?.focus(),
     Menu: (props: {
       open: boolean;
       anchor: React.ReactNode;

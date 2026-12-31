@@ -1,4 +1,4 @@
-/** Release-notes tab inside the pstack bundle settings page, identical to the upgrade dialog reader. */
+/** Release-notes tab in the pstack bundle settings page, sharing the upgrade dialog's reader. */
 
 import { useState, useSyncExternalStore, type ReactElement } from "react";
 

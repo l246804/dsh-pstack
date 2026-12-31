@@ -1,10 +1,8 @@
-/** Copy for the release-notes upgrade dialog and configuration tab. */
+/** Copy for the release-notes upgrade dialog and shared reader. */
 
 const en = {
-  tabRelease: "Release notes",
   dialogTitle: "Release notes",
   versionSwitchLabel: "Switch release notes version",
-  languageSwitchLabel: "Switch content language",
   langEnglishHint: "Switch to English notes",
   langZhHint: "切换为中文说明",
   currentVersionTag: "Current",
@@ -30,10 +28,8 @@ const en = {
 } as const;
 
 const zh = {
-  tabRelease: "发布说明",
   dialogTitle: "发布说明",
   versionSwitchLabel: "切换发布说明版本",
-  languageSwitchLabel: "切换正文语言",
   langEnglishHint: "Switch to English notes",
   langZhHint: "切换为中文说明",
   currentVersionTag: "当前版本",
