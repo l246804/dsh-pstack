@@ -8,18 +8,18 @@ import { SessionSeq, type SessionEvent } from "@deepseek-ai/dsh-session";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import type { SectionAdmissions } from "@deepseek-ai/dsh-system-prompt/src/projection.ts";
 import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
-import PstackHomeService from "../../src/index.ts";
+import PstackHomeService from "../src/index.ts";
 import ToolsService from "@deepseek-ai/dsh-tools";
 import { NativeToolRegistry } from "@deepseek-ai/dsh-tool-registry-native";
 import { PtcToolRegistry } from "@deepseek-ai/dsh-tool-registry-ptc";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import * as pstackSettings from "../../src/pstack/settings.ts";
-import { PotetoModeService } from "../../src/poteto-toggle.ts";
-import type { CheckpointState } from "../../src/poteto/checkpoint.ts";
-import type { PotetoCheckpointSettings } from "../../src/poteto/checkpoint-settings.ts";
-import { DEFAULT_POTETO_CHECKPOINT_PROMPT } from "../../src/poteto/checkpoint-prompt.ts";
-import type { PotetoMaintenanceService } from "../../src/poteto/maintenance-service.ts";
+import * as pstackSettings from "../src/pstack/settings.ts";
+import { PotetoModeService } from "../src/poteto-toggle.ts";
+import type { CheckpointState } from "../src/poteto/checkpoint.ts";
+import type { PotetoCheckpointSettings } from "../src/poteto/checkpoint-settings.ts";
+import { DEFAULT_POTETO_CHECKPOINT_PROMPT } from "../src/poteto/checkpoint-prompt.ts";
+import type { PotetoMaintenanceService } from "../src/poteto/maintenance-service.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 

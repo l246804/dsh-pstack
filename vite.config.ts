@@ -124,53 +124,70 @@ export default defineConfig({
         cache: false,
       },
 
-      // playground: real-session validation harness.
+      // playground: dsh-web-profile-playground based validation.
       "playground:typecheck": {
         command: "tsc --noEmit -p playground/tsconfig.json",
       },
+      "playground:fetch-genui": {
+        command: "vpx playground/scripts/fetch-genui.ts",
+        cache: false,
+      },
+      "playground:pack": {
+        command: "vpx playground/scripts/pack-plugin.ts",
+        dependsOn: ["build"],
+        cache: false,
+      },
       "playground:doctor": {
-        command: "vpx playground/runner/cli/doctor.ts",
+        command: "pnpm exec dsh-wpp doctor --config playground/playground.config.ts",
+        dependsOn: ["playground:fetch-genui", "playground:pack"],
         cache: false,
       },
       "playground:image": {
-        command: "vpx playground/runner/cli/build-image.ts",
+        command: "pnpm exec dsh-wpp image build --config playground/playground.config.ts",
+        cache: false,
+      },
+      "playground:list": {
+        command: "pnpm exec dsh-wpp list --config playground/playground.config.ts",
         cache: false,
       },
       "playground:prepare": {
-        command: "vpx playground/runner/cli/prepare.ts",
+        command: "vpx playground/scripts/prepare.ts",
+        cache: false,
+      },
+      "playground:stop": {
+        command: "vpx playground/scripts/stop.ts",
+        cache: false,
+      },
+      "playground:clean": {
+        command: "pnpm exec dsh-wpp clean --config playground/playground.config.ts",
         cache: false,
       },
       "playground:open": {
-        command: "vpx playground/runner/cli/prepare.ts --variant adapted --environment preview",
-        cache: false,
-        dependsOn: ["build", "playground:close"],
-      },
-      "playground:close": {
-        command: "vpx playground/runner/cli/stop.ts --variant adapted --environment preview",
+        command: "vpx playground/scripts/manual.ts --mode open --environment preview",
+        dependsOn: ["playground:pack", "playground:fetch-genui"],
         cache: false,
       },
       "playground:reset": {
-        command:
-          "vpx playground/runner/cli/prepare.ts --variant adapted --environment preview --reset",
+        command: "vpx playground/scripts/manual.ts --mode reset --environment preview",
+        dependsOn: ["playground:pack", "playground:fetch-genui"],
         cache: false,
-        dependsOn: ["build"],
+      },
+      "playground:close": {
+        command: "vpx playground/scripts/manual.ts --mode close --environment preview",
+        cache: false,
       },
       "playground:ui:open": {
-        command: "vpx playground/runner/cli/prepare.ts --variant adapted --environment ui",
-        cache: false,
-        dependsOn: ["build", "playground:ui:close"],
-      },
-      "playground:ui:close": {
-        command: "vpx playground/runner/cli/stop.ts --variant adapted --environment ui",
+        command: "vpx playground/scripts/manual.ts --mode open --environment ui",
+        dependsOn: ["playground:pack", "playground:fetch-genui"],
         cache: false,
       },
       "playground:ui:reset": {
-        command: "vpx playground/runner/cli/prepare.ts --variant adapted --environment ui --reset",
+        command: "vpx playground/scripts/manual.ts --mode reset --environment ui",
+        dependsOn: ["playground:pack", "playground:fetch-genui"],
         cache: false,
-        dependsOn: ["build", "playground:ui:close"],
       },
-      "playground:stop": {
-        command: "vpx playground/runner/cli/stop.ts",
+      "playground:ui:close": {
+        command: "vpx playground/scripts/manual.ts --mode close --environment ui",
         cache: false,
       },
       "playground:gap-lock": {

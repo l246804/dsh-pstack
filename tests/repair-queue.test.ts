@@ -4,14 +4,10 @@ import { Context } from "@deepseek-ai/cordis";
 import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { PotetoMaintenanceService } from "../../src/poteto/maintenance-service.ts";
-import { POTETO_MAINTENANCE_SERVICE } from "../../src/poteto/maintenance-remote.ts";
-import {
-  queuedSessionIds,
-  repairQueuePath,
-  writeRepairQueue,
-} from "../../src/poteto/maintenance.ts";
-import type { PotetoModeTable } from "../../src/poteto/storage.ts";
+import { PotetoMaintenanceService } from "../src/poteto/maintenance-service.ts";
+import { POTETO_MAINTENANCE_SERVICE } from "../src/poteto/maintenance-remote.ts";
+import { queuedSessionIds, repairQueuePath, writeRepairQueue } from "../src/poteto/maintenance.ts";
+import type { PotetoModeTable } from "../src/poteto/storage.ts";
 
 const table: PotetoModeTable = {
   get: () => undefined,

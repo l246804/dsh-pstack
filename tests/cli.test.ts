@@ -7,7 +7,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { parseOptions } from "../scripts/lib/cli.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const DIRECTORIES = ["scripts", "native/scripts", "playground/scripts", "playground/runner/cli"];
+const DIRECTORIES = ["scripts", "native/scripts", "playground/scripts"];
 
 describe("repository CLI options", () => {
   it("ignores the separator Vite+ forwards and rejects unknown or positional arguments", () => {

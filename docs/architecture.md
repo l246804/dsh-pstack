@@ -53,22 +53,23 @@
 - `vp run metadata:check` 只读核对徽标与兼容表。当前范围尚无发布组时标为待发布，仍检查两个徽标。
 - 各语言 README 的兼容表和 `docs/compatibility-history*.md` 由发布钩子维护。兼容表按 DSH 范围分组，组内每个发布版本各占一行，新版本追加而不覆盖同系列旧行；根 README 只保留最新三个范围，更早的分组归档。日常维护、文档审查和基线升级不得手动修改已发布记录，也不得调用 `syncReleaseMetadata` 补写待发布行。发布说明在写作阶段定稿提交到 `docs/releases/<version>.md` 与 `docs/releases/<version>.zh.md`，`scripts/release.sh` 与 `bump.config.ts` 的 `execute` 钩子在升版提交前校验目标版本归档已提交且无未提交改动，并将兼容表、历史归档、徽标与目标版本归档纳入同一个 release commit 和 tag（bumpp 不改写归档正文），tag 后不再有删除归档的清理提交。`vp run release <version> -- --dry-run` 只做只读门禁与预演，不调用 bumpp 也不写文件。`scripts/release-notes.ts` 从 tag 中的归档组装 GitHub Release 双语正文。[发布说明指南](./release-notes.md) 与 [ADR-0022](./adr/0022-ship-release-notes-and-prompt-after-upgrade.md)
 
-## Playground runner
+## Playground
 
-`playground/scripts/` 校验 confirmed 缺口与场景的对应关系，和 `playground/runner/` 共用场景定义。每个场景独占容器和可变目录。脚本只准备与停止环境，`playground/runner/` 准备和停止容器、组装 profile 与资料。验证 agent 按[场景步骤](../playground/docs/scenarios.md)操作真实页面，核对原始证据并记录结果。[设计决定](./adr/0021-agent-led-playground.md)；入口与边界见[验证场指引](../playground/AGENTS.md)。
+`playground/` 只维护 `dsh-web-profile-playground@0.2.0` 的 TypeScript 配置、目标、场景、worker 包装脚本、插件 tarball 和验证结果。`dsh-wpp` 提供镜像、容器、worker 生命周期、状态文件、归档、workspace、home、profile 和访问 URL。验证 agent 按[场景步骤](../playground/docs/scenarios.md)操作真实页面，读取 `prepare` 返回的路径并记录结果；设计取舍见 [ADR-0021](./adr/0021-agent-led-playground.md)，入口见[验证场指引](../playground/AGENTS.md)。
 
-| 目录 | 职责 |
+| 文件或目录 | 职责 |
 | --- | --- |
-| `cli/`、`scenario/` | 选择适用场景，检查环境、构建镜像、准备和停止 worker。 |
-| `worker/`、`container/` | 安装 profile、插件、默认配置和资料，管理挂载、容器与访问地址。 |
-| `config/`、`shared/` | 本地配置、提供方和路径；停止命令只加载 runtime。 |
+| `playground.config.ts` | 通过 `defineConfig` 声明目标表和场景匹配规则。 |
+| `targets.ts` | 声明插件包、profile patch、workspace/home seed 和目标差异。 |
+| `scenarios/` | 通过 `defineScenario` 声明 `id`、步骤、判据、目标和必要 seed。 |
+| `scripts/pack-plugin.ts`、`scripts/fetch-genui.ts` | 构建根插件并校验 `@changfenhuang/dsh-genui@0.23.1`，将 tarball 放入 `vendor/`。 |
+| `scripts/prepare.ts`、`scripts/manual.ts`、`scripts/stop.ts` | 以 TypeScript 包装场景准备、手动 preview/ui 的复用或重建，以及 worker 停止。 |
+| `.dsh-playground/` | 保存 `dsh-wpp` 管理的 worker 状态、日志、home、DSH home 和 workspace。 |
 
-带参数的仓库命令通过 `scripts/lib/cli.ts` 解析选项；`parseArgs` 扫描范围限于 `scripts/`、`native/scripts/`、`playground/scripts/` 与 `playground/runner/cli/`，见 [tests/cli.test.ts](../tests/cli.test.ts)。
-
-agent 手动检查客户端交互时自行管理浏览器，复用独立的 adapted/ui worker。[UI 验证](../playground/docs/ui.md)
+仓库任务使用 `dsh-wpp` 管理 worker，并由 TypeScript 脚本保留原版命令：`playground:doctor`、`playground:image`、`playground:list`、`playground:prepare`、`playground:stop`、`playground:clean`、`playground:gap-lock`、`playground:open/reset/close` 和 `playground:ui:open/reset/close`。配置和场景的静态检查使用 `playground:typecheck`；真实会话证据按 [run.md](../playground/docs/run.md)、[ui.md](../playground/docs/ui.md) 和 [judge.md](../playground/docs/judge.md) 执行。
 
 ## 验证分层
 
 手动技能选择器的 `src/client/skills/catalogue.ts` 保存已核对的随包技能名称、描述和分组。列表展示 `src/client/locales/skills.ts` 中的本地化用途，浮层展示完整描述或译文。`scripts/lib/manual-skills.ts` 从生成树与替换文件合并后的技能提取元数据和引用证据，结合 `scripts/manual-skills.review.json` 中人工复核的 `accepted`/`rejected` 菜单收录决定，检查这些决定覆盖全部随包技能并与 `src/client/skills/catalogue.ts` 的 `MANUAL_SKILLS` 一致。`vp run skills:audit` 输出清单。`vp run skills:check` 和漂移测试检查复核记录是否完整、手动技能描述是否一致，以及手动入口是否允许用户调用。[手动技能目录维护](./manual-skills.md)
 
-`vp run ci` 的自动检查以 [package.json](../package.json) 的 `ci` 脚本和 [vite.config.ts](../vite.config.ts) 的任务定义为准。测试归所属目录（[ADR-0009](./adr/0009-keep-tests-with-the-owning-package.md)），仓库发布测试在根 `tests/`。`native/tests/` 查钉定、生成转换、缺口枚举；`playground/tests/` 查场景契约与集成，`playground:gap-lock` 核对 confirmed 缺口覆盖与描述指纹。真实 Cordis、profile、模型验证按需在 playground 运行，原始证据留在 worker，结论及选用截图入 `playground/results/`。当前协议和行为以官方类型、`src/` 实现及契约测试为准。[验证场指引](../playground/AGENTS.md)
+`vp run ci` 的自动检查以 [package.json](../package.json) 的 `ci` 脚本和 [vite.config.ts](../vite.config.ts) 的任务定义为准。测试归所属目录（[ADR-0009](./adr/0009-keep-tests-with-the-owning-package.md)），仓库发布测试在根 `tests/`；Playground 配置和场景使用 `playground:typecheck`，worker 运行检查使用 `dsh-wpp doctor`、`list` 和按需的 `prepare`。真实 Cordis、profile、模型验证按需在 playground 运行，原始证据留在 `.dsh-playground/`，结论及选用截图入 `playground/results/`。[验证场指引](../playground/AGENTS.md)

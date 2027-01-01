@@ -203,7 +203,7 @@
 
 ## 🧪 移植如何验证
 
-[验证结果](./playground/results/README.md)通过真实 DSH Web 会话对比原生能力与插件适配，按场景记录最近验证日期、结论和截图。新版本发布不代表所有场景都已重跑；复现步骤见[运行指南](./playground/docs/run.md)。
+[验证结果](./playground/results/README.md)使用 `dsh-web-profile-playground@0.2.0` 为每个目标和场景准备隔离的 DSH Web worker。原版的 `native/base`、`native/render`、`adapted/base`、`adapted/render` 分别映射到 `native`、`native-render`、`adapted`、`adapted-render`；render 目标安装 `@changfenhuang/dsh-genui@0.23.1`。每个场景记录最近验证日期、结论和截图；复现时按[运行指南](./playground/docs/run.md)使用 `playground:prepare`，或使用手动的 `playground:open/reset/close`、`playground:ui:open/reset/close`。新版本发布不代表所有场景都已重跑。
 
 <a id="limitations"></a>
 

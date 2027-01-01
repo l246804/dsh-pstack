@@ -4,9 +4,9 @@ import { Context } from "@deepseek-ai/cordis";
 import { agentEvents, type Agent } from "@deepseek-ai/dsh-agent";
 import TypertRegistry from "@deepseek-ai/dsh-typert-registry";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import PstackHomeService from "../../src/index.ts";
-import { PotetoModeService } from "../../src/poteto-toggle.ts";
-import { EMPTY_SETTINGS, readSettings, settingsFilePath } from "../../src/pstack/settings.ts";
+import PstackHomeService from "../src/index.ts";
+import { PotetoModeService } from "../src/poteto-toggle.ts";
+import { EMPTY_SETTINGS, readSettings, settingsFilePath } from "../src/pstack/settings.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 

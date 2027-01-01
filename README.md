@@ -203,7 +203,7 @@ These bundles ship with DSH and can also be enabled on the **Plugins** page; fol
 
 ## 🧪 Port verification
 
-The [validation results](./playground/results/README.md) compare native DSH with the adapted plugin using real Web sessions. Each scenario records its latest test date, conclusion, and screenshots, and the [run guide](./playground/docs/run.md) reproduces it; a new release does not imply every scenario was rerun.
+The [validation results](./playground/results/README.md) use `dsh-web-profile-playground@0.2.0` to prepare isolated DSH Web workers for each target and scenario. The original `native/base`, `native/render`, `adapted/base`, and `adapted/render` combinations map to `native`, `native-render`, `adapted`, and `adapted-render`; render targets install `@changfenhuang/dsh-genui@0.23.1`. Each scenario records its latest test date, conclusion, and screenshots; use the [run guide](./playground/docs/run.md) with `playground:prepare` or the manual `playground:open/reset/close` and `playground:ui:open/reset/close` tasks to reproduce it. A new release does not imply every scenario was rerun.
 
 <a id="limitations"></a>
 

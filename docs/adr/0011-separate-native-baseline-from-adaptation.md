@@ -1,7 +1,14 @@
 # 原生基准、真实会话验证和适配实现分别维护
 
-判断插件是否弥补了缺口，需要能在同一场景下看到原生行为和加载插件后的行为。`native/` 按已发布上游和最小适配答案生成一棵基准树，`playground/` 验证两种变体，`src/` 提供随包实现和适配答案。构建从基准树复制资源，再换入产品答案，原生对照因而可以独立重现。
+`native/` 保存已发布上游和最小适配答案生成的基准树，`src/` 提供随包实现和适配答案，`playground/` 通过 `dsh-web-profile-playground` 在真实 DSH Web worker 中验证目标。每个 worker 的 profile seed 由 `targets.ts` 和场景共同声明；加载插件的目标使用 `profile.packages` 安装仓库打出的 tarball。这样 native 对照不会因为加载插件而改变，适配结果也有独立的真实会话证据。
 
-## 考虑过的方案
+## 决策
 
-旧流程分别为 raw 和 port 生成两棵树，基准输入又散在验证场与发布目录。两套来源使升级时很难分清哪些变更属于上游、哪些来自本插件。直接用适配后的发布树验证原生行为也会把待验证的修复带进对照组。
+- 以 `playground/playground.config.ts` 的 `defineConfig` 作为验证入口。
+- 以 `defineScenario` 描述步骤、判据、目标和必要 seed，不在场景中复制 worker、容器或配置解析逻辑。
+- 由 `dsh-wpp` 负责镜像、容器、状态、归档、home、workspace、profile 和 URL。仓库只保留配置、场景、插件打包脚本和结果。
+- native 与 adapted 的结论分开记录；一个目标的通过结果不能替代另一个目标的证据。
+
+## 结果
+
+结果目录只保存场景结论、必要摘录和截图。原始 state、会话和日志留在 `.dsh-playground/`，按运行需要读取。

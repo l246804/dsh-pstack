@@ -112,7 +112,7 @@ const PACKAGED_DOC_PREFIXES = [
   ".agents/",
   "native/upstream/",
   "native/pstack/",
-  "playground/.workspace/",
+  "playground/.dsh-playground/",
   "skills/.agents/",
   "src/pstack-overrides/pstack/",
 ];
