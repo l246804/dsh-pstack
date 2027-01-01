@@ -84,8 +84,14 @@ describe("Poteto service lifecycle", () => {
         turnBoundaryOf: () => ({ lastTurn }),
       });
       const skillContent = "# Poteto mode\n\nFollow every required step.";
+      const skillRoot = "/fixture/skills/poteto-mode";
       hostCtx.provide("skills", {
-        get: async () => ({ name: "poteto-mode", provider: "fixture", content: skillContent }),
+        get: async () => ({
+          name: "poteto-mode",
+          provider: "fixture",
+          resourceBase: { kind: "directory", path: skillRoot },
+          content: skillContent,
+        }),
       });
       hostCtx.provide("sessionPersistence", { list: async () => [] });
       const modes = new Map<string, { enabled: boolean }>([[agent.session.id, { enabled: true }]]);
@@ -255,6 +261,14 @@ describe("Poteto service lifecycle", () => {
         expect(enabledPrompt).toContain("non-negotiables");
         expect(enabledPrompt).toContain("Do not rely on earlier summaries");
         expect(enabledPrompt).toContain(skillContent);
+        expect(enabledPrompt).toContain(
+          "Poteto-mode resource root:\n  /fixture/skills/poteto-mode/",
+        );
+        expect(enabledPrompt).toContain(
+          "Resolve relative paths exactly as written in the poteto-mode instructions against this root, including paths that use `..`. Do not add or substitute directory names.",
+        );
+        expect(enabledPrompt).not.toContain("<skill_resources>");
+        expect(enabledPrompt).not.toContain("Base directory for this skill");
         expect(await prompt(child)).toBe("");
         expect(await replacementText("pstack:poteto-contract")).toEqual([]);
         committedSections = {

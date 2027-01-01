@@ -5,7 +5,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry";
 import type { SessionId } from "@deepseek-ai/dsh-session";
-import { renderSkillContent } from "@deepseek-ai/dsh-skill";
+import type { SkillDefinition } from "@deepseek-ai/dsh-skill";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
 import { TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 import type {} from "@deepseek-ai/dsh-tools";
@@ -53,6 +53,25 @@ const POTETO_RESTRICTED_NATIVE_TOOLS = [
   "subagent_fork",
   "list_subagent_models",
 ] as const;
+
+function renderPotetoWorkflow(skill: Pick<SkillDefinition, "content" | "resourceBase">): string {
+  const base = skill.resourceBase;
+  const root = base?.kind === "directory" ? `${base.path.replace(/[\\/]+$/, "")}/` : undefined;
+  return [
+    `${POTETO_SECTION_OPENING} Before acting on every user request, follow the poteto-mode skill below, including all non-negotiables. Do not rely on earlier summaries. Do not skip any required step or rule it names.`,
+    "",
+    ...(root === undefined
+      ? []
+      : [
+          "Poteto-mode resource root:",
+          `  ${root}`,
+          "",
+          "Resolve relative paths exactly as written in the poteto-mode instructions against this root, including paths that use `..`. Do not add or substitute directory names.",
+          "",
+        ]),
+    skill.content,
+  ].join("\n");
+}
 
 /** Toggle poteto workflow for one Session. */
 export class PotetoModeService extends TypertRemoteService {
@@ -110,11 +129,7 @@ export class PotetoModeService extends TypertRemoteService {
       (agent) => this.workflowAppliesTo(agent),
       () => this.settings.potetoCheckpointPrompt,
     );
-    this.sectionText = [
-      `${POTETO_SECTION_OPENING} Before acting on every user request, follow the poteto-mode skill below, including all non-negotiables. Do not rely on earlier summaries. Do not skip any required step or rule it names.`,
-      "",
-      renderSkillContent(skill),
-    ].join("\n");
+    this.sectionText = renderPotetoWorkflow(skill);
 
     this.ctx.effect(
       () =>
