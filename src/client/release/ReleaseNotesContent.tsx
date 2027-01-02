@@ -3,25 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import {
   Button,
-  IconArrowBigUpOutlineRegular,
-  IconCheckCircleOutlineRegular,
   IconChevronDownOutlineRegular,
-  IconPlusOutlineRegular,
-  IconRefreshOutlineRegular,
-  IconSettingsOutlineRegular,
-  IconUsersOutlineRegular,
   IconWarningTriangleOutlineRegular,
   MarkdownText,
   Menu,
   Tag,
 } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
-import {
-  SECTION_LABELS,
-  parseReleaseNotes,
-  type ReleaseNotesLanguage,
-  type SectionId,
-} from "../../release-notes/format.ts";
+import type { ReleaseNotesLanguage } from "../../release-notes/format.ts";
 import type { ReleaseNoteDocument, ReleaseVersionSummary } from "../../release-notes/wire.ts";
 import { describeError } from "../../lib/errors.ts";
 import { Loading, Notice } from "../components/ui.tsx";
@@ -58,31 +47,6 @@ export function releaseCatalogT(language: ReleaseNotesLanguage): ReleaseTranslat
       name in vars ? String(vars[name]) : match,
     );
   };
-}
-
-const SECTION_ICONS = {
-  upgrade: IconArrowBigUpOutlineRegular,
-  added: IconPlusOutlineRegular,
-  changed: IconRefreshOutlineRegular,
-  fixed: IconCheckCircleOutlineRegular,
-  internal: IconSettingsOutlineRegular,
-  credits: IconUsersOutlineRegular,
-} as const;
-
-function SectionTitle({
-  id,
-  language,
-}: {
-  readonly id: SectionId;
-  readonly language: ReleaseNotesLanguage;
-}): ReactElement {
-  const Icon = SECTION_ICONS[id];
-  return (
-    <span className="pstack-release-heading-inner">
-      <Icon size={15} />
-      <span>{SECTION_LABELS[language][id]}</span>
-    </span>
-  );
 }
 
 function pickDocumentText(
@@ -287,7 +251,6 @@ export function ReleaseNotesContent(props: ReleaseNotesContentProps): ReactEleme
   } else if (picked === null || selectedVersion === undefined) {
     body = <p className="pstack-release-empty">{t("emptyList")}</p>;
   } else {
-    const parsed = parseReleaseNotes(picked.text, picked.language);
     body = (
       <>
         {picked.language !== language ? (
@@ -295,17 +258,7 @@ export function ReleaseNotesContent(props: ReleaseNotesContentProps): ReactEleme
             {language === "zh" ? t("fallbackMissingZh") : t("fallbackMissingEn")}
           </p>
         ) : null}
-        <div className="pstack-release-markdown">
-          {parsed.lead !== "" ? <MarkdownText text={parsed.lead} labels={labels} omitHtml /> : null}
-          {parsed.sections.map((section) => (
-            <section key={section.id} className="pstack-release-section">
-              <h3 className="pstack-release-section-title">
-                <SectionTitle id={section.id} language={picked.language} />
-              </h3>
-              <MarkdownText text={section.body} labels={labels} omitHtml />
-            </section>
-          ))}
-        </div>
+        <MarkdownText text={picked.text} labels={labels} />
       </>
     );
   }

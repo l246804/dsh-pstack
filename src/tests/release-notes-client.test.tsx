@@ -558,7 +558,9 @@ describe("release notes upgrade dialog", () => {
     const dialog = () => dialogsInDocument()[0]!;
     expect(dialog().textContent).toContain("新增双语发布说明弹窗。");
     expect(dialog().textContent).not.toContain("修复了焦点轮廓显示异常。");
-    expect(dialog().querySelector(".pstack-release-section-title")?.textContent).toBe("新增");
+    const markdownBlocks = dialog().querySelectorAll('[data-testid="markdown"]');
+    expect(markdownBlocks).toHaveLength(1);
+    expect(markdownBlocks[0]!.textContent).toBe(ZH_070);
     expect(dialog().textContent).toContain("自 v0.5.0 更新");
     expect(dialog().querySelector(".pstack-release-context-hint")?.textContent).toBe(
       "自 v0.5.0 更新",
