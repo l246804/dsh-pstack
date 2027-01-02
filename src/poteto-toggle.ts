@@ -134,16 +134,6 @@ export class PotetoModeService extends TypertRemoteService {
     this.ctx.effect(
       () =>
         this.ctx.systemPrompt.section({
-          name: "pstack:poteto-contract",
-          order: 0,
-          text: "",
-        }),
-      "pstack.poteto-toggle.withdraw-legacy-contract()",
-    );
-
-    this.ctx.effect(
-      () =>
-        this.ctx.systemPrompt.section({
           name: SECTION_NAME,
           order: SECTION_ORDER,
           interpolate: false,
