@@ -19,8 +19,7 @@
       "ref": "64dedfb8f9e7fa11ecdac4d0a3d11f26feabb390",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github",
-      "via": "."
+      "sourceType": "github"
     },
     "dsh-web-profile-playground": {
       "computedHash": "d69780246f3652a46d51f2ae116e4c104fa75d8582e81728c2dc0205c98c05bf",
@@ -41,8 +40,7 @@
       "ref": "64dedfb8f9e7fa11ecdac4d0a3d11f26feabb390",
       "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github",
-      "via": "."
+      "sourceType": "github"
     }
   },
   "version": 2

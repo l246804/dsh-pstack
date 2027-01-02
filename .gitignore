@@ -20,3 +20,6 @@ native/upstream/
 /.agents/skills/dsh-web-profile-playground
 /.agents/skills/writing-for-agents
 # skills:end
+
+# Synced third-party copies for the bundled skills workspace.
+/skills/.agents/skills/
