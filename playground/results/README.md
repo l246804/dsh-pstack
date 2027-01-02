@@ -2,7 +2,7 @@
 
 每行链接到对应场景最近的实测结论、处理决定和截图。运行方式见 [run.md](../docs/run.md)，判定规则见 [judge.md](../docs/judge.md)。
 
-当前验证场由 `dsh-web-profile-playground@0.2.0` 管理。场景目标为 `native`、`native-render`、`adapted` 和 `adapted-render`；render 目标加载 `@changfenhuang/dsh-genui@0.23.1`。
+当前验证场由 `dsh-web-profile-playground` 管理。场景目标为 `native`、`native-render`、`adapted` 和 `adapted-render`；render 目标加载渲染对照依赖。
 
 | 场景 | 目标与结论 | 处理决定 |
 | --- | --- | --- |

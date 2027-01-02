@@ -203,7 +203,7 @@
 
 ## 🧪 移植如何验证
 
-[验证结果](./playground/results/README.md)使用 `dsh-web-profile-playground@0.2.0` 为场景准备隔离的 DSH Web worker。`native`、`native-render`、`adapted`、`adapted-render` 目标覆盖原生与适配基线，render 目标安装 `@changfenhuang/dsh-genui@0.23.1`；`preview` 与 `ui` 用于手动检查。每个场景记录最近验证日期、结论和截图；复现时按[运行指南](./playground/docs/run.md)使用 `dsh-wpp prepare` 和 `dsh-wpp stop`。新版本发布不代表所有场景都已重跑。
+[验证结果](./playground/results/README.md)使用 `dsh-web-profile-playground` 为场景准备隔离的 DSH Web worker。`native`、`native-render`、`adapted`、`adapted-render` 目标覆盖原生与适配基线，render 目标增加媒体渲染对照；`preview` 与 `ui` 用于手动检查。每个场景记录最近验证日期、结论和截图；按[运行指南](./playground/docs/run.md)复现。新版本发布不代表所有场景都已重跑。
 
 <a id="limitations"></a>
 

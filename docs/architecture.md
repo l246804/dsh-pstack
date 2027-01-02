@@ -55,17 +55,17 @@
 
 ## Playground
 
-`playground/` 只维护 `dsh-web-profile-playground@0.2.0` 的 TypeScript 配置、目标、场景、插件 tarball 和验证结果。`dsh-wpp` 提供镜像、容器、worker 生命周期、状态文件、归档、workspace、home、profile 和访问 URL。验证 agent 按[场景步骤](../playground/docs/scenarios.md)操作真实页面，读取 `prepare` 返回的路径并记录结果；设计取舍见 [ADR-0021](./adr/0021-agent-led-playground.md)，入口见[验证场指引](../playground/AGENTS.md)。
+`playground/` 只维护 `dsh-web-profile-playground` 的 TypeScript 配置、目标、场景、插件 tarball 和验证结果。`dsh-wpp` 提供镜像、容器、worker 生命周期、状态文件、归档、workspace、home、profile 和访问 URL。验证 agent 按[场景步骤](../playground/docs/scenarios.md)操作真实页面，读取 `prepare` 返回的路径并记录结果；设计取舍见 [ADR-0021](./adr/0021-agent-led-playground.md)，入口见[验证场指引](../playground/AGENTS.md)。
 
 | 文件或目录 | 职责 |
 | --- | --- |
-| `playground.config.ts` | 通过 `defineConfig` 声明 `runtime`、目标表和场景匹配规则。 |
-| `targets.ts` | 声明各目标的插件包、profile patch、挂载和 seed 组合。 |
+| `playground.config.ts` | 声明验证入口、运行时设置、目标表和场景匹配规则。 |
+| `targets.ts` | 声明各目标的插件包、配置补丁、挂载和 seed 组合。 |
 | `runtime.ts` | 声明容器命令、网络模式、状态目录和公开主机。 |
-| `host-profile.ts` | 从宿主 web profile patch 读取模型路由、provider 环境变量和模型 patch 行。 |
-| `seeds.ts` | 生成 `pstack` 设置、角色路由和权限预设的 patch 与 seed。 |
-| `scenarios/` | 通过 `defineScenario` 声明 `id`、步骤、判据、目标和必要 seed。 |
-| `scripts/pack-plugin.ts`、`scripts/fetch-genui.ts` | 构建根插件并校验 `@changfenhuang/dsh-genui@0.23.1`，将 tarball 放入 `vendor/`。 |
+| `host-profile.ts` | 从宿主 web profile 读取模型路由与凭据环境变量。 |
+| `seeds.ts` | 生成 `pstack` 设置、角色路由和权限预设 seed。 |
+| `scenarios/` | 通过框架的场景定义声明标识、步骤、判据、目标和必要 seed。 |
+| `scripts/pack-plugin.ts`、`scripts/fetch-genui.ts` | 构建根插件并校验渲染对照依赖，将 tarball 放入 `vendor/`。 |
 | `scripts/gap-lock.ts` | 检查场景目标覆盖的缺口锁定契约。 |
 | `.dsh-playground/` | 保存 `dsh-wpp` 管理的 worker 状态、日志、home、DSH home 和 workspace。 |
 

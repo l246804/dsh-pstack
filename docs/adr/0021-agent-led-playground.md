@@ -1,13 +1,13 @@
 # 验证场由 agent 操作和取证
 
-Playground 使用 `dsh-web-profile-playground` 为目标和场景创建隔离的 DSH Web worker。`dsh-wpp prepare` 只负责准备可连接的环境并返回 `url`、`stateFile`、`dshHome`、`home` 和 `workspace`；验证 agent 根据场景 `steps` 操作真实客户端，按 `rubric` 读取证据并写结果。
+Playground 使用 `dsh-web-profile-playground` 为目标和场景创建隔离的 DSH Web worker。`dsh-wpp prepare` 只负责准备可连接的环境并返回访问地址与本地证据路径；验证 agent 根据场景步骤操作真实客户端，按判据读取证据并写结果。
 
 ## 决策
 
-- 场景配置用 `defineScenario` 表达用户任务和可观察判据。
+- 场景配置描述用户任务、操作步骤和可观察判据。
 - worker 生命周期、容器装配、镜像构建和状态归档交给 `dsh-wpp`，仓库只维护目标配置、场景、打包脚本和结果。
 - 页面操作、会话记录和产物由 agent 复核，脚本不模拟点击顺序，也不解析页面选择器来代替真实行为。
-- `.dsh-playground/` 保存本地运行证据；`results/` 只提交结论和支持结论的截图。
+- 运行证据保存在本地状态目录；`results/` 只提交结论和支持结论的截图。
 
 ## 取舍
 
