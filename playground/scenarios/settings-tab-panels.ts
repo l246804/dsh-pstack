@@ -1,6 +1,6 @@
 import { defineScenario } from "dsh-web-profile-playground";
 
-import { pstackSettings } from "../targets.ts";
+import { pstackSettings } from "../seeds.ts";
 
 export default defineScenario({
   id: "settings-tab-panels",

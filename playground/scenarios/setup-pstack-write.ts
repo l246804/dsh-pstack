@@ -1,12 +1,7 @@
 import { defineScenario } from "dsh-web-profile-playground";
 
-import {
-  mainRoute,
-  pstackRoles,
-  pstackSettings,
-  secondRoute,
-  unattendedPermission,
-} from "../targets.ts";
+import { mainRoute, secondRoute } from "../host-profile.ts";
+import { pstackRoles, pstackSettings, unattendedPermission } from "../seeds.ts";
 
 export default defineScenario({
   id: "setup-pstack-write",

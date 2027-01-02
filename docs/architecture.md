@@ -59,8 +59,11 @@
 
 | 文件或目录 | 职责 |
 | --- | --- |
-| `playground.config.ts` | 通过 `defineConfig` 声明目标表和场景匹配规则。 |
-| `targets.ts` | 声明插件包、profile patch、workspace/home seed 和目标差异。 |
+| `playground.config.ts` | 通过 `defineConfig` 声明 `runtime`、目标表和场景匹配规则。 |
+| `targets.ts` | 声明各目标的插件包、profile patch、挂载和 seed 组合。 |
+| `runtime.ts` | 声明容器命令、网络模式、状态目录和公开主机。 |
+| `host-profile.ts` | 从宿主 web profile patch 读取模型路由、provider 环境变量和模型 patch 行。 |
+| `seeds.ts` | 生成 `pstack` 设置、角色路由和权限预设的 patch 与 seed。 |
 | `scenarios/` | 通过 `defineScenario` 声明 `id`、步骤、判据、目标和必要 seed。 |
 | `scripts/pack-plugin.ts`、`scripts/fetch-genui.ts` | 构建根插件并校验 `@changfenhuang/dsh-genui@0.23.1`，将 tarball 放入 `vendor/`。 |
 | `scripts/gap-lock.ts` | 检查场景目标覆盖的缺口锁定契约。 |

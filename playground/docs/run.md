@@ -4,16 +4,13 @@
 
 ## 目标矩阵
 
-原版的目标组合对应以下 `dsh-wpp` target：
-
-| 原版组合 | target | 用途 |
-| --- | --- | --- |
-| `native/base` | `native` | 只读挂载 `native/pstack` 的原生技能基线。 |
-| `native/render` | `native-render` | 原生技能基线，额外安装 `@changfenhuang/dsh-genui@0.23.1`。 |
-| `adapted/base` | `adapted` | 安装工作树打包的 `dsh-pstack`。 |
-| `adapted/render` | `adapted-render` | 安装 `dsh-pstack` 和 `@changfenhuang/dsh-genui@0.23.1`。 |
-
-`preview` 和 `ui` 是不绑定场景的手动 worker，沿用 DSH 默认权限预设。场景调用直接指定 target 和 scenario，不再使用 `variant`、`environment` 或批量场景参数。
+| target | 用途 |
+| --- | --- |
+| `native` | 只读挂载 `native/pstack` 的原生技能基线。 |
+| `native-render` | 原生技能基线，额外安装 `@changfenhuang/dsh-genui@0.23.1`。 |
+| `adapted` | 安装工作树打包的 `dsh-pstack`。 |
+| `adapted-render` | 安装 `dsh-pstack` 和 `@changfenhuang/dsh-genui@0.23.1`。 |
+| `preview`、`ui` | 不绑定场景的手动 worker，沿用 DSH 默认权限预设。 |
 
 ## 检查和准备
 
@@ -52,7 +49,7 @@ pnpm exec dsh-wpp prepare \
   --json
 ```
 
-成功结果包含 `slug`、`url`、`stateFile`、`dshHome`、`home`、`workspace` 和 `scenarioFile`。使用返回的 URL 连接浏览器，使用返回路径读取会话记录和日志。不同场景分别执行一次命令，不支持 `--scenarios` 批量入口。
+成功结果包含 `slug`、`url`、`stateFile`、`dshHome`、`home`、`workspace` 和 `scenarioFile`。使用返回的 URL 连接浏览器，使用返回路径读取会话记录和日志。不同场景分别执行一次命令。
 
 ## 手动预览和 UI 检查
 

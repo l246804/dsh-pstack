@@ -2,9 +2,9 @@
 
 场景文件位于 [scenarios/](../scenarios/)，每个文件默认导出 `defineScenario({...})` 的结果。配置通过 `scenarios: ["./scenarios/*.ts"]` 发现文件，场景结果写入 `results/<id>/`。运行时是 `dsh-web-profile-playground@0.2.0`。
 
-## 目标组合
+## 目标
 
-场景目标使用 dsh-wpp target 表达原版组合：`native/base` 对应 `native`，`native/render` 对应 `native-render`，`adapted/base` 对应 `adapted`，`adapted/render` 对应 `adapted-render`。render target 额外安装 `@changfenhuang/dsh-genui@0.23.1`，用于原来的富媒体和 `render` GenUI 对照。`preview` 与 `ui` 只用于手动检查，不作为场景 target。
+场景目标为 `native`、`native-render`、`adapted` 和 `adapted-render`。render 目标额外安装 `@changfenhuang/dsh-genui@0.23.1`，用于富媒体与 GenUI 对照。`preview` 与 `ui` 只用于手动检查，不作为场景 target。
 
 ## 数据形状
 
@@ -34,6 +34,6 @@ export default defineScenario({
 ## 编写规则
 
 - 一个场景验证一个可观察行为。步骤写前置条件、用户任务和观察时点，判据写结果和证据，不把判定逻辑交给被测会话。
-- 场景文件只使用新包 schema。配置元数据放在 `playground.config.ts` 或 `targets.ts`，不要把旧 runner 字段放回场景对象。
+- 场景文件只使用 `dsh-web-profile-playground` 的 schema；配置元数据与 seed 辅助放在 `playground.config.ts` 或 `playground/` 根模块。
 - 保持 `id` 稳定并使用小写字母、数字和短横线。场景名称变化时同步结果目录和索引。
 - 改动场景后运行 `vp run playground:typecheck`，再用 `pnpm exec dsh-wpp list --config playground/playground.config.ts --json` 确认场景能被发现。

@@ -113,7 +113,7 @@ Scope 词表与允许小节（对应 `SCOPE_ALLOWED_SECTIONS`）：
 | `ui` | 同上 | 设置页签、设置面板、确认框、按钮图标/文案折叠/宽度/焦点等界面交互表现 |
 | `config` | 同上 | 全局配置文件目录与迁移、跨进程写锁、设置文件读写与缓存一致性 |
 | `dsh` | 仅 `upgrade` | DSH、Node.js、上游 pstack 运行要求基线变化；先升级提示写在这里 |
-| `playground` | 仅 `internal` | 验证场 runner、场景 worker、权限预设、容器与取证脚本 |
+| `playground` | 仅 `internal` | 验证场目标、场景、权限预设、容器与取证文档 |
 | `native` | 仅 `internal` | 上游钉定、native 生成器内部实现、上游同步工具链 |
 | `release` | 仅 `internal` | 发布脚本、版本与兼容表同步逻辑、`upstream-watch` 等发布周边脚本 |
 | `ci` | 仅 `internal` | CI workflow、PR 门禁检查项与发布流水线配置 |

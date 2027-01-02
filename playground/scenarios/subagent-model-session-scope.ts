@@ -1,6 +1,7 @@
 import { defineScenario } from "dsh-web-profile-playground";
 
-import { pstackRoles, pstackSettings, secondRoute } from "../targets.ts";
+import { secondRoute } from "../host-profile.ts";
+import { pstackRoles, pstackSettings } from "../seeds.ts";
 
 export default defineScenario({
   id: "subagent-model-session-scope",

@@ -5,7 +5,7 @@ Playground 使用 `dsh-web-profile-playground` 为目标和场景创建隔离的
 ## 决策
 
 - 场景配置用 `defineScenario` 表达用户任务和可观察判据。
-- worker 生命周期、容器装配、镜像构建和状态归档交给 `dsh-wpp`，仓库不再维护平行 runner 或 Docker 入口。
+- worker 生命周期、容器装配、镜像构建和状态归档交给 `dsh-wpp`，仓库只维护目标配置、场景、打包脚本和结果。
 - 页面操作、会话记录和产物由 agent 复核，脚本不模拟点击顺序，也不解析页面选择器来代替真实行为。
 - `.dsh-playground/` 保存本地运行证据；`results/` 只提交结论和支持结论的截图。
 

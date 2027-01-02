@@ -15,6 +15,6 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["scenarios/**/*.ts", "scripts/**/*.ts", "playground.config.ts", "targets.ts"],
+  "include": ["*.ts", "scenarios/**/*.ts", "scripts/**/*.ts"],
   "exclude": ["node_modules", ".dsh-playground"]
 }

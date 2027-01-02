@@ -1,6 +1,6 @@
 # 原生基准、真实会话验证和适配实现分别维护
 
-`native/` 保存已发布上游和最小适配答案生成的基准树，`src/` 提供随包实现和适配答案，`playground/` 通过 `dsh-web-profile-playground` 在真实 DSH Web worker 中验证目标。每个 worker 的 profile seed 由 `targets.ts` 和场景共同声明；加载插件的目标使用 `profile.packages` 安装仓库打出的 tarball。这样 native 对照不会因为加载插件而改变，适配结果也有独立的真实会话证据。
+`native/` 保存已发布上游和最小适配答案生成的基准树，`src/` 提供随包实现和适配答案，`playground/` 通过 `dsh-web-profile-playground` 在真实 DSH Web worker 中验证目标。每个 worker 的 profile seed 由 `playground/` 的目标配置和场景共同声明；加载插件的目标使用 `profile.packages` 安装仓库打出的 tarball。这样 native 对照不会因为加载插件而改变，适配结果也有独立的真实会话证据。
 
 ## 决策
 

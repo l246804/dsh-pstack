@@ -1,6 +1,7 @@
 import { defineConfig } from "dsh-web-profile-playground";
 
-import { runtime, targets } from "./targets.ts";
+import { runtime } from "./runtime.ts";
+import { targets } from "./targets.ts";
 
 export default defineConfig({
   runtime,
