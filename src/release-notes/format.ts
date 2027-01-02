@@ -46,26 +46,6 @@ export const SECTION_HEADINGS: Record<ReleaseNotesLanguage, Record<SectionId, st
   },
 };
 
-/** Machine-stable section labels without heading markup, for UI tabs and badges. */
-export const SECTION_LABELS: Record<ReleaseNotesLanguage, Record<SectionId, string>> = {
-  en: {
-    upgrade: "Upgrade and migration",
-    added: "Added",
-    changed: "Changed",
-    fixed: "Fixed",
-    internal: "Internal",
-    credits: "Credits",
-  },
-  zh: {
-    upgrade: "升级与迁移",
-    added: "新增",
-    changed: "变更",
-    fixed: "修复",
-    internal: "内部",
-    credits: "鸣谢",
-  },
-};
-
 const USER_SCOPES = [
   "skills",
   "poteto",

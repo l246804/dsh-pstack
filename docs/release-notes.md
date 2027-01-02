@@ -68,7 +68,7 @@ Client 代码位于 `src/client/release/`（装配在 `src/client/index.ts`）�
   - 弹窗主标题固定为「发布说明」/ `Release notes`，不带版本号。
   - 工具条左侧是宿主 `Button variant="outline"` 包裹的版本按钮（内部 16px 加粗版本号 `v0.7.1` + 右侧下拉箭头，与设置弹窗下拉按钮同款描边圆角，点击弹出宿主 `Menu` 列出所有已归档版本，当前版本带标签）。升级自动弹窗且当前显示的就是刚升级到的版本时，按钮后紧跟浅灰小字 `自 vX 更新`（不单独占一行；切到历史版本时隐藏）。`fromVersion` 为空（老用户首次升级到此功能）时显示 `当前版本` / `Current release`。
   - 工具条右侧是一个 outline 小按钮：中文正文显示 `English`，英文正文显示 `中文`；点击只切换本组件的正文语言，不修改 DSH 全局语言偏好。缺所选语言正文时回退另一语言并提示一行小字。工具栏与正文滚动区分离：只有工具栏下方的正文容器（`.pstack-release-body`）滚动，工具栏不会随正文滚动也不会让文字穿透。正文容器统一设 `max-height: min(560px, 65dvh)`，外层（内联标签页或升级弹窗）随内容自然撑开，工具栏和弹窗底部按钮都不在正文滚动区内，长文切换时不会跳动。升级弹窗底部左侧放指向该版本 GitHub Release 的 `GitHub Releases` 链接（使用宿主 `--dsw-alias-link` 链接色）。
-  - 正文只展示所选版本的完整内容（导语 + 各小节全部展开），归档正文内不写版本标题。UI 小节标题使用宿主矢量图标替代 emoji（避免无彩色 emoji 字体的 Linux 环境显示方框），归档 `.md` 正文保留 emoji 供 GitHub 阅读。
+  - 正文只展示所选版本的完整内容（导语 + 各小节全部展开），归档正文内不写版本标题。正文把归档 `.md` 原文整篇交给宿主 `MarkdownText`，按默认 `body` 排版渲染，不拆分小节、不替换标题 emoji、也不覆盖宿主排版，小节标题和正文与归档原文一致，emoji 由宿主系统字体渲染。
 - **跳级升级提示**：只展示当前版本的正文，不自动合并被跳过的版本；但在「版本菜单」里，被跨过的 `(fromVersion, activeVersion)` 区间中凡含「升级与迁移」小节的版本，菜单项旁标有「需迁移」/ `Migration` 琥珀色标记。正文上方永远不放额外提示块。
 - **手动回看**：插件详情页「设置」页签中 `PstackConfigPage` 的「发布说明」标签页复用同一组件（无 `contextHint` 小字，默认选最新/当前版本，可点 `▾` 菜单切换任意已归档版本）。详情页头部不加额外按钮。
 
@@ -143,7 +143,7 @@ Scope 词表与允许小节（对应 `SCOPE_ALLOWED_SECTIONS`）：
 
 ### 链接与 HTML
 
-- 正文不要写任何 HTML 标签。弹窗 `MarkdownText` 设置了 `omitHtml` 会吞掉 HTML，`<details>` 只由 CI 组装脚本加在外层。
+- 正文不要写任何 HTML 标签。阅读器的 `MarkdownText` 不设置 `omitHtml`，正文里的原始 HTML 会按纯文本显示；`<details>` 只由 CI 组装脚本加在外层。
 - 引用本仓库文件（如 ADR、工具定义）时写相对于 `docs/releases/` 的相对链接，例如 `../adr/0013-share-pstack-home-across-profiles.md` 或 `../../src/subagent.ts`。维护文档禁止写本仓 `blob/` 绝对链接，`tests/documentation.test.ts` 会报错；也不要写 `https://github.com/l246804/dsh-pstack/tree/...` 或 `raw/...` 自仓链接。
 - 所有相对链接的目标文件与 `#` 锚点必须在当前仓库真实存在（`tests/documentation.test.ts` 检查）。补录历史版本时还要注意：导出和弹窗会把链接钉到 `v<version>` tag，因此链接目标在该 tag 中也必须存在，不要用只在后续提交才新增的文件路径；原文指向旧 commit 且当前路径已失效的链接直接删掉，保留文字事实。
 - 正文中任何位置都不得残留字面字符串 `待确认`、`TODO` 或 `TBD`（`PLACEHOLDER_PATTERN` 按子串匹配，`等待确认` 不含连续 `待确认` 不受影响）。
