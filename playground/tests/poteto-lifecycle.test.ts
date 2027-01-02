@@ -270,18 +270,13 @@ describe("Poteto service lifecycle", () => {
         expect(enabledPrompt).not.toContain("<skill_resources>");
         expect(enabledPrompt).not.toContain("Base directory for this skill");
         expect(await prompt(child)).toBe("");
-        expect(await replacementText("pstack:poteto-contract")).toEqual([]);
         committedSections = {
           sections: [
-            { name: "pstack:poteto-contract", order: 0, text: "Poteto workflow is active." },
             { name: "pstack:poteto-workflow", order: 10, text: "Previous workflow instructions." },
           ],
           complete: false,
           needsRebuild: false,
         };
-        expect(await replacementText("pstack:poteto-contract")).toEqual([
-          { type: "text", text: "" },
-        ]);
         expect(visible()).toEqual(["other"]);
         if (reload === 0) {
           registerTool("subagent_fork");
@@ -303,9 +298,6 @@ describe("Poteto service lifecycle", () => {
         releaseRoot = tools.setRoot(native);
         await service.setEnabled(agent.session.id, false);
         expect(await prompt()).toBe("");
-        expect(await replacementText("pstack:poteto-contract")).toEqual([
-          { type: "text", text: "" },
-        ]);
         expect(await replacementText("pstack:poteto-workflow")).toEqual([
           { type: "text", text: "" },
         ]);
@@ -317,7 +309,6 @@ describe("Poteto service lifecycle", () => {
             text: "",
           })),
         };
-        expect(await replacementText("pstack:poteto-contract")).toEqual([]);
         expect(await replacementText("pstack:poteto-workflow")).toEqual([]);
         expect(visible()).toEqual(["subagent", "subagent_fork", "list_subagent_models", "other"]);
         if (reload === 0) {
