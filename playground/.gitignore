@@ -1,10 +1,8 @@
-# Local workers contain sessions, run records, browser state and credentials.
-.workspace/
-.workers/
-.workers-*/
-/config.ts
-/config.json
-host.patch.yml
+# dsh-web-profile-playground stores worker state, sessions and credentials here.
+.dsh-playground/
+vendor/*.tgz
+/config.local.ts
+.env
 *.local
 node_modules
 *.log

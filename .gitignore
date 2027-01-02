@@ -13,3 +13,12 @@ native/upstream/
 # Any local override file in the repository.
 *.local
 .vitest/
+
+# skills:start
+/.agents/skills/agent-browser
+/.agents/skills/domain-modeling
+/.agents/skills/dsh-web-profile-playground
+/.agents/skills/writing-for-agents
+# skills:end
+
+/skills/.agents/skills/

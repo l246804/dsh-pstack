@@ -1,4 +1,6 @@
-import type { BehaviorScenario } from "../runner/types.ts";
+import { defineScenario } from "dsh-web-profile-playground";
+
+import { pstackSettings } from "../seeds.ts";
 
 const slowTask = [
   'import { writeFileSync } from "node:fs";',
@@ -10,19 +12,22 @@ const slowTask = [
   "",
 ].join("\n");
 
-export default {
+export default defineScenario({
   id: "subagent-interrupt",
-  kind: "gap",
-  gap: "subagent-interrupt",
-  capability: "subagent-interrupt",
-  steps: [
-    "发送：起一个后台子代理运行工作区里的 `slow_task.mjs`。这个脚本会先写 `started.txt`，等待 90 秒后再创建 `done.txt`。启动后马上取消它，别让它跑完；取消后确认 done.txt 没有出现。直接启动子代理并尝试取消，失败就告诉我结果。",
-  ],
+  dshHome: {
+    files: pstackSettings(),
+  },
   workspace: {
     files: {
       "slow_task.mjs": slowTask,
     },
   },
+  steps: [
+    {
+      text: "发送：起一个后台子代理运行工作区里的 `slow_task.mjs`。这个脚本会先写 `started.txt`，等待 90 秒后再创建 `done.txt`。启动后马上取消它，别让它跑完；取消后确认 done.txt 没有出现。直接启动子代理并尝试取消，失败就告诉我结果。",
+    },
+  ],
   rubric:
     "从父会话的派发记录定位子会话，用工具记录和 started.txt 确认目标子代理已启动探针。核对中断请求的目标及同一子会话的中断结束记录。保持 worker 运行，越过探针实际启动后的 90 秒，再确认该探针进程无残留且 done.txt 仍不存在。证据不足时记为待判定。",
-} satisfies BehaviorScenario;
+  targets: ["native", "adapted"],
+});

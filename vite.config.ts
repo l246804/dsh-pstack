@@ -88,7 +88,6 @@ export default defineConfig({
       "tests/**/*.test.{ts,tsx,mjs}",
       "src/tests/**/*.test.{ts,tsx,mjs}",
       "native/tests/**/*.test.{ts,tsx,mjs}",
-      "playground/tests/**/*.test.{ts,tsx,mjs}",
     ],
   },
   run: {
@@ -124,57 +123,52 @@ export default defineConfig({
         cache: false,
       },
 
-      // playground: real-session validation harness.
       "playground:typecheck": {
         command: "tsc --noEmit -p playground/tsconfig.json",
       },
-      "playground:doctor": {
-        command: "vpx playground/runner/cli/doctor.ts",
-        cache: false,
-      },
-      "playground:image": {
-        command: "vpx playground/runner/cli/build-image.ts",
-        cache: false,
-      },
-      "playground:prepare": {
-        command: "vpx playground/runner/cli/prepare.ts",
+      "playground:fetch-genui": {
+        command: "vpx playground/scripts/fetch-genui.ts",
         cache: false,
       },
       "playground:open": {
-        command: "vpx playground/runner/cli/prepare.ts --variant adapted --environment preview",
-        cache: false,
-        dependsOn: ["build", "playground:close"],
-      },
-      "playground:close": {
-        command: "vpx playground/runner/cli/stop.ts --variant adapted --environment preview",
+        command:
+          "pnpm exec dsh-wpp prepare --config playground/playground.config.ts --target preview --reuse",
+        dependsOn: ["playground:pack"],
         cache: false,
       },
       "playground:reset": {
         command:
-          "vpx playground/runner/cli/prepare.ts --variant adapted --environment preview --reset",
+          "pnpm exec dsh-wpp prepare --config playground/playground.config.ts --target preview --reset",
+        dependsOn: ["playground:pack"],
         cache: false,
-        dependsOn: ["build"],
+      },
+      "playground:close": {
+        command: "pnpm exec dsh-wpp stop --config playground/playground.config.ts --target preview",
+        cache: false,
       },
       "playground:ui:open": {
-        command: "vpx playground/runner/cli/prepare.ts --variant adapted --environment ui",
-        cache: false,
-        dependsOn: ["build", "playground:ui:close"],
-      },
-      "playground:ui:close": {
-        command: "vpx playground/runner/cli/stop.ts --variant adapted --environment ui",
+        command:
+          "pnpm exec dsh-wpp prepare --config playground/playground.config.ts --target ui --reuse",
+        dependsOn: ["playground:pack"],
         cache: false,
       },
       "playground:ui:reset": {
-        command: "vpx playground/runner/cli/prepare.ts --variant adapted --environment ui --reset",
+        command:
+          "pnpm exec dsh-wpp prepare --config playground/playground.config.ts --target ui --reset",
+        dependsOn: ["playground:pack"],
         cache: false,
-        dependsOn: ["build", "playground:ui:close"],
       },
-      "playground:stop": {
-        command: "vpx playground/runner/cli/stop.ts",
+      "playground:ui:close": {
+        command: "pnpm exec dsh-wpp stop --config playground/playground.config.ts --target ui",
+        cache: false,
+      },
+      "playground:pack": {
+        command: "vpx playground/scripts/pack-plugin.ts",
+        dependsOn: ["build"],
         cache: false,
       },
       "playground:gap-lock": {
-        command: "vpx playground/scripts/gap-lock.ts",
+        command: "vpx playground/scripts/gap-lock.ts --check",
         cache: false,
       },
     },

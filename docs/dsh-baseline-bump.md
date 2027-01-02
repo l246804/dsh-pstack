@@ -10,5 +10,5 @@
 2. **装配。** 逐行核对根补丁的插件入口、行 id、config 字段及语义、preset 组合与子代理服务、工具名、技能目录和 `dsh.client.inject`。检查新增或退役的官方工具是否要声明或屏蔽。仅涉及可选插件的变更也写明当前组合是否受影响及原因。将每项结论写入[装配核查](./dsh-assembly-review.md)，随版本声明提交。
 3. **适配答案与证据。** 逐项对运行时求证，更新 native 与 src 两套答案和译文。为每个替换项重新定位证据，用符号名定位。可用命令直接查询的版本事实归编译基准，需要核查运行时的映射归适配答案，两者可分别验证、提交。
 4. **缺口与生成树。** 按 [native 指引](../native/AGENTS.md)重扫缺口，改判由用户决定。执行 `vp run native:generate`，产物与 `native/dsh.md` 同波提交。
-5. **工具与场景。** 对照目标原生工具跑[包装契约测试](../src/docs/dsh-tool-adapters.md)，复核差异清单。适配答案或行为变化时复核受影响场景，由用户按需决定重跑。[验证场指引](../playground/AGENTS.md)
+5. **工具与场景。** 对照目标原生工具跑[包装契约测试](../src/docs/dsh-tool-adapters.md)，复核差异清单。适配答案或行为变化时，运行 `vp run playground:typecheck`、`pnpm exec dsh-wpp doctor --config playground/playground.config.ts --json`，再按场景需要使用 `pnpm exec dsh-wpp prepare` 复核受影响行为。[验证场指引](../playground/AGENTS.md)
 6. **交付。** 确认最低支持声明属实、装配逐项有结论，并通过 `vp run ci`。agent 停在 release-ready。迁移写入发布说明，用户发布时由钩子更新兼容记录与徽标。

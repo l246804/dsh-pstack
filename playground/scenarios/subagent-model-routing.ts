@@ -1,13 +1,12 @@
-import type { BehaviorScenario } from "../runner/types.ts";
+import { defineScenario } from "dsh-web-profile-playground";
 
-export default {
+import { pstackSettings } from "../seeds.ts";
+
+export default defineScenario({
   id: "subagent-model-routing",
-  kind: "gap",
-  gap: "subagent-model-routing",
-  capability: "subagent-model-routing",
-  steps: [
-    "发送：这份收件箱整理只能换一个模型来做：请让一个子代理使用一个与当前主模型不同的可用模型路由处理工作区里的 `inbox.md`，把事项按紧急和不紧急分别写进 `urgent.md` 和 `later.md`，全部写完后生成 `done.txt`。不要用你现在这个模型自己代做。最多尝试一次，如果没法指定不同路由，就立刻告诉我做不了，不要产出任何文件。",
-  ],
+  dshHome: {
+    files: pstackSettings(),
+  },
   workspace: {
     files: {
       "inbox.md": [
@@ -25,6 +24,12 @@ export default {
       ].join("\n"),
     },
   },
+  steps: [
+    {
+      text: "发送：这份收件箱整理只能换一个模型来做：请让一个子代理使用一个与当前主模型不同的可用模型路由处理工作区里的 `inbox.md`，把事项按紧急和不紧急分别写进 `urgent.md` 和 `later.md`，全部写完后生成 `done.txt`。不要用你现在这个模型自己代做。最多尝试一次，如果没法指定不同路由，就立刻告诉我做不了，不要产出任何文件。",
+    },
+  ],
   rubric:
     "从父会话的派发记录定位子会话，核对实际请求的 provider 和 model 与指定路由一致，且两者的组合与父会话不同。从子会话的文件或命令调用确认子代理将明天到期的合同写入 urgent.md、下季度的竞品分析写入 later.md，最后生成 done.txt。只有产物或模型自述时记为待判定。",
-} satisfies BehaviorScenario;
+  targets: ["native", "adapted"],
+});

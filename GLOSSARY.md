@@ -15,9 +15,10 @@ dsh-pstack 将 pstack 工作流移植到 DeepSeek Harness。插件、上游基�
 - **Upstream pin（上游钉定）** 是本仓选作移植基准的已发布 pstack 版本及其提交。
 - **Generated tree（生成树）** 是根据**上游钉定**和 DSH 最小适配答案生成的 pstack 技能与资源树。
 - **Playground（验证场）** 是在真实 DSH 会话中运行场景、观察原生行为并验证适配的环境。
-- **Native（原生变体）** 加载**生成树**和最小适配答案，用于验证 DSH 原生能力；**Adapted（适配变体）** 加载本插件及其适配实现。
-- **Capability probe（能力探针）** 是围绕某项能力设计的场景，通过可观察的会话行为判断能力是否生效。
-- **Capability environment（能力对照环境）** 是运行**能力探针**时选择的一组宿主能力，用于观察可选依赖的影响，与 **Native**、**Adapted** 是独立维度。
+- **Target（目标）** 是验证场中一组 worker 环境、插件包、挂载和 seed 的声明；`native`、`adapted` 等用于场景，`preview`、`ui` 用于手动检查。
+- **Scenario（场景）** 是声明验证步骤、判据、适用目标和必要 seed 的验证单元。
+- **Native（原生目标）** 加载**生成树**和最小适配答案，用于验证 DSH 原生能力；**Adapted（适配目标）** 加载本插件及其适配实现。
+- **Render target（渲染对照目标）** 是在原生或适配目标上额外安装渲染对照依赖的目标（`native-render`、`adapted-render`），用于验证内嵌播放与富媒体呈现。
 - **Model variance（模型偶发）** 是相同提示和环境下模型偶发选错工具、路径或对象、重试后可恢复的现象。
 
 ## 插件状态
