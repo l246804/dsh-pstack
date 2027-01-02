@@ -123,7 +123,6 @@ export default defineConfig({
         cache: false,
       },
 
-      // playground: dsh-web-profile-playground based validation.
       "playground:typecheck": {
         command: "tsc --noEmit -p playground/tsconfig.json",
       },

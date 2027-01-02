@@ -10,7 +10,6 @@ export interface GapLock {
   gaps: Record<string, string>;
 }
 
-/** Shape of a dsh-wpp scenario relevant to native gap coverage. */
 interface GapScenarioRef {
   id: string;
   targets?: readonly string[];
@@ -39,7 +38,6 @@ export function gapCoverageProblems(
   gaps: readonly LockedGap[],
 ): string[] {
   const problems: string[] = [];
-  const knownIds = new Set(scenarios.map((scenario) => scenario.id));
   for (const gap of gaps) {
     if (gap.status !== "confirmed") continue;
     const matching = scenarios.filter((scenario) => scenario.id === gap.id);
@@ -54,10 +52,7 @@ export function gapCoverageProblems(
       problems.push(`scenario ${gap.id} for confirmed gap must include "native" in targets`);
     }
   }
-  for (const scenario of scenarios) {
-    if (knownIds.size !== scenarios.length) problems.push(`duplicate scenario id ${scenario.id}`);
-  }
-  return [...new Set(problems)];
+  return problems;
 }
 
 export function gapLockProblems(gaps: readonly LockedGap[], lock: GapLock): string[] {

@@ -24,11 +24,7 @@ function hasLocalRoles(): boolean {
   return Object.keys(localConfig.roles ?? {}).length > 0;
 }
 
-/**
- * `$DSH_HOME/pstack/settings.json` seed. Native targets do not load the pstack plugin, so
- * writing `potetoDefault: true` for a shared native/adapted scenario is ignored on native
- * and leaves Poteto enabled by default in adapted. Local role seeds are included when set.
- */
+/** `$DSH_HOME/pstack/settings.json` seed with local role seeds when configured. */
 export function pstackSettings(settings: PstackSettingsSeed = {}): Record<string, string> {
   return {
     "pstack/settings.json": `${JSON.stringify({ version: 1, potetoDefault: true, ...settings }, null, 2)}\n`,

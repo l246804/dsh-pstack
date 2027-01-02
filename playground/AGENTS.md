@@ -28,4 +28,4 @@
 
 场景目标为 `native`、`native-render`、`adapted` 和 `adapted-render`；render 目标额外安装渲染对照依赖。`preview` 与 `ui` 是手动目标，保留 DSH 默认权限预设。
 
-仓库任务包括 `playground:typecheck`、`playground:pack`、`playground:fetch-genui` 和 `playground:gap-lock`，以及手动 worker 的 `playground:open`、`playground:reset`、`playground:close` 和 `playground:ui:open`、`playground:ui:reset`、`playground:ui:close`。`open` 复用健康 worker，`reset` 重建，`close` 停止。场景 worker 直接使用 `dsh-wpp` 命令，完整用法和 Agent 并发规则见 [docs/run.md](./docs/run.md)。
+仓库任务包括 `playground:typecheck`、`playground:pack`、`playground:fetch-genui` 和 `playground:gap-lock`，以及手动 worker 的 `playground:open`、`playground:reset`、`playground:close` 和 `playground:ui:open`、`playground:ui:reset`、`playground:ui:close`。`open` 只复用运行中的健康 worker，`reset` 重建，`close` 停止。场景 worker 直接使用 `dsh-wpp` 命令，完整用法和 Agent 并发规则见 [docs/run.md](./docs/run.md)。

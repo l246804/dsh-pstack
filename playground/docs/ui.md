@@ -11,7 +11,7 @@
 | 手动预览 | `vp run playground:open` | `vp run playground:reset` | `vp run playground:close` |
 | 临时 UI 检查 | `vp run playground:ui:open` | `vp run playground:ui:reset` | `vp run playground:ui:close` |
 
-`open` 复用健康的手动 worker（`--reuse`）；需要重新安装当前工作树插件时使用 `reset`（`--reset`）。需要指定端口时追加 `-- --port <port>`。打开启动命令输出的 URL，先看交互快照，再按 ref 操作。
+`open` 只复用正在运行且健康的手动 worker（`--reuse`）；worker 尚未创建、已停止或需要重新安装当前工作树插件时使用 `reset`（`--reset`）。需要指定端口时追加 `-- --port <port>`。打开启动命令输出的 URL，先看交互快照，再按 ref 操作。
 
 先读取 agent-browser 核心技能并生成当前 worktree 的 session 名：
 

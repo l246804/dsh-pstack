@@ -8,7 +8,7 @@ import type { LocalPlaygroundConfig } from "./local-config.ts";
  * PLAYGROUND_MODEL_EFFORT and PLAYGROUND_ALT_MODEL_ID override this file.
  */
 const example = {
-  // hostPatch: "/path/to/cordis.patch.yml",
+  hostPatch: "/path/to/cordis.patch.yml",
   model: { provider: "your-provider", model: "your-model", effort: "low" },
   altModel: { provider: "your-provider", model: "your-alt-model", effort: "low" },
   roles: {

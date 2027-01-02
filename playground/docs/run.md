@@ -64,7 +64,7 @@ pnpm exec dsh-wpp prepare \
 | 手动预览（`preview`） | `vp run playground:open` | `vp run playground:reset` | `vp run playground:close` |
 | 临时 UI 检查（`ui`） | `vp run playground:ui:open` | `vp run playground:ui:reset` | `vp run playground:ui:close` |
 
-`open` 复用健康的手动 worker（`--reuse`）；worker 不存在或需要重新安装当前构建时使用 `reset`（`--reset`）；`close` 停止 worker 并保留证据目录。需要指定端口时追加 `vp run <task> -- --port <port>`。两个目标都沿用 DSH 默认权限预设。
+`open` 只复用正在运行且健康的手动 worker（`--reuse`）；worker 尚未创建、已停止或需要重新安装当前构建时使用 `reset`（`--reset`）；`close` 停止 worker 并保留证据目录。需要指定端口时追加 `vp run <task> -- --port <port>`。两个目标都沿用 DSH 默认权限预设。
 
 ## Agent 并发规则
 

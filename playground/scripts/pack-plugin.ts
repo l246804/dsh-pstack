@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Pack the root dsh-pstack plugin into playground/vendor/dsh-pstack.tgz for profile.packages.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -24,7 +23,6 @@ export function packPluginTarball(options: { repoDir?: string; vendorDir?: strin
   };
 
   mkdirSync(vendorDir, { recursive: true });
-  // Only drop earlier dsh-pstack tarballs; keep third-party tarballs such as @changfenhuang/dsh-genui.
   for (const entry of readdirSync(vendorDir)) {
     if (entry.startsWith("dsh-pstack") && entry.endsWith(".tgz")) {
       rmSync(join(vendorDir, entry), { force: true });

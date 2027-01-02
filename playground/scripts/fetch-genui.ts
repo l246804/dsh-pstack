@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Download the @changfenhuang/dsh-genui tarball used by render target seed into vendor/.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

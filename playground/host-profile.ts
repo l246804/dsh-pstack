@@ -1,12 +1,4 @@
-/**
- * Worker model routes derived from the host web profile patch.
- *
- * dsh-web-profile-playground has no provider abstraction: a worker gets its model routes
- * from profile patch rows plus env values. The rows below mirror the host web profile
- * patch (`~/.dsh/profiles/web/cordis.patch.yml`, `PLAYGROUND_HOST_PATCH`, or
- * `config.local.ts`), so no gateway address or credential lives in this file.
- * Environment variables override `config.local.ts`, which overrides host defaults.
- */
+/** Worker model rows and routes derived from the host web profile patch and local config. */
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -85,9 +77,11 @@ function modelIds(provider: string): string[] {
   const piModels = piProviders[provider]?.models;
   if (piModels !== undefined) return piModels.map((model) => model.id);
   if (provider !== "deepseek-official" && provider !== "deepseek-account") return [];
-  const hostModels = hostConfig(
+  const config = hostConfig(
     provider === "deepseek-official" ? "llm-deepseek" : "llm-deepseek-account",
-  )?.["models"];
+  );
+  if (config === undefined) return [];
+  const hostModels = config["models"];
   if (!Array.isArray(hostModels)) return ["deepseek-flash", "deepseek-v4-pro"];
   return hostModels.flatMap((model) => {
     const id = (model as { id?: unknown }).id;
@@ -110,8 +104,6 @@ function offeredRoutes(): RoleRoute[] {
     }),
   );
   for (const provider of ["deepseek-official", "deepseek-account"]) {
-    if (provider === "deepseek-account" && hostConfig("llm-deepseek-account") === undefined)
-      continue;
     for (const model of modelIds(provider)) routes.push({ provider, model });
   }
   return routes;
@@ -130,27 +122,27 @@ function resolveMainRoute(): RoleRoute {
     process.env.PLAYGROUND_MODEL_PROVIDER ??
     configured?.provider ??
     hostDefault?.provider ??
+    routes[0]?.provider ??
     "deepseek-official";
+  const offeredModels = modelIds(provider);
+  if (offeredModels.length === 0) {
+    throw new Error(
+      `playground host-profile: provider "${provider}" is not offered by ${hostPatchFile} (offered: ${
+        [...new Set(routes.map((route) => route.provider))].join(", ") || "none"
+      }); set PLAYGROUND_MODEL_PROVIDER to an offered provider`,
+    );
+  }
   const configApplies = configured !== undefined && configured.provider === provider;
   const hostApplies = hostDefault?.provider === provider;
   const model =
     process.env.PLAYGROUND_MODEL_ID ??
     (configApplies ? configured.model : undefined) ??
     (hostApplies ? hostDefault?.model : undefined) ??
-    modelIds(provider)[0];
-  if (model === undefined) {
-    throw new Error(
-      `playground host-profile: provider "${provider}" is not offered by ${hostPatchFile} (offered: ${[
-        ...Object.keys(piProviders),
-        "deepseek-official",
-        "deepseek-account",
-      ].join(", ")}); set PLAYGROUND_MODEL_PROVIDER to an offered provider`,
-    );
-  }
+    offeredModels[0];
   if (!routes.some((route) => route.provider === provider && route.model === model)) {
     throw new Error(
       `playground host-profile: route ${provider}/${model} is not offered by the worker profile (models: ${
-        modelIds(provider).join(", ") || "none"
+        offeredModels.join(", ") || "none"
       }); set PLAYGROUND_MODEL_ID to an offered model`,
     );
   }

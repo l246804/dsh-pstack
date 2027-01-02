@@ -1,4 +1,3 @@
-/** Targets for the dsh-pstack playground. */
 import type { PatchRow, Target } from "dsh-web-profile-playground";
 
 import { modelPatchRows, providerEnv } from "./host-profile.ts";
@@ -18,7 +17,6 @@ const commonRows: PatchRow[] = [
   { id: "locale", name: "@deepseek-ai/dsh-client-locale", config: { preference: "zh" } },
 ];
 
-/** Scenario permission baseline: unattended workspace-write with approvals disabled. */
 const scenarioPermissionRows: PatchRow[] = [
   { id: "approval", name: "@deepseek-ai/dsh-user-approval", config: { policy: "never" } },
   unattendedPermission("workspace-write"),
@@ -52,27 +50,30 @@ function nativeSeed(genui: boolean): Target {
   };
 }
 
-function adaptedScenarioSeed(genui: boolean): Target {
+function adaptedSeed(options: { genui?: boolean; scenarioPermissions?: boolean } = {}): Target {
   return {
     env: baseEnv,
     profile: {
-      packages: genui ? [PLUGIN_TARBALL, GENUI_TARBALL] : [PLUGIN_TARBALL],
-      patch: [...modelRows, ...commonRows, ...scenarioPermissionRows],
+      packages: options.genui ? [PLUGIN_TARBALL, GENUI_TARBALL] : [PLUGIN_TARBALL],
+      patch: [
+        ...modelRows,
+        ...commonRows,
+        ...(options.scenarioPermissions ? scenarioPermissionRows : []),
+      ],
     },
   };
 }
 
+function adaptedScenarioSeed(genui: boolean): Target {
+  return adaptedSeed({ genui, scenarioPermissions: true });
+}
+
 function adaptedManualSeed(): Target {
   return {
-    env: baseEnv,
+    ...adaptedSeed(),
     ...(Object.keys(localConfig.roles ?? {}).length > 0
       ? { dshHome: { files: pstackRoles() } }
       : {}),
-    profile: {
-      packages: [PLUGIN_TARBALL],
-      // Manual preview and ad-hoc UI checks keep DSH default permission presets and page approvals.
-      patch: [...modelRows, ...commonRows],
-    },
   };
 }
 
