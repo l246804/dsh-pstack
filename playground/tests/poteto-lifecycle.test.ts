@@ -54,7 +54,8 @@ describe("Poteto service lifecycle", () => {
           output: { schema: { type: "object" }, render: () => [] },
           execute: async () => ({}),
         });
-      for (const name of ["subagent", "list_subagent_models", "other"]) registerTool(name);
+      for (const name of ["subagent", "pstack_subagent", "list_subagent_models", "other"])
+        registerTool(name);
       const agent = { session: { id: "lifecycle-session", header: {} } } as Agent;
       Object.assign(agent.session, { surface: { nodes: [] } });
       const scope = createScope(hostCtx, agent);
@@ -294,11 +295,17 @@ describe("Poteto service lifecycle", () => {
         expect(tools.getAll(agent).map(({ name }) => name)).toEqual(["run_code"]);
         expect(tools.get("subagent", agent)).toBeUndefined();
         expect(tools.get("list_subagent_models", agent)).toBeUndefined();
-        expect(bindings()).toEqual(["other"]);
+        expect(bindings()).toEqual(["pstack_subagent", "other"]);
         await service.setEnabled(agent.session.id, false);
-        expect(bindings()).toEqual(["subagent", "list_subagent_models", "other", "subagent_fork"]);
+        expect(bindings()).toEqual([
+          "subagent",
+          "pstack_subagent",
+          "list_subagent_models",
+          "other",
+          "subagent_fork",
+        ]);
         await service.setEnabled(agent.session.id, true);
-        expect(bindings()).toEqual(["other"]);
+        expect(bindings()).toEqual(["pstack_subagent", "other"]);
         releaseRoot();
         releaseRoot = tools.setRoot(native);
         await service.setEnabled(agent.session.id, false);

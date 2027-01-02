@@ -22,7 +22,10 @@ const PSTACK_ROOT = join(DIST_ROOT, "pstack");
 /** The generated pstack skills. */
 const SKILLS_ROOT = join(PSTACK_ROOT, "skills");
 
+/** The registry name of the bundled `poteto-mode` skill. */
+export const POTETO_MODE_SKILL_NAME = "poteto-mode";
+
 /**
  * The `poteto-mode` instruction path used by the `poteto-agent` delegate brief.
  */
-export const POTETO_MODE_SKILL_PATH = join(SKILLS_ROOT, "poteto-mode", "SKILL.md");
+export const POTETO_MODE_SKILL_PATH = join(SKILLS_ROOT, POTETO_MODE_SKILL_NAME, "SKILL.md");

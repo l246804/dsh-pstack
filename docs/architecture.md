@@ -31,7 +31,7 @@
 
 设置更新、角色单行/批量保存、预算更新及启动迁移按目标文件使用同一套 SQLite 写锁（`<文件>.lock`，等待上限 2 秒）。锁覆盖同步的读取、修改和原子替换，异步模型查询在取锁前完成。锁随作用域退出或进程结束释放；JSON 仍是配置存储，锁文件不保存配置。
 
-调用方按需读取角色配置并选路。`src/subagent.ts` 校验参数，显式指定 `provider`、`model` 时经 DSH LLM 预检，将路由及可选 `reasoning_effort` 转为 `agentOptions` 后调用 `ctx.subagents.startActivation`。省略路由时继承父级，缺少文件或角色也能委派。每次调用启动一个子代理，同一消息可并行调用多次。中断使用官方服务。Poteto 工作流开启时，会话设置服务用 `ToolsService.restrict` 隐藏原生 `subagent`、`subagent_fork` 和 `list_subagent_models`，关闭时恢复。子代理模型限制是独立的会话设置。创建会话时将全局默认值存入 sidecar，升级前没有记录的会话按关闭处理。子代理模型限制开启时，`pstack_subagent` 在 DSH 预检前读取与 `pstack_roles` 共用的角色配置，显式模型须匹配任一角色中的提供方和模型。两处读取都会告警并忽略未知角色键。已知角色配置有误时返回错误。设计与边界见 [ADR-0015](./adr/0015-let-the-plugin-authorize-delegation-routes.md) 和 [ADR-0019](./adr/0019-route-poteto-delegation-through-pstack.md)。
+调用方按需读取角色配置并选路。`src/subagent.ts` 校验参数，显式指定 `provider`、`model` 时经 DSH LLM 预检，将路由及可选 `reasoning_effort` 转为 `agentOptions` 后调用 `ctx.subagents.startActivation`。省略路由时继承父级，缺少文件或角色也能委派。每次调用启动一个子代理，同一消息可并行调用多次。中断使用官方服务。Poteto 工作流开启且会话可见 `pstack_subagent` 时，会话设置服务用 `ToolsService.restrict` 隐藏原生 `subagent`、`subagent_fork` 和 `list_subagent_models`；会话组合屏蔽 `pstack_*` 时不施加收束，原生委派保持可用，`tools/change` 上按当前可见性重新收敛，关闭时恢复。子代理模型限制是独立的会话设置。创建会话时将全局默认值存入 sidecar，升级前没有记录的会话按关闭处理。子代理模型限制开启时，`pstack_subagent` 在 DSH 预检前读取与 `pstack_roles` 共用的角色配置，显式模型须匹配任一角色中的提供方和模型。两处读取都会告警并忽略未知角色键。已知角色配置有误时返回错误。设计与边界见 [ADR-0015](./adr/0015-let-the-plugin-authorize-delegation-routes.md) 和 [ADR-0019](./adr/0019-route-poteto-delegation-through-pstack.md)。
 
 ### 官方类型与依赖
 

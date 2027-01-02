@@ -27,6 +27,7 @@ import type { JsonSchemaNode, ToolDefinition, ToolRunContext } from "@deepseek-a
 
 import { POTETO_MODE_SKILL_PATH } from "./lib/paths.ts";
 import { textOutput } from "./lib/tool-output.ts";
+import { INTERRUPT_TOOL_NAME, TOOL_NAME } from "./lib/tool-names.ts";
 import { pstackHomePaths } from "./pstack/home.ts";
 import { readConfiguredRoles } from "./roles/role-store.ts";
 import { isRoute } from "./roles/route.ts";
@@ -35,9 +36,7 @@ export const name = "pstack-subagent";
 
 export const inject = ["tools", "subagents", "llm", "systemPrompt"];
 
-export const TOOL_NAME = "pstack_subagent";
-
-export const INTERRUPT_TOOL_NAME = "pstack_interrupt";
+export { INTERRUPT_TOOL_NAME, TOOL_NAME };
 
 /** Default subagent backend when the row does not name one. */
 export const DEFAULT_PROVIDER = "spawn";

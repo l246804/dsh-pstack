@@ -45,3 +45,16 @@ export function potetoWorkflowApplies(input: {
 }): boolean {
   return input.enabled && input.origin !== "subagent";
 }
+
+/**
+ * Whether the poteto workflow denies the native delegation tools for one Agent.
+ * The restriction keeps delegation on the pstack path (ADR-0019), so a session
+ * whose preset blocks `pstack_subagent` keeps its native delegation.
+ */
+export function potetoRestrictsNativeTools(input: {
+  readonly enabled: boolean;
+  readonly origin: string | undefined;
+  readonly hasPstackSubagent: boolean;
+}): boolean {
+  return potetoWorkflowApplies(input) && input.hasPstackSubagent;
+}

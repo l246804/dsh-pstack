@@ -4,11 +4,11 @@ import { Service } from "@deepseek-ai/cordis";
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry";
+import { scopeOf } from "@deepseek-ai/dsh-scope";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import type { SkillDefinition } from "@deepseek-ai/dsh-skill";
 import type { Domain } from "@deepseek-ai/dsh-storage-domain";
 import { TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
-import type {} from "@deepseek-ai/dsh-tools";
 import type {} from "@deepseek-ai/dsh-system-prompt";
 import type {} from "@deepseek-ai/dsh-typert-registry";
 
@@ -22,6 +22,7 @@ import { AgentTeamSettings } from "./pstack/agent-team-settings.ts";
 import { SubagentModelRestriction } from "./pstack/subagent-model-restriction.ts";
 import { PotetoMaintenanceService } from "./poteto/maintenance-service.ts";
 import {
+  potetoRestrictsNativeTools,
   potetoWorkflowApplies,
   potetoSupportsPreset,
   resolvePotetoEnabled,
@@ -34,8 +35,10 @@ import {
   writePotetoMode,
   type PotetoModeTable,
 } from "./poteto/storage.ts";
+import { loadPotetoWorkflowSkill } from "./poteto/workflow-skill.ts";
 import { POTETO_SERVICE } from "./poteto/remote.ts";
 import { readSettings, updateSettings, type PstackSettings } from "./pstack/settings.ts";
+import { TOOL_NAME } from "./lib/tool-names.ts";
 
 export const name = "pstack-poteto-toggle";
 
@@ -81,6 +84,7 @@ export class PotetoModeService extends TypertRemoteService {
     "sessionProjections",
     "storageDomain",
     "systemPrompt",
+    "tools",
     "typert",
     "pstackHome",
   ];
@@ -121,8 +125,7 @@ export class PotetoModeService extends TypertRemoteService {
         (header) => readPotetoMode(this.modeTable, header.id) ?? this.settings.potetoDefault,
       ),
     );
-    const skill = await this.ctx.skills.get("poteto-mode", {});
-    if (skill === undefined) throw new Error("poteto-mode skill is not available");
+    const skill = await loadPotetoWorkflowSkill((name) => this.ctx.skills.get(name, {}));
     this.checkpoints = new PotetoCheckpoints(
       this.ctx,
       domain,
@@ -344,8 +347,21 @@ export class PotetoModeService extends TypertRemoteService {
     }
   }
 
+  private hasPstackSubagent(agent: Agent): boolean {
+    return this.ctx.tools.getRegistration(TOOL_NAME, scopeOf(agent.ctx)) !== undefined;
+  }
+
+  private restrictsNativeToolsFor(agent: Agent): boolean {
+    return potetoRestrictsNativeTools({
+      enabled: this.isEnabledFor(agent),
+      origin: agent.session.header.origin,
+      hasPstackSubagent: this.hasPstackSubagent(agent),
+    });
+  }
+
   private ensureNativeToolsRestricted(agent: Agent): void {
     if (this.lifts.has(agent) || this.restricting.has(agent)) return;
+    if (!this.restrictsNativeToolsFor(agent)) return;
     this.restricting.add(agent);
     try {
       this.lifts.set(agent, agent.ctx.tools.restrict({ deny: POTETO_RESTRICTED_NATIVE_TOOLS }));
@@ -356,7 +372,7 @@ export class PotetoModeService extends TypertRemoteService {
 
   private reconcileNativeTools(): void {
     for (const agent of this.ctx.agents.list()) {
-      if (this.workflowAppliesTo(agent)) this.ensureNativeToolsRestricted(agent);
+      if (this.restrictsNativeToolsFor(agent)) this.ensureNativeToolsRestricted(agent);
       else this.clearNativeToolsRestriction(agent);
     }
   }

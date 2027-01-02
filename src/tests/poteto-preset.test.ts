@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  potetoRestrictsNativeTools,
   potetoWorkflowApplies,
   potetoSupportsPreset,
   resolvePotetoEnabled,
@@ -80,4 +81,21 @@ describe("potetoWorkflowApplies", () => {
     expect(potetoWorkflowApplies({ enabled: false, origin: undefined })).toBe(false);
     expect(potetoWorkflowApplies({ enabled: false, origin: "subagent" })).toBe(false);
   });
+});
+describe("potetoRestrictsNativeTools", () => {
+  it.each([
+    [true, undefined, true, true],
+    [true, "subagent", true, false],
+    [true, undefined, false, false],
+    [true, "subagent", false, false],
+    [false, undefined, true, false],
+    [false, "subagent", true, false],
+    [false, undefined, false, false],
+    [false, "subagent", false, false],
+  ])(
+    "enabled=%s, origin=%s, hasPstackSubagent=%s -> %s",
+    (enabled, origin, hasPstackSubagent, expected) => {
+      expect(potetoRestrictsNativeTools({ enabled, origin, hasPstackSubagent })).toBe(expected);
+    },
+  );
 });

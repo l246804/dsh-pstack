@@ -31,6 +31,10 @@ async function profile() {
   scope.provide("sessionPersistence", { list: async () => [] });
   scope.provide("sessionProjections", { register: async () => ({}) });
   scope.provide("systemPrompt", { section: () => () => {}, context: () => () => {} });
+  scope.provide("tools", {
+    getRegistration: (name: string) => ({ name }),
+    restrict: () => () => {},
+  });
   scope.provide("storageDomain", {
     open: async () => ({
       table: (name: string) => {
