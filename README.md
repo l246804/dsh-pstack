@@ -203,7 +203,7 @@ These bundles ship with DSH and can also be enabled on the **Plugins** page; fol
 
 ## 🧪 Port verification
 
-The [validation results](./playground/results/README.md) use `dsh-web-profile-playground` to prepare isolated DSH Web workers. The `native`, `native-render`, `adapted`, and `adapted-render` targets cover the native and adapted baselines, with render targets adding the media-rendering comparison; `preview` and `ui` are manual targets. Each scenario records its latest test date, conclusion, and screenshots; follow the [run guide](./playground/docs/run.md) to reproduce it. A new release does not imply every scenario was rerun.
+The [validation results](./playground/results/README.md) use `dsh-web-profile-playground` to prepare isolated DSH Web workers. The `native`, `native-render`, `adapted`, and `adapted-render` targets cover the native and adapted baselines, with render targets adding the media-rendering comparison; `preview` and `ui` are manual targets. Each scenario records its latest test date, conclusion, and screenshots; follow the [run guide](./playground/docs/run.md) to reproduce it.
 
 <a id="limitations"></a>
 
