@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const PLUGIN_TARBALL_NAME = "dsh-pstack.tgz";
+const PLUGIN_TARBALL_NAME = "dsh-pstack.tgz";
 
 export function packPluginTarball(options: { repoDir?: string; vendorDir?: string } = {}): string {
   const playgroundDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");

@@ -11,12 +11,12 @@ export interface GapLock {
 }
 
 /** Shape of a dsh-wpp scenario relevant to native gap coverage. */
-export interface GapScenarioRef {
+interface GapScenarioRef {
   id: string;
   targets?: readonly string[];
 }
 
-export function gapDigest(gap: LockedGap): string {
+function gapDigest(gap: LockedGap): string {
   return createHash("sha256")
     .update(`${gap.id}\n${gap.description ?? ""}`)
     .digest("hex");

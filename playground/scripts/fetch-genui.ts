@@ -6,9 +6,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseOptions } from "../../scripts/lib/cli.ts";
 
-export const GENUI_PACKAGE_NAME = "@changfenhuang/dsh-genui";
+const GENUI_PACKAGE_NAME = "@changfenhuang/dsh-genui";
 export const DEFAULT_GENUI_VERSION = "0.23.1";
-export const GENUI_INTEGRITIES: Record<string, string> = {
+const GENUI_INTEGRITIES: Record<string, string> = {
   "0.23.1":
     "sha512-4JLbVyCF9Hy4Ea1NqbgsO3RfpfGz88ELZfnFT2NGOf+RaeiABYxJFDN8RP5nTWLQ4PEPGkZ2CoCtnm1UV/smMQ==",
 };
@@ -24,12 +24,9 @@ export function verifySri(data: Uint8Array, integrity: string): boolean {
   return actual === expected;
 }
 
-export async function fetchGenuiTarball(
-  options: { version?: string; vendorDir?: string } = {},
-): Promise<string> {
-  const version = options.version ?? process.env.PLAYGROUND_GENUI_VERSION ?? DEFAULT_GENUI_VERSION;
+async function fetchGenuiTarball(version: string): Promise<string> {
   const here = dirname(fileURLToPath(import.meta.url));
-  const vendorDir = options.vendorDir ?? resolve(here, "..", "vendor");
+  const vendorDir = resolve(here, "..", "vendor");
   const destination = join(vendorDir, genuiTarballFileName(version));
   const pinnedIntegrity = GENUI_INTEGRITIES[version];
   if (
@@ -77,10 +74,9 @@ export async function fetchGenuiTarball(
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const options = parseOptions({ version: { type: "string" } });
-  fetchGenuiTarball(options.version === undefined ? {} : { version: options.version }).catch(
-    (error: unknown) => {
-      console.error(`fetch-genui: ${error instanceof Error ? error.message : String(error)}`);
-      process.exit(1);
-    },
-  );
+  const version = options.version ?? process.env.PLAYGROUND_GENUI_VERSION ?? DEFAULT_GENUI_VERSION;
+  fetchGenuiTarball(version).catch((error: unknown) => {
+    console.error(`fetch-genui: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  });
 }

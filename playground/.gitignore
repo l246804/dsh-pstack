@@ -1,7 +1,7 @@
 # dsh-web-profile-playground stores worker state, sessions and credentials here.
 .dsh-playground/
 vendor/*.tgz
-/playground.config.local.ts
+/config.local.ts
 .env
 *.local
 node_modules

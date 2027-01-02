@@ -131,6 +131,38 @@ export default defineConfig({
         command: "vpx playground/scripts/fetch-genui.ts",
         cache: false,
       },
+      "playground:open": {
+        command:
+          "pnpm exec dsh-wpp prepare --config playground/playground.config.ts --target preview --reuse",
+        dependsOn: ["playground:pack"],
+        cache: false,
+      },
+      "playground:reset": {
+        command:
+          "pnpm exec dsh-wpp prepare --config playground/playground.config.ts --target preview --reset",
+        dependsOn: ["playground:pack"],
+        cache: false,
+      },
+      "playground:close": {
+        command: "pnpm exec dsh-wpp stop --config playground/playground.config.ts --target preview",
+        cache: false,
+      },
+      "playground:ui:open": {
+        command:
+          "pnpm exec dsh-wpp prepare --config playground/playground.config.ts --target ui --reuse",
+        dependsOn: ["playground:pack"],
+        cache: false,
+      },
+      "playground:ui:reset": {
+        command:
+          "pnpm exec dsh-wpp prepare --config playground/playground.config.ts --target ui --reset",
+        dependsOn: ["playground:pack"],
+        cache: false,
+      },
+      "playground:ui:close": {
+        command: "pnpm exec dsh-wpp stop --config playground/playground.config.ts --target ui",
+        cache: false,
+      },
       "playground:pack": {
         command: "vpx playground/scripts/pack-plugin.ts",
         dependsOn: ["build"],
