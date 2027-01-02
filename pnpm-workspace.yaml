@@ -16,7 +16,7 @@ permissions:
 
 catalogs:
   agentic:
-    skills: ^1.10.0
+    skills: ^1.13.1
   browser:
     agent-browser: 0.41.2
   cli:
@@ -100,5 +100,4 @@ minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.8.0"
   - "@voidzero-dev/vite-plus-win32-x64-msvc@1.8.0"
   - vite-plus@1.8.0
-  - skills@1.10.0
   - dsh-web-profile-playground@0.2.0
