@@ -85,8 +85,7 @@
 }
 .pstack-config-page code,
 .pstack-budget-body code,
-.pstack-maintenance-body code,
-.pstack-release code {
+.pstack-maintenance-body code {
   font-family: var(--ds-font-family-code);
   overflow-wrap: anywhere;
 }

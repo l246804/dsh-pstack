@@ -117,10 +117,7 @@ function headingLookup(language: ReleaseNotesLanguage): Map<string, SectionId> {
  * Parse one release-notes document into a lead paragraph and ordered `###` sections.
  * Throws on malformed headings or structure. Use {@link validateReleaseNotes} for full checks.
  */
-export function parseReleaseNotes(
-  markdown: string,
-  language: ReleaseNotesLanguage,
-): ParsedReleaseNotes {
+function parseReleaseNotes(markdown: string, language: ReleaseNotesLanguage): ParsedReleaseNotes {
   const text = markdown.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const lines = text.split("\n");
   const known = headingLookup(language);
