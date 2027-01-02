@@ -21,7 +21,7 @@ catalogs:
     agent-browser: 0.41.2
   cli:
     bumpp: ^12.3.0
-    dsh-web-profile-playground: 0.2.0
+    dsh-web-profile-playground: 0.3.0
     typescript: ^7.0.2
     vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
     vite-plus: 1.8.0
@@ -100,4 +100,4 @@ minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.8.0"
   - "@voidzero-dev/vite-plus-win32-x64-msvc@1.8.0"
   - vite-plus@1.8.0
-  - dsh-web-profile-playground@0.2.0
+  - dsh-web-profile-playground@0.3.0

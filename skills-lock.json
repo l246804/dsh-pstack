@@ -23,11 +23,11 @@
       "via": "."
     },
     "dsh-web-profile-playground": {
-      "computedHash": "d69780246f3652a46d51f2ae116e4c104fa75d8582e81728c2dc0205c98c05bf",
+      "computedHash": "059580e0507f1bcea91035647e6af8ec4e187649a92566621a432e1132943d8e",
       "skillPath": "skills/dsh-web-profile-playground/SKILL.md",
       "source": "dsh-web-profile-playground",
       "sourceType": "node_modules",
-      "version": "0.2.0"
+      "version": "0.3.0"
     },
     "setup-project-docs": {
       "computedHash": "cee8909bf10143ea50dc70903d841f646c1a21686ec717cd2e98bcb73b7644c3",

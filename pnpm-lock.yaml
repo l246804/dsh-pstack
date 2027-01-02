@@ -176,8 +176,8 @@ catalogs:
       specifier: ^12.3.0
       version: 12.3.0
     dsh-web-profile-playground:
-      specifier: 0.2.0
-      version: 0.2.0
+      specifier: 0.3.0
+      version: 0.3.0
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
@@ -499,7 +499,7 @@ importers:
         version: 12.3.0
       dsh-web-profile-playground:
         specifier: catalog:cli
-        version: 0.2.0
+        version: 0.3.0
       happy-dom:
         specifier: catalog:testing
         version: 21.0.4
@@ -1993,8 +1993,8 @@ packages:
     resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
     engines: {node: '>=12'}
 
-  dsh-web-profile-playground@0.2.0:
-    resolution: {integrity: sha512-Ssn3ieEbSRDYi4NocrBT2ozATueKXs/K3SBuGz0Zny5bx4bBIpuqfcXTMyVwxEhLzDq9EVF8F6JbwetcxEMIIA==}
+  dsh-web-profile-playground@0.3.0:
+    resolution: {integrity: sha512-3XDEXdsL5bSsAj40E6hZ4SMJz0YyPn71khIw1ySfZouwiCAu9AsUWEv5anzApZIL5nLaAuZ/Rkx2M77h1ov7kA==}
     engines: {dsh: '>=0.4.0-rc.1', node: ^24.22.3 || >=26.13.1}
     hasBin: true
 
@@ -3972,7 +3972,7 @@ snapshots:
 
   dotenv@17.4.2: {}
 
-  dsh-web-profile-playground@0.2.0:
+  dsh-web-profile-playground@0.3.0:
     dependencies:
       c12: 3.3.4
       commander: 15.1.0
