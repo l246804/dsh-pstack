@@ -1,6 +1,6 @@
 # Playground
 
-本目录用真实 DSH Web 会话验证 pstack 的行为。运行时由已发布的 `dsh-web-profile-playground@0.2.0` 提供；本仓库只维护 TypeScript 配置、目标、场景、worker 包装脚本、插件 tarball 和结果。
+本目录用真实 DSH Web 会话验证 pstack 的行为。运行时由已发布的 `dsh-web-profile-playground@0.2.0` 提供；本仓库只维护 TypeScript 配置、目标、场景、插件 tarball 和结果。
 
 ## 入口
 
@@ -27,4 +27,4 @@
 
 场景目标按原版组合命名为 `native/base`、`native/render`、`adapted/base` 和 `adapted/render`，对应 `native`、`native-render`、`adapted` 和 `adapted-render`。`preview` 与 `ui` 是手动目标，保留 DSH 默认权限预设。
 
-所有 Playground 脚本都是 TypeScript。常用任务包括 `playground:prepare`、`playground:gap-lock`、`playground:open`、`playground:reset`、`playground:close`，以及 `playground:ui:open`、`playground:ui:reset`、`playground:ui:close`。`open` 会复用健康的手动 worker，必要时重建；`reset` 始终归档旧 worker 后重建。
+仓库脚本只负责 `playground:typecheck`、`playground:pack`、`playground:fetch-genui` 和 `playground:gap-lock`。worker 生命周期直接使用 `dsh-wpp`，命令和 Agent 并发规则见 [docs/run.md](./docs/run.md)。

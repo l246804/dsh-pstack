@@ -349,60 +349,8 @@ export function pstackRoles(
   return { "pstack/models.json": `${JSON.stringify({ version: 2, roles: entries }, null, 2)}\n` };
 }
 
-export const VARIANTS = ["native", "adapted"] as const;
-export type Variant = (typeof VARIANTS)[number];
-
-export interface PlaygroundEnvironment {
-  id: string;
-  description: string;
-  manual: boolean;
-  genui: boolean;
-}
-
-/** Environment matrix from the pre-migration runner, now expressed as dsh-wpp targets. */
-export const environments: readonly PlaygroundEnvironment[] = [
-  {
-    id: "base",
-    description: "默认场景环境，观察原生技能基线或加载插件后的行为。",
-    manual: false,
-    genui: false,
-  },
-  {
-    id: "render",
-    description: "渲染对照环境，额外加载 @changfenhuang/dsh-genui 验证内嵌播放与富媒体呈现。",
-    manual: false,
-    genui: true,
-  },
-  {
-    id: "preview",
-    description: "手动预览环境，沿用 DSH 默认权限预设。",
-    manual: true,
-    genui: false,
-  },
-  {
-    id: "ui",
-    description: "Agent 临时 UI 检查环境，沿用 DSH 默认权限预设。",
-    manual: true,
-    genui: false,
-  },
-];
-
 export const GENUI_TARBALL = "./vendor/changfenhuang-dsh-genui-0.23.1.tgz";
 const CONTAINER_NATIVE_SKILLS = "/dsh/pstack-native/skills";
-
-/** Map the pre-migration (variant, environment) pair to the dsh-wpp target name. */
-export function targetNameFor(variant: Variant, environment: string): string {
-  const matrix = environments.find((entry) => entry.id === environment);
-  if (!matrix)
-    throw new Error(
-      `unknown playground environment "${environment}" (known: ${environments.map((e) => e.id).join(", ")})`,
-    );
-  if (matrix.manual) {
-    if (variant !== "adapted") throw new Error(`${environment} only supports variant adapted`);
-    return environment;
-  }
-  return environment === "base" ? variant : `${variant}-${environment}`;
-}
 
 const modelRows = modelPatchRows();
 

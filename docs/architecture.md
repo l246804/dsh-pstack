@@ -55,7 +55,7 @@
 
 ## Playground
 
-`playground/` 只维护 `dsh-web-profile-playground@0.2.0` 的 TypeScript 配置、目标、场景、worker 包装脚本、插件 tarball 和验证结果。`dsh-wpp` 提供镜像、容器、worker 生命周期、状态文件、归档、workspace、home、profile 和访问 URL。验证 agent 按[场景步骤](../playground/docs/scenarios.md)操作真实页面，读取 `prepare` 返回的路径并记录结果；设计取舍见 [ADR-0021](./adr/0021-agent-led-playground.md)，入口见[验证场指引](../playground/AGENTS.md)。
+`playground/` 只维护 `dsh-web-profile-playground@0.2.0` 的 TypeScript 配置、目标、场景、插件 tarball 和验证结果。`dsh-wpp` 提供镜像、容器、worker 生命周期、状态文件、归档、workspace、home、profile 和访问 URL。验证 agent 按[场景步骤](../playground/docs/scenarios.md)操作真实页面，读取 `prepare` 返回的路径并记录结果；设计取舍见 [ADR-0021](./adr/0021-agent-led-playground.md)，入口见[验证场指引](../playground/AGENTS.md)。
 
 | 文件或目录 | 职责 |
 | --- | --- |
@@ -63,10 +63,10 @@
 | `targets.ts` | 声明插件包、profile patch、workspace/home seed 和目标差异。 |
 | `scenarios/` | 通过 `defineScenario` 声明 `id`、步骤、判据、目标和必要 seed。 |
 | `scripts/pack-plugin.ts`、`scripts/fetch-genui.ts` | 构建根插件并校验 `@changfenhuang/dsh-genui@0.23.1`，将 tarball 放入 `vendor/`。 |
-| `scripts/prepare.ts`、`scripts/manual.ts`、`scripts/stop.ts` | 以 TypeScript 包装场景准备、手动 preview/ui 的复用或重建，以及 worker 停止。 |
+| `scripts/gap-lock.ts` | 检查场景目标覆盖的缺口锁定契约。 |
 | `.dsh-playground/` | 保存 `dsh-wpp` 管理的 worker 状态、日志、home、DSH home 和 workspace。 |
 
-仓库任务使用 `dsh-wpp` 管理 worker，并由 TypeScript 脚本保留原版命令：`playground:doctor`、`playground:image`、`playground:list`、`playground:prepare`、`playground:stop`、`playground:clean`、`playground:gap-lock`、`playground:open/reset/close` 和 `playground:ui:open/reset/close`。配置和场景的静态检查使用 `playground:typecheck`；真实会话证据按 [run.md](../playground/docs/run.md)、[ui.md](../playground/docs/ui.md) 和 [judge.md](../playground/docs/judge.md) 执行。
+仓库只保留 `playground:typecheck`、`playground:pack`、`playground:fetch-genui` 和 `playground:gap-lock` 这四项自身职责。worker 的 `doctor`、镜像构建、`list`、`prepare`、`stop` 和 `clean` 直接使用 `dsh-wpp`，目标与 Agent 并发规则见 [run.md](../playground/docs/run.md)。真实会话证据按 [ui.md](../playground/docs/ui.md) 和 [judge.md](../playground/docs/judge.md) 执行。
 
 ## 验证分层
 

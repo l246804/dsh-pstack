@@ -88,7 +88,6 @@ export default defineConfig({
       "tests/**/*.test.{ts,tsx,mjs}",
       "src/tests/**/*.test.{ts,tsx,mjs}",
       "native/tests/**/*.test.{ts,tsx,mjs}",
-      "playground/tests/**/*.test.{ts,tsx,mjs}",
     ],
   },
   run: {
@@ -137,61 +136,8 @@ export default defineConfig({
         dependsOn: ["build"],
         cache: false,
       },
-      "playground:doctor": {
-        command: "pnpm exec dsh-wpp doctor --config playground/playground.config.ts",
-        dependsOn: ["playground:fetch-genui", "playground:pack"],
-        cache: false,
-      },
-      "playground:image": {
-        command: "pnpm exec dsh-wpp image build --config playground/playground.config.ts",
-        cache: false,
-      },
-      "playground:list": {
-        command: "pnpm exec dsh-wpp list --config playground/playground.config.ts",
-        cache: false,
-      },
-      "playground:prepare": {
-        command: "vpx playground/scripts/prepare.ts",
-        cache: false,
-      },
-      "playground:stop": {
-        command: "vpx playground/scripts/stop.ts",
-        cache: false,
-      },
-      "playground:clean": {
-        command: "pnpm exec dsh-wpp clean --config playground/playground.config.ts",
-        cache: false,
-      },
-      "playground:open": {
-        command: "vpx playground/scripts/manual.ts --mode open --environment preview",
-        dependsOn: ["playground:pack", "playground:fetch-genui"],
-        cache: false,
-      },
-      "playground:reset": {
-        command: "vpx playground/scripts/manual.ts --mode reset --environment preview",
-        dependsOn: ["playground:pack", "playground:fetch-genui"],
-        cache: false,
-      },
-      "playground:close": {
-        command: "vpx playground/scripts/manual.ts --mode close --environment preview",
-        cache: false,
-      },
-      "playground:ui:open": {
-        command: "vpx playground/scripts/manual.ts --mode open --environment ui",
-        dependsOn: ["playground:pack", "playground:fetch-genui"],
-        cache: false,
-      },
-      "playground:ui:reset": {
-        command: "vpx playground/scripts/manual.ts --mode reset --environment ui",
-        dependsOn: ["playground:pack", "playground:fetch-genui"],
-        cache: false,
-      },
-      "playground:ui:close": {
-        command: "vpx playground/scripts/manual.ts --mode close --environment ui",
-        cache: false,
-      },
       "playground:gap-lock": {
-        command: "vpx playground/scripts/gap-lock.ts",
+        command: "vpx playground/scripts/gap-lock.ts --check",
         cache: false,
       },
     },

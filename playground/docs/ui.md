@@ -1,17 +1,28 @@
 # 客户端交互验证
 
-本文说明如何使用 `agent-browser` 连接 `playground:open`、`playground:ui:open` 或 `playground:prepare` 返回的 URL、操作页面和截图。worker 的准备、状态路径和停止按 [run.md](./run.md) 执行。
+本文说明如何使用 `agent-browser` 连接 `dsh-wpp prepare` 返回的 URL、操作页面和截图。worker 的准备、状态路径和停止按 [run.md](./run.md) 执行。
 
 ## 开始检查
 
 手动预览使用 `preview` target，临时 UI 检查使用 `ui` target。两者都沿用 DSH 默认权限预设：
 
 ```sh
-vp run playground:open -- --port 18991
-vp run playground:ui:open -- --port 18992
+pnpm exec dsh-wpp prepare \
+  --config playground/playground.config.ts \
+  --target preview \
+  --reuse \
+  --port 18991 \
+  --json
+
+pnpm exec dsh-wpp prepare \
+  --config playground/playground.config.ts \
+  --target ui \
+  --reuse \
+  --port 18992 \
+  --json
 ```
 
-任务默认复用健康 worker；需要重新安装当前工作树插件时使用对应的 `playground:reset` 或 `playground:ui:reset`。
+`--reuse` 只复用健康的手动 worker。需要重新安装当前工作树插件时，使用对应 target 的 `--reset`。
 
 先读取 agent-browser 核心技能并生成当前 worktree 的 session 名：
 
@@ -48,11 +59,13 @@ node_modules/.bin/agent-browser --session <session> --cdp 9222 --pin-tab open '<
 node_modules/.bin/agent-browser --session <session> screenshot --full /abs/path/shot.png
 ```
 
-临时截图和调试文件写入 `.tmp/`。截图完成后关闭 session，再停止 worker：
+临时截图和调试文件写入 `.tmp/`。截图完成后关闭 session，再停止对应的 worker：
 
 ```sh
 node_modules/.bin/agent-browser --session <session> close
-pnpm exec dsh-wpp stop --config playground/playground.config.ts --target <target> --scenario <scenario-id> --json
+pnpm exec dsh-wpp stop --config playground/playground.config.ts --target <target> --json
 ```
+
+`preview` 和 `ui` 是单例手动 worker。多个 Agent 并发运行时，不要共享这两个 target；场景 worker 按 [run.md](./run.md) 的 `target/scenario` 身份和端口规则执行。
 
 完整证据规则见 [judge.md](./judge.md)。

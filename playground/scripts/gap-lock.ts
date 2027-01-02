@@ -40,7 +40,7 @@ if (options.write) {
   console.log("gap-lock: wrote " + lockFile);
 } else {
   if (!existsSync(lockFile)) {
-    console.error("missing " + lockFile + "; run vp run playground:gap-lock -- --write");
+    console.error("missing " + lockFile + "; run vpx playground/scripts/gap-lock.ts --write");
     process.exit(1);
   }
   const lock = JSON.parse(readFileSync(lockFile, "utf8")) as GapLock;

@@ -69,11 +69,11 @@ export function gapLockProblems(gaps: readonly LockedGap[], lock: GapLock): stri
     const locked = lock.gaps[id];
     if (locked === undefined) {
       problems.push(
-        `confirmed gap ${id} has no gap-lock entry; run vp run playground:gap-lock -- --write`,
+        `confirmed gap ${id} has no gap-lock entry; run vpx playground/scripts/gap-lock.ts --write`,
       );
     } else if (locked !== digest) {
       problems.push(
-        `gap ${id} changed; review its scenario and run vp run playground:gap-lock -- --write`,
+        `gap ${id} changed; review its scenario and run vpx playground/scripts/gap-lock.ts --write`,
       );
     }
   }
